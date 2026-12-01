@@ -293,7 +293,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 
 ## 10. 운영 및 복구
 
-- **OPS-01** 런타임은 Rootless Podman/Quadlet이다. 컨테이너는 Next.js, Spring Boot, MySQL이다. `archive` 서비스 계정의 systemd User Service/Timer로 실행하고 linger를 활성화한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. Docker + Docker Compose로 바꾸는 결정 후보가 있다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md), `proposed`). 결정되면 이 요구사항과 D009의 “영향” 항목을 함께 고친다.
+- **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다. 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 D11 전에 정한다.
 - **OPS-02** 앱 시작 시 DB 준비 완료를 확인하고 연결 실패를 재시도한다. 컨테이너 시작 순서만으로 준비 완료를 가정하지 않는다.
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
 - **OPS-04** 백업 서비스는 공용 락(STO-09) 획득 후 미커밋 변경을 검증·커밋한 뒤 Push한다. Push 성공 시각과 실패 이유를 관리 상태에서 확인할 수 있어야 한다.
@@ -324,7 +324,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | 보안 테스트 수 | 고정 숫자 대신 테스트 카탈로그(T)를 기준으로 함 | T-01~T-34 |
 | 보관 순서 | 파일 이동 선행, DB 제거 후 Git 이력. 보상 실패는 명시적 운영 오류 | STO-05 |
 | 락 경로 | `/srv/ai-thinking-archive/run/archive-git.lock` 하나만 사용 | STO-09 |
-| 서비스 방식 | 단일 Rootless systemd User Service/Timer로 통일 | OPS-01 |
+| 서비스 방식 | Docker + Docker Compose로 통일 (D009). 백업 Timer 방식은 D009 미해결 질문 4 | OPS-01 |
 | Tag | 한글/영문 소문자/숫자/하이픈 허용. 프롬프트도 같은 규칙 사용 | DOC-05 |
 | 원격 백업 | 비공개 저장소만 허용. Push만으로 미커밋 변경이 백업된 것으로 보지 않음 | SEC-06, OPS-04 |
 | 가입 | 자기 가입·`PENDING` 승인 흐름은 폐기. 소유자 GitHub ID만 로그인 (D006) | AUTH-02 |
@@ -451,6 +451,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-23 | SEC-08 데이터 등급을 "공개되어도 되는 데이터"로 정함, SEC-07 운영자를 소유자 본인으로 정함 | 독립 AI 검토 B-1 응답 (Sun&Moon, 2026-12-01) |
 | C-24 | 파생 문서(Spec, Tech, Impl-Ops, Summary)를 D005~D008에 맞춤. 테스트 T-04 삭제·T-35 추가, K-02·K-05 삭제, EV-13 추가, D1~D10 일정 재배치, 추적 표(§14) 갱신 | Master와 파생 문서가 서로 다르면 구현·판정이 옛 기준을 따르게 됨 |
 | C-25 | OPS-01에 컨테이너 도구 결정 후보 TKIK001-D009(Docker + Docker Compose) 연결 | Sun&Moon이 Rootless Podman 대신 Docker로 정함 (2026-12-01). 런타임 선택에 결정 기록이 없었음 |
+| C-26 | D009 결정에 따라 OPS-01과 파생 문서(Tech §1·§7, Impl-Ops D11·§6·§7)의 Rootless Podman/Quadlet을 Docker + Docker Compose로 바꿈. dell-debian은 D010·D011 반영 | [TKIK001-D009](../../records/07.decision/TKIK001-D009.md)가 `decided`가 됨 (Sun&Moon, 2026-12-01) |
 
 ## 16. 관련 문서
 
