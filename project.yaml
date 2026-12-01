@@ -1,0 +1,30 @@
+# <...>로 표시된 빈칸을 채운다. 필드의 의미는 00.common §6.4를 따른다.
+
+project_id: "TKIK001"               # 영문 대문자 3~8자 + 숫자 3자리 (00.common §7.1)
+project_name: "TKIK001"
+default_language: ko
+
+common_spec:                         # .framework submodule이 가리키는 저장소와 버전 (00.common §11.5)
+  repository: "https://github.com/schware/AI-Native-Development-Rules"
+  path: "specification/00.common/README.md"
+  git_ref: "v0.5.3"                  # submodule이 가리키는 Tag와 같게 유지
+
+area_specs:
+  decision:
+    path: "specification/07.decision/README.md"
+    git_ref: "v0.5.3"
+
+repository:
+  base_branch: main
+
+records:
+  decision: "records/07.decision"
+
+identifiers:
+  person: "github-username"
+  issue_patterns:                    # GitHub Issue: <owner>/<repo>#<번호>. 예: schware/aidev-SOPS001#12
+    - "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+#[0-9]+$"
+
+roles:
+  PL:
+    - "schware"
