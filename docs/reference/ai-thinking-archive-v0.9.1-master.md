@@ -263,9 +263,9 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 
 ## 9. 보안 및 사내 파일럿 운영 기준
 
-- **SEC-01** 외부 인터넷에 앱 포트를 직접 공개하지 않는다. 내부 접속 경로 뒤에 두고, 앱 포트는 `127.0.0.1`에 바인딩한다. 내부 접속 경로는 OPEN-05에서 정한다.
+- **SEC-01** 외부 인터넷에 앱 포트를 직접 공개하지 않는다. 내부 접속 경로 뒤에 두고, 앱 포트는 `127.0.0.1`에 바인딩한다. 내부 접속 경로는 OPEN-05에서 정한다. [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)(`decided`): DuckDNS 도메인, 전용 포트, IP 허용 목록. D003의 미해결 질문을 정한 뒤 이 요구사항을 고친다.
 - **SEC-02** 가입 요청은 내부 네트워크에서만 허용하고 로그인/가입 endpoint에 rate limit을 둔다. 승인 전 계정에는 어떠한 문서·사용자 목록·팀 데이터도 노출하지 않는다.
-- **SEC-03** HTTPS 운영에서는 Secure, HttpOnly, SameSite 쿠키, CSRF 방어, CSP, HSTS(Proxy에서 TLS 종료 시)를 적용한다. 값은 [Tech §7](./ai-thinking-archive-v0.9.1-metrics-tech.md#7-운영-기술-기준)에 있다.
+- **SEC-03** HTTPS 운영에서는 Secure, HttpOnly, SameSite 쿠키, CSRF 방어, CSP, HSTS(Proxy에서 TLS 종료 시)를 적용한다. 값은 [Tech §7](./ai-thinking-archive-v0.9.1-metrics-tech.md#7-운영-기술-기준)에 있다. [TKIK001-D004](../../records/07.decision/TKIK001-D004.md)(`decided`): 파일럿은 HTTP로 운영하고 `Secure` 쿠키·HSTS는 HTTPS를 적용하는 2027년으로 미룬다.
 - **SEC-04** OAuth callback 및 허용 origin은 배포 도메인과 일치시킨다. 허용되지 않은 리디렉션을 금지한다.
 - **SEC-05** Markdown HTML escape/URL 검증, 템플릿 출력 escape, Safe YAML, 입력 상한, 경로 정규화, 심볼릭 링크 차단을 적용한다.
 - **SEC-06** Git은 비공개 원격 저장소만 사용한다. 자격 증명은 저장소와 이미지에 포함하지 않고 권한 제한된 환경 파일 또는 배포 비밀 저장소에서 주입한다. 어떤 원격을 쓸지는 OPEN-05에서 정한다.
@@ -339,11 +339,11 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 | OPEN-02 | 앱 안에서 Synthesis는 무엇인가? (예: 문서 선택 후 묶어 복사) 정의가 없어서 권한 테스트 범위와 KPI K-05를 측정할 수 없다. | SRCH-05, AUTHZ-02, T-10, K-05 |
 | OPEN-03 | Smart Paste는 무엇인가? Impl-Ops의 축소 목록에만 나오고 정의가 없다. 정의하거나 목록에서 뺀다. | Impl-Ops §5 |
 | OPEN-04 | Spring Boot 버전. 3.4.x는 2026-12-01 기준으로 무상 지원이 끝났을 가능성이 있다(가정, 미확인). 다시 고를지 정한다. | Tech §1, D1 |
-| OPEN-05 | 사내 승인을 받을 수 없으므로(F-01) 무엇으로 대신하는가? (a) 내부 접속 경로·TLS·OAuth callback (b) 비공개 Git 원격 (c) 파일럿 데이터 등급과 보관 기간 (d) 가입자 신원 확인 방법 (e) 운영자·서버·저장소 관리자 접근 권한의 승인자 (f) 파일럿 사용자를 누구로 할지 | AUTH-06, AUTH-08, SEC-01, SEC-02, SEC-06, SEC-08, DONE-03, DONE-09, D0, D11 |
-| OPEN-06 | 개발·테스트 환경. 개발 PC는 Windows인데 운영 기준은 Linux 전용 기능(Rootless Podman, `flock`, symlink 차단, `ATOMIC_MOVE`)에 기댄다. 어디서 개발하고 테스트할지 정한다. | OPS-01, STO-01, STO-09, T-13, D0 |
+| OPEN-05 | 사내 승인을 받을 수 없으므로(F-01) 무엇으로 대신하는가? (a) 내부 접속 경로·TLS·OAuth callback (b) 비공개 Git 원격 (c) 파일럿 데이터 등급과 보관 기간 (d) 가입자 신원 확인 방법 (e) 운영자·서버·저장소 관리자 접근 권한의 승인자 (f) 파일럿 사용자를 누구로 할지. 운영 서버는 [TKIK001-D002](../../records/07.decision/TKIK001-D002.md)(`decided`)에서 lenovo-debian으로 정함. (a)는 [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)·[D004](../../records/07.decision/TKIK001-D004.md)(`decided`)에서 정함 | AUTH-06, AUTH-08, SEC-01, SEC-02, SEC-06, SEC-08, DONE-03, DONE-09, D0, D11 |
+| OPEN-06 | 개발·테스트 환경. 개발 PC는 Windows인데 운영 기준은 Linux 전용 기능(Rootless Podman, `flock`, symlink 차단, `ATOMIC_MOVE`)에 기댄다. 어디서 개발하고 테스트할지 정한다. [TKIK001-D002](../../records/07.decision/TKIK001-D002.md)(`decided`): 개발 dell-debian(VS Code Remote), 파일럿 운영 lenovo-debian. | OPS-01, STO-01, STO-09, T-13, D0 |
 | OPEN-07 | Master 완료 기준에 없는 KPI(K-02 승인 처리 시간, K-05 팀 공유 가치)를 완료 기준에 넣을지 정한다. 지금은 참고 지표다. | DONE, K-02, K-05 |
 | OPEN-08 | 보관 문서 복원의 권한과 UI 범위. AUTHZ-02에는 복원이 있지만 접근 행렬에 없고, Impl-Ops §5는 복원 UI를 축소 대상으로 둔다. | AUTHZ-01, Impl-Ops §5 |
-| OPEN-09 | 웹 화면 기술. 결정 후보 [TKIK001-D001](../../records/07.decision/TKIK001-D001.md)(`proposed`): React + TypeScript SPA. 결정되면 영향 항목을 함께 고친다. | Tech §1, §4, ARC-07, SEC-03, SEC-05, OPS-01, D1~D10 |
+| OPEN-09 | 웹 화면 기술. [TKIK001-D001](../../records/07.decision/TKIK001-D001.md)(`decided`): React + TypeScript SPA. D001의 영향 항목과 미해결 질문 1~5를 정한 뒤 문서를 고친다. | Tech §1, §4, ARC-07, SEC-03, SEC-05, OPS-01, D1~D10 |
 
 ## 14. 추적 표
 
@@ -420,6 +420,8 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-13 | Master 완료 기준에 없는 KPI를 참고 지표로 표시(OPEN-07) | Master 우선 원칙에 따라 KPI가 완료 기준을 넓히지 않게 함 |
 | C-14 | 팀 문서 직접 생성(OPEN-01), Synthesis 정의(OPEN-02), Smart Paste(OPEN-03), Spring Boot 버전(OPEN-04), 개발 환경(OPEN-06), 보관 복원(OPEN-08)을 미결로 표시 | 문서 안에서 서로 다르거나 정의가 없어 AI가 정할 수 없음 |
 | C-15 | 웹 화면 기술을 미결(OPEN-09)로 표시하고 결정 후보 TKIK001-D001에 연결 | 화면 기술에 결정 기록이 없었음. Sun&Moon이 React + TypeScript SPA를 고름 (2026-12-01) |
+| C-16 | 개발·운영 서버를 결정 후보 TKIK001-D002에 연결(OPEN-05, OPEN-06) | Sun&Moon이 개발 dell-debian, 파일럿 운영 lenovo-debian으로 정함 (2026-12-01) |
+| C-17 | 외부 접속 방식(TKIK001-D003)과 HTTP 운영(TKIK001-D004) 결정 후보를 SEC-01, SEC-03, OPEN-05에 연결 | Sun&Moon이 DuckDNS·전용 포트·IP 허용 목록, 파일럿 HTTP·HTTPS 2027년으로 정함 (2026-12-01) |
 
 ## 16. 관련 문서
 

@@ -17,7 +17,7 @@ description: "사용자 승인, 개인/팀 권한, 검색 인덱스, 테스트 �
 - Java 21, Spring Boot 3.4.x, Spring Security, OAuth2 Client (GitHub) — Spring Boot 버전은 미결(OPEN-04)
 - MySQL 8.4, Spring Data JPA, Flyway (DATA-04)
 - CommonMark HTML renderer 및 SnakeYAML Safe Loader (DOC-06, SEC-05)
-- Thymeleaf와 Vanilla JavaScript — React + TypeScript SPA로 바꾸는 결정 후보가 있다([TKIK001-D001](../../records/07.decision/TKIK001-D001.md), `proposed`, OPEN-09). 결정되면 이 줄과 D001의 “영향”에 적은 항목을 함께 고친다.
+- Thymeleaf와 Vanilla JavaScript — React + TypeScript SPA로 바꾸기로 결정했다([TKIK001-D001](../../records/07.decision/TKIK001-D001.md), `decided`, OPEN-09). D001의 미해결 질문을 정한 뒤 이 줄과 D001의 “영향”에 적은 항목을 함께 고친다.
 - Rootless Podman, systemd User Service/Timer, Linux Native `git` 및 `flock` (OPS-01, STO-09) — 개발·테스트 환경은 미결(OPEN-06)
 - 단일 애플리케이션 인스턴스, 내부 접속 경로 뒤에서 운용 (ARC-07, SEC-01)
 - 외부 AI API 호출·문서 전송 없음 (SRCH-05)
