@@ -293,7 +293,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 
 ## 10. 운영 및 복구
 
-- **OPS-01** 런타임은 Rootless Podman/Quadlet이다. 컨테이너는 Next.js, Spring Boot, MySQL이다. `archive` 서비스 계정의 systemd User Service/Timer로 실행하고 linger를 활성화한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다.
+- **OPS-01** 런타임은 Rootless Podman/Quadlet이다. 컨테이너는 Next.js, Spring Boot, MySQL이다. `archive` 서비스 계정의 systemd User Service/Timer로 실행하고 linger를 활성화한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. Docker + Docker Compose로 바꾸는 결정 후보가 있다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md), `proposed`). 결정되면 이 요구사항과 D009의 “영향” 항목을 함께 고친다.
 - **OPS-02** 앱 시작 시 DB 준비 완료를 확인하고 연결 실패를 재시도한다. 컨테이너 시작 순서만으로 준비 완료를 가정하지 않는다.
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
 - **OPS-04** 백업 서비스는 공용 락(STO-09) 획득 후 미커밋 변경을 검증·커밋한 뒤 Push한다. Push 성공 시각과 실패 이유를 관리 상태에서 확인할 수 있어야 한다.
@@ -450,6 +450,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-22 | OPEN-04 해결: Spring Boot 4.2 + Java 25 LTS | [TKIK001-D008](../../records/07.decision/TKIK001-D008.md) (Sun&Moon, 2026-12-01) |
 | C-23 | SEC-08 데이터 등급을 "공개되어도 되는 데이터"로 정함, SEC-07 운영자를 소유자 본인으로 정함 | 독립 AI 검토 B-1 응답 (Sun&Moon, 2026-12-01) |
 | C-24 | 파생 문서(Spec, Tech, Impl-Ops, Summary)를 D005~D008에 맞춤. 테스트 T-04 삭제·T-35 추가, K-02·K-05 삭제, EV-13 추가, D1~D10 일정 재배치, 추적 표(§14) 갱신 | Master와 파생 문서가 서로 다르면 구현·판정이 옛 기준을 따르게 됨 |
+| C-25 | OPS-01에 컨테이너 도구 결정 후보 TKIK001-D009(Docker + Docker Compose) 연결 | Sun&Moon이 Rootless Podman 대신 Docker로 정함 (2026-12-01). 런타임 선택에 결정 기록이 없었음 |
 
 ## 16. 관련 문서
 

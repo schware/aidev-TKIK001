@@ -21,7 +21,7 @@ description: "소유자 1명 개인 아카이브 MVP의 기술 스택, 저장 �
 - SnakeYAML Safe Loader: Spring Boot의 Front Matter 파싱·검증 (DOC-06, SEC-05)
 - 화면: Next.js(구현 시작 때 최신 안정판) + React + TypeScript, Node.js 24 LTS — [TKIK001-D001](../../records/07.decision/TKIK001-D001.md), [TKIK001-D007](../../records/07.decision/TKIK001-D007.md). UI 라이브러리는 미정.
 - Markdown → HTML 렌더링과 HTML 정제: Next.js (ARC-09). 라이브러리는 구현 때 정하고 T-14로 검증한다.
-- Rootless Podman(Next.js, Spring Boot, MySQL 컨테이너), systemd User Service/Timer, Linux Native `git` 및 `flock` (OPS-01, STO-09). 개발은 dell-debian, 운영은 lenovo-debian이다([TKIK001-D002](../../records/07.decision/TKIK001-D002.md)).
+- Rootless Podman(Next.js, Spring Boot, MySQL 컨테이너), systemd User Service/Timer, Linux Native `git` 및 `flock` (OPS-01, STO-09). 컨테이너 도구를 Docker + Docker Compose로 바꾸는 결정 후보가 있다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md), `proposed`). 개발은 dell-debian, 운영은 lenovo-debian이다([TKIK001-D002](../../records/07.decision/TKIK001-D002.md)).
 - Spring Boot·Next.js 각 단일 인스턴스(ARC-07). DuckDNS 도메인 + 전용 포트 + IP 허용 목록으로 접속하고 HTTP로 운용한다(SEC-01, [TKIK001-D003](../../records/07.decision/TKIK001-D003.md), [TKIK001-D004](../../records/07.decision/TKIK001-D004.md)).
 - 외부 AI API 호출·문서 전송 없음 (SRCH-05)
 
