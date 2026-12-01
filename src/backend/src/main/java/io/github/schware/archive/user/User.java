@@ -62,6 +62,31 @@ public class User {
         this.updatedAt = now;
     }
 
+    /**
+     * 계정이 서비스 데이터에 접근할 수 있는 상태인지 알려 준다(AUTH-04).
+     *
+     * @return 상태가 {@code ACTIVE}이면 true
+     */
+    public boolean isActive() {
+        return status == AccountStatus.ACTIVE;
+    }
+
+    /**
+     * 표시용 GitHub 로그인명을 바꾼다. 역할과 상태는 바꾸지 않는다(AUTH-01, AUTH-05).
+     *
+     * @param newLogin GitHub가 준 현재 로그인명. null이면 바꾸지 않는다
+     * @param now      변경 시각(UTC)
+     * @return 값이 실제로 바뀌었으면 true
+     */
+    public boolean updateLogin(String newLogin, Instant now) {
+        if (newLogin == null || newLogin.equals(login)) {
+            return false;
+        }
+        this.login = newLogin;
+        this.updatedAt = now;
+        return true;
+    }
+
     public Long getGithubId() {
         return githubId;
     }
