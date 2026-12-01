@@ -20,6 +20,18 @@ spring:
     connect-retries: 12
     connect-retries-interval: 5s
 
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID}
+            client-secret: ${GITHUB_CLIENT_SECRET}
+            # 공개 프로필만 읽는다. 이메일은 수집하지 않는다(Tech §2.1).
+            scope: read:user
+            # 브라우저가 보는 Next.js 주소 + /api/auth 경로(AUTH-08, TKIK001-D013).
+            redirect-uri: ${APP_BASE_URL}/api/auth/login/oauth2/code/{registrationId}
+
   jpa:
     open-in-view: false
     hibernate:
@@ -32,8 +44,29 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      # 세션은 메모리에 둔다. 재기동하면 다시 로그인한다(TKIK001-D014).
+      timeout: ${SESSION_TIMEOUT:30m}
+      cookie:
+        name: ARCHIVE_SESSION
+        http-only: true
+        # Lax: GitHub에서 돌아오는 callback(최상위 GET)에도 쿠키가 실려 OAuth state 확인이 된다.
+        same-site: lax
+        # HTTP 운영 중에는 false, HTTPS 적용 때 true (SEC-03, TKIK001-D004).
+        secure: ${SESSION_COOKIE_SECURE:false}
+  tomcat:
+    # 리디렉션 Location을 상대 경로로 보낸다. 절대 주소로 만들면 Next.js 뒤의 내부 주소(backend:8080)가 새어 나간다.
+    use-relative-redirects: true
   # 전달 헤더(Forwarded, X-Forwarded-*)를 신뢰하지 않는다(SEC-04). 허용 범위는 D10(T-35)에서 다시 본다.
   forward-headers-strategy: none
+
+app:
+  auth:
+    # 브라우저가 보는 Next.js 주소 (AUTH-08)
+    base-url: ${APP_BASE_URL}
+    # 로그인을 허용할 소유자의 GitHub 숫자 ID. 사용자 테이블이 비어 있을 때 이 ID로 ADMIN을 만든다(AUTH-02, AUTH-05).
+    bootstrap-admin-github-id: ${BOOTSTRAP_ADMIN_GITHUB_ID}
 
 management:
   endpoints:

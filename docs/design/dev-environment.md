@@ -35,6 +35,8 @@ Java는 서버에 설치하지 않는다. Gradle 빌드·테스트는 컨테이�
 | `MYSQL_ROOT_PASSWORD` | `.env` | root 비밀번호 |
 | `MYSQL_MIGRATION_USER`, `MYSQL_MIGRATION_PASSWORD` | `.env` | Flyway 계정 |
 | `MYSQL_APP_USER`, `MYSQL_APP_PASSWORD` | `.env` | 앱 계정 |
+| `BACKEND_PORT`, `FRONTEND_PORT` | `.env` | 호스트 포트 (`127.0.0.1`) |
+| `APP_BASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BOOTSTRAP_ADMIN_GITHUB_ID`, `SESSION_COOKIE_SECURE` | `.env` | GitHub 로그인. 설명은 `docs/design/backend.md` |
 
 - `.env`는 저장소 루트에 두고 Git에 넣지 않는다(`.gitignore`). 형식은 `.env.example`을 본다. 파일 권한은 `600`.
 - 처음 준비: `.env.example`을 `.env`로 복사하고 `<change-me>`를 임의 값으로 바꾼다.
