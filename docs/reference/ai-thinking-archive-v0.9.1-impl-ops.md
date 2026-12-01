@@ -61,7 +61,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 
 | 일 | 작업 | 요구사항 | 완료 조건 (테스트·증거) |
 |---|---|---|---|
-| D11 (12/16) | Rootless Podman 배포(Next.js, Spring Boot, MySQL), DB 준비 확인, IP 허용 목록 설정 | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
+| D11 (12/16) | Docker Compose 배포(Next.js, Spring Boot, MySQL), DB 준비 확인(`healthcheck`), IP 허용 목록 설정. 전에 lenovo-debian의 Docker 방식·MySQL 데이터 위치를 정한다(D010·D011 미해결 질문) | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
 | D12 (12/17) | 사용 1일차: 실제 문서로 권한과 화면 검증, 문서 1건 공개 후 비로그인 브라우저로 확인 | DONE-03 | [Product §7](./ai-thinking-archive-v0.9.1-spec.md#수용-기준) Acceptance 시나리오 통과, EV-10 기록 시작 |
 | D13 (12/18) | 사용 2일차, 격리 환경에서 계정 DB 백업 복원 훈련 | OPS-05, OPS-06 | 소유자 계정·역할 보존, 검증 전 로그인 차단 (T-27) |
 | D14 (12/21) | 사용 3일차, 검색 측정 | SRCH-04 | 고정 검색 데이터셋 결과 기록 (T-29, EV-07) |
@@ -130,7 +130,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | [ ] | 로그인 endpoint에 rate limit이 적용되었다. | SEC-02 | T-08 |
 | [ ] | OAuth 비밀값, DB 비밀번호, Git 자격 증명이 Git·이미지·로그에 없다. | SEC-06 | 수동 확인 |
 | [ ] | Git 원격 저장소가 비공개다. | SEC-06 | OPEN-05(b) |
-| [ ] | Rootless Podman Quadlet(Next.js, Spring Boot, MySQL)과 백업 Timer가 `archive` 서비스 계정의 User Service로 설치·실행되며 linger가 활성화되었다. | OPS-01 | T-31 |
+| [ ] | Docker Compose(Next.js, Spring Boot, MySQL)가 `restart` 정책으로 재부팅 후 자동 기동되고, 컨테이너 안 앱이 root가 아닌 사용자로 실행된다. `docker` 그룹에는 꼭 필요한 계정만 있다. 백업 Timer는 D009 미해결 질문 4에서 정한 방식으로 설치·실행되었다. | OPS-01 | T-31 |
 | [ ] | 전용 포트는 등록 IP만 허용하고 Next.js로 이어진다. Spring Boot·MySQL은 `127.0.0.1`에만 바인딩된다. | SEC-01 | T-31 |
 | [ ] | Next.js가 `/api/*`를 Spring Boot로 넘기고, Spring Boot는 신뢰하지 않는 전달 헤더를 무시한다. | ARC-08, SEC-04 | T-35 |
 | [ ] | DB 컨테이너 healthy 상태 전 앱이 무한 재시작하거나 성공으로 가장하지 않는다. | OPS-02 | T-33 |
@@ -193,8 +193,8 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 요구사항: OPS-01, OPS-02, OPS-05, OPS-06, SEC-06 · 테스트: T-32, T-33
 
 1. 서버에 비밀 설정을 안전한 배포 절차로 복원한다. Git 저장소에서 비밀값을 가져오지 않는다.
-2. 원격에서 `contents`를 clone하고 Rootless Podman 서비스(Next.js, Spring Boot, MySQL)를 구성한다.
-3. DB를 시작하고 readiness를 확인한 후 Spring Boot, Next.js 순서로 시작한다.
+2. 원격에서 `contents`를 clone하고 Docker Compose 서비스(Next.js, Spring Boot, MySQL)를 구성한다.
+3. DB를 시작하고 readiness(`healthcheck`)를 확인한 후 Spring Boot, Next.js 순서로 시작한다. `depends_on: condition: service_healthy`가 이 순서를 지킨다.
 4. 보호된 DB 백업을 복원해 소유자 계정을 먼저 확인한다. 백업이 없으면 bootstrap 절차로 소유자만 만든다.
 5. Re-index 전체 검증을 수행한 뒤 권한 경계, 로그인, 공개 문서 읽기를 확인한다.
 6. 백업 Push 재개 전 저장소 원격·브랜치·계정 권한을 재검증한다. IP 허용 목록을 다시 적용한다.

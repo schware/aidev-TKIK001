@@ -1,0 +1,100 @@
+# TKIK001 개발용 Docker Compose (dell-debian)
+# - 결정: TKIK001-D009(Docker + Compose), TKIK001-D010(root 데몬), TKIK001-D011(named volume)
+# - 포트는 127.0.0.1에만 연다(D009, SEC-01).
+# - 비밀값은 저장소 밖 .env에서 읽는다. 형식은 .env.example을 본다(SEC-06).
+# - 설명: docs/design/dev-environment.md
+
+name: tkik001
+
+# log는 표준 출력 → Docker json-file. 컨테이너마다 10MB × 3개까지 보관한다(code-standards §1, Sun&Moon 2026-12-01).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD를 .env에 적어 주세요}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-archive}
+      # Flyway가 쓰는 계정. 스키마 변경 권한을 가진다(Tech §2.5).
+      MYSQL_USER: ${MYSQL_MIGRATION_USER:-archive_migration}
+      MYSQL_PASSWORD: ${MYSQL_MIGRATION_PASSWORD:?MYSQL_MIGRATION_PASSWORD를 .env에 적어 주세요}
+      # 애플리케이션 계정. SELECT/INSERT/UPDATE/DELETE만 가진다(Tech §2.5). initdb 스크립트가 만든다.
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-archive_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?MYSQL_APP_PASSWORD를 .env에 적어 주세요}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build: ./src/backend
+    image: tkik001/archive-api:dev
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${MYSQL_DATABASE:-archive}
+      DB_APP_USER: ${MYSQL_APP_USER:-archive_app}
+      DB_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?MYSQL_APP_PASSWORD를 .env에 적어 주세요}
+      DB_MIGRATION_USER: ${MYSQL_MIGRATION_USER:-archive_migration}
+      DB_MIGRATION_PASSWORD: ${MYSQL_MIGRATION_PASSWORD:?MYSQL_MIGRATION_PASSWORD를 .env에 적어 주세요}
+      TZ: UTC
+    # 개발 중 직접 확인용. 브라우저는 Next.js를 거친다(ARC-08).
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    # 이미지에 curl이 없어 bash의 /dev/tcp로 actuator health를 확인한다. UP이어야 healthy.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./src/frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    image: tkik001/frontend:dev
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TZ: UTC
+    # 브라우저가 보는 유일한 주소(ARC-08). 개발 서버라 127.0.0.1에만 연다.
+    # 운영의 외부 전용 포트(TKIK001-D003)는 D11에서 정한다.
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  mysql-data:

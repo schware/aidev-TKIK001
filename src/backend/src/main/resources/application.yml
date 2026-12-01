@@ -1,0 +1,46 @@
+# archive-api 설정
+# - 비밀값은 환경 변수로만 받는다(SEC-06). 값은 저장소 밖 .env → docker-compose.yml → 컨테이너 환경 변수로 들어온다.
+# - 설명: docs/design/backend.md
+
+spring:
+  application:
+    name: archive-api
+
+  datasource:
+    # 애플리케이션 계정(DML 전용, Tech §2.5). 세션 시간대는 UTC(DOC-07).
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:archive}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+
+  flyway:
+    # Flyway는 스키마 변경 권한이 있는 별도 계정을 쓴다(Tech §2.5, DATA-04).
+    user: ${DB_MIGRATION_USER}
+    password: ${DB_MIGRATION_PASSWORD}
+    # DB가 아직 준비되지 않았으면 재시도한다. 끝내 실패하면 기동을 멈춘다(OPS-02).
+    connect-retries: 12
+    connect-retries-interval: 5s
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway만 바꾼다. Hibernate는 엔티티와 테이블이 맞는지 검사만 한다.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${SERVER_PORT:8080}
+  # 전달 헤더(Forwarded, X-Forwarded-*)를 신뢰하지 않는다(SEC-04). 허용 범위는 D10(T-35)에서 다시 본다.
+  forward-headers-strategy: none
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    root: INFO

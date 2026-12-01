@@ -1,0 +1,126 @@
+package io.github.schware.archive.document;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * 문서 검색 인덱스의 한 행 (DATA-02, Tech §2.2).
+ *
+ * <p>문서의 원본은 Markdown 파일이고, 이 행은 파일에서 다시 만들 수 있는 인덱스다(ARC-01, DATA-05).
+ * 본문은 저장하지 않는다. 값 표기는 DB 기준(대문자 enum, 쉼표로 감싼 Tag)이며, 파일 표기와의 변환은
+ * {@link DocumentScope}, {@link DocumentType}, {@link OwnerIds}, {@link Keywords}가 한다(DOC-08).
+ */
+@Entity
+@Table(name = "documents")
+public class Document {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "uuid", nullable = false, unique = true, length = 36, columnDefinition = "CHAR(36)")
+    private String uuid;
+
+    @Column(name = "file_path", nullable = false, unique = true, length = 512)
+    private String filePath;
+
+    @Column(name = "owner_github_id", nullable = false)
+    private Long ownerGithubId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "scope", nullable = false, length = 16)
+    private DocumentScope scope;
+
+    @Column(name = "title", nullable = false, length = 255)
+    private String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false, length = 30)
+    private DocumentType type;
+
+    @Column(name = "summary", columnDefinition = "TEXT")
+    private String summary;
+
+    @Column(name = "keywords", length = 1000)
+    private String keywords;
+
+    /** 낙관적 버전 검사(STO-07) */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** JPA 전용 */
+    protected Document() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getUuid() {
+        return uuid;
+    }
+
+    public String getFilePath() {
+        return filePath;
+    }
+
+    public Long getOwnerGithubId() {
+        return ownerGithubId;
+    }
+
+    public DocumentScope getScope() {
+        return scope;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public DocumentType getType() {
+        return type;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    /**
+     * Tag 목록을 파일 표기로 돌려준다.
+     *
+     * @return Tag 목록. 없으면 빈 목록
+     * @throws io.github.schware.archive.common.value.InvalidFileValueException DB 값이 깨졌을 때
+     */
+    public List<String> getKeywordList() {
+        return Keywords.fromDbValue(keywords);
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}

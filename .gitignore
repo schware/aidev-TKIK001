@@ -1,0 +1,22 @@
+# 비밀값과 실제 환경 설정 (SEC-06, 00.common §6.8)
+.env
+.env.*
+!.env.example
+
+# 개인 Claude Code 설정
+.claude/settings.local.json
+
+# 빌드 산출물
+build/
+.gradle/
+node_modules/
+.next/
+out/
+
+# 편집기
+.vscode/
+.idea/
+*.swp
+
+# 컨테이너 안 Gradle이 쓰는 캐시 (src/backend/scripts/gradle.sh)
+.gradle-home/

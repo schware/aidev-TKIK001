@@ -13,15 +13,19 @@ description: "소유자 1명 개인 아카이브 MVP의 기술 스택, 저장 �
 > 본 문서는 [v0.9.1 Master](./ai-thinking-archive-v0.9.1-master.md)의 기술·측정 파생 문서다. 요구사항은 Master에서만 정의한다. 이 문서는 DDL, 값 표기 대응, 테스트 카탈로그(T), 성능 목표, KPI(K)의 원본이다. 충돌 시 Master를 우선한다.
 >
 > 2026-12-01에 TKIK001-D005~D008(공개 문서, 개인 MVP 범위, Next.js 화면 서버, Spring Boot 4.2)에 맞춰 고쳤다. 테스트 ID는 그대로 두고, 빠진 테스트는 "삭제"로 표시했다.
+>
+> 2026-12-01에 §1을 TKIK001-D009~D012(Docker + Compose, dell-debian Docker·MySQL 데이터, Gradle Kotlin DSL)와 D1 구현 결과에 맞춰 고쳤다.
 
 ## 1. 기술 스택 및 실행 형태
 
-- Java 25 LTS, Spring Boot 4.2.x, Spring Security, OAuth2 Client (GitHub) — [TKIK001-D008](../../records/07.decision/TKIK001-D008.md). 구현 시작 때 spring.io에서 지원 기간을 다시 확인한다.
+- Java 25 LTS, Spring Boot 4.2.x, Spring Security, OAuth2 Client (GitHub) — [TKIK001-D008](../../records/07.decision/TKIK001-D008.md). spring.io에서 4.2.x 무상 지원 종료 2027-12-31, Java 17~27 호환을 확인했다([증거](../evidence/2026-12-01-spring-boot-4.2-java25.md), 2026-12-01). D1 시점 4.2.0.
+- 빌드: Gradle Kotlin DSL + Gradle Wrapper(D1 시점 9.9.3) — [TKIK001-D012](../../records/07.decision/TKIK001-D012.md). 서버에 Java를 설치하지 않고 빌드·테스트를 컨테이너(`eclipse-temurin:25-jdk`) 안에서 한다(Sun&Moon, 2026-12-01).
 - MySQL 8.4, Spring Data JPA, Flyway (DATA-04)
 - SnakeYAML Safe Loader: Spring Boot의 Front Matter 파싱·검증 (DOC-06, SEC-05)
-- 화면: Next.js(구현 시작 때 최신 안정판) + React + TypeScript, Node.js 24 LTS — [TKIK001-D001](../../records/07.decision/TKIK001-D001.md), [TKIK001-D007](../../records/07.decision/TKIK001-D007.md). UI 라이브러리는 미정.
+- 화면: Next.js(D1 시점 최신 안정판 16.4.6) + React 19 + TypeScript, Node.js 24 LTS — [TKIK001-D001](../../records/07.decision/TKIK001-D001.md), [TKIK001-D007](../../records/07.decision/TKIK001-D007.md). UI 라이브러리는 미정.
 - Markdown → HTML 렌더링과 HTML 정제: Next.js (ARC-09). 라이브러리는 구현 때 정하고 T-14로 검증한다.
-- Rootless Podman(Next.js, Spring Boot, MySQL 컨테이너), systemd User Service/Timer, Linux Native `git` 및 `flock` (OPS-01, STO-09). 컨테이너 도구를 Docker + Docker Compose로 바꾸는 결정 후보가 있다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md), `proposed`). 개발은 dell-debian, 운영은 lenovo-debian이다([TKIK001-D002](../../records/07.decision/TKIK001-D002.md)).
+- Docker + Docker Compose(Next.js, Spring Boot, MySQL 컨테이너), Linux Native `git` 및 `flock` (OPS-01, STO-09) — [TKIK001-D009](../../records/07.decision/TKIK001-D009.md). 컨테이너 안 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다. 백업 Timer를 systemd Timer로 둘지는 D009 미해결 질문 4다.
+- 개발은 dell-debian, 운영은 lenovo-debian이다([TKIK001-D002](../../records/07.decision/TKIK001-D002.md)). dell-debian은 Docker root 데몬([TKIK001-D010](../../records/07.decision/TKIK001-D010.md)), MySQL 데이터는 Docker named volume([TKIK001-D011](../../records/07.decision/TKIK001-D011.md))이다. lenovo-debian의 실행 방식과 데이터 위치는 D11 전에 정한다(D010·D011 미해결 질문).
 - Spring Boot·Next.js 각 단일 인스턴스(ARC-07). DuckDNS 도메인 + 전용 포트 + IP 허용 목록으로 접속하고 HTTP로 운용한다(SEC-01, [TKIK001-D003](../../records/07.decision/TKIK001-D003.md), [TKIK001-D004](../../records/07.decision/TKIK001-D004.md)).
 - 외부 AI API 호출·문서 전송 없음 (SRCH-05)
 
@@ -259,7 +263,7 @@ KPI는 기능 테스트를 대체하지 않는다. 실제 사용량이 적다는
 - OAuth callback은 실제 배포 주소(DuckDNS 도메인 + 전용 포트, HTTP)와 일치시킨다. 도메인·포트는 설정값으로 둔다(AUTH-08, SEC-04, TKIK001-D003·D004).
 - 세션 쿠키는 `HttpOnly`, `SameSite`를 적용한다. `Secure`는 설정값으로 두고, HTTP 운영 중에는 끄고 HTTPS를 적용할 때(2027년 목표) 켠다(SEC-03, TKIK001-D004). CSRF는 세션 쿠키 + CSRF 헤더 방식이다(TKIK001-D007).
 - CSP는 Next.js가 낸다. 기준 정책은 `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com`이다. Next.js가 인라인 스크립트를 쓰면 nonce 방식으로 맞추고, `'unsafe-inline'`은 쓰지 않는다(SEC-03).
-- Rootless Quadlet 및 백업 User Timer는 `archive` 계정에서 실행한다. DB 준비 상태 확인과 앱 재시도는 별도로 구현한다(OPS-01, OPS-02).
+- 컨테이너는 Docker Compose로 실행하고, 컨테이너 안의 앱은 root가 아닌 사용자로 실행한다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). DB 준비 확인은 Compose의 `healthcheck`와 `depends_on: condition: service_healthy`로 하되, 앱의 DB 연결 재시도는 따로 구현한다(OPS-01, OPS-02). 백업 Timer 방식은 D009 미해결 질문 4다.
 - Git 백업은 `/srv/ai-thinking-archive/run/archive-git.lock`을 사용하며 Push 직전에 관리 대상 변경의 commit 여부를 확인한다(STO-09, OPS-04).
 - 관리 상태에는 마지막 성공 Push, 실패 사유, `GIT_DIRTY`, `INDEX_DIRTY`, `RECONCILE_REQUIRED`, Re-index 불일치 보고서를 표시한다. 비공개 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다(OPS-07).
 
