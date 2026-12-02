@@ -2,6 +2,7 @@ package io.github.schware.archive.auth;
 
 import io.github.schware.archive.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 세션·CSRF·리디렉션·요청마다 상태 재검증 (T-03, T-05, T-06, AUTH-04, AUTH-08, SEC-03, SEC-04). */
+@Tag("security")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

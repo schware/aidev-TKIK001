@@ -2,6 +2,7 @@ package io.github.schware.archive.auth;
 
 import io.github.schware.archive.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +15,7 @@ import static io.github.schware.archive.auth.AuthTestSupport.STRANGER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** T-06: bootstrap ADMIN만 생성되고, 기존 행을 덮어쓰지 않는다 (AUTH-05). */
+@Tag("security")
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)

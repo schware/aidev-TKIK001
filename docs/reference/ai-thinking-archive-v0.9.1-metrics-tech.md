@@ -177,7 +177,7 @@ CREATE TABLE audit_events (
 | T-05 | CSRF 토큰 없는 변경 요청이 거부된다(세션 쿠키 + CSRF 헤더). 배포 주소와 다른 OAuth callback·허용되지 않은 리디렉션이 거부된다. | SEC-03, SEC-04, AUTH-08 | EV-01 |
 | T-06 | bootstrap ADMIN만 생성되고, 요청 파라미터가 관리자 권한을 얻지 못한다. bootstrap 설정이 기존 행의 상태/역할을 덮어쓰지 않는다. | AUTH-05 | EV-02 |
 | T-07 | (변경) 비로그인 공개 API가 `PUBLIC` 문서만 주고, 비공개 문서 UUID 직접 조회에는 404를 준다. 응답에 비공개 문서의 개수·Tag·UUID가 없다. | AUTHZ-03, ARC-03 | EV-01 |
-| T-08 | (변경) 로그인 endpoint에 rate limit이 적용된다. | SEC-02 | EV-01 |
+| T-08 | (변경) 로그인 시작·callback 경로에 전체 기준 1분 30번 제한이 적용되고, 조작한 `X-Forwarded-For`로 피할 수 없다([TKIK001-D030](../../records/07.decision/TKIK001-D030.md)). | SEC-02 | EV-01 |
 
 ### 4.2 문서 격리와 공개
 
@@ -262,7 +262,7 @@ KPI는 기능 테스트를 대체하지 않는다. 실제 사용량이 적다는
 - Next.js는 `/api/*` 요청을 `127.0.0.1`의 Spring Boot로 넘긴다. Spring Boot는 `127.0.0.1`에서 온 전달 헤더만 신뢰하고, 클라이언트가 보낸 임의 `Forwarded`/`X-Forwarded-*` 헤더는 무시한다(SEC-04, T-35).
 - OAuth callback은 실제 배포 주소(DuckDNS 도메인 + 전용 포트, HTTP)와 일치시킨다. 도메인·포트는 설정값으로 둔다(AUTH-08, SEC-04, TKIK001-D003·D004).
 - 세션 쿠키는 `HttpOnly`, `SameSite`를 적용한다. `Secure`는 설정값으로 두고, HTTP 운영 중에는 끄고 HTTPS를 적용할 때(2027년 목표) 켠다(SEC-03, TKIK001-D004). CSRF는 세션 쿠키 + CSRF 헤더 방식이다(TKIK001-D007).
-- CSP는 Next.js가 낸다. 기준 정책은 `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com`이다. Next.js가 인라인 스크립트를 쓰면 nonce 방식으로 맞추고, `'unsafe-inline'`은 쓰지 않는다(SEC-03).
+- CSP는 Next.js가 `next.config.ts`의 `headers()`로 모든 화면에 낸다([TKIK001-D030](../../records/07.decision/TKIK001-D030.md)): `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com`. nonce 방식은 쓰지 않는다(정적 화면 캐시 유지). 외부 https 이미지는 허용한다(TKIK001-D021 미해결 질문 1). `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`도 낸다.
 - 컨테이너는 Docker Compose로 실행하고, 컨테이너 안의 앱은 root가 아닌 사용자로 실행한다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). DB 준비 확인은 Compose의 `healthcheck`와 `depends_on: condition: service_healthy`로 하되, 앱의 DB 연결 재시도는 따로 구현한다(OPS-01, OPS-02). 백업 Timer 방식은 D009 미해결 질문 4다.
 - Git은 서버 안의 변경 이력이다. 원격·Push·공용 잠금 파일은 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)). 앱이 `git` 명령으로 저장마다 commit한다([TKIK001-D028](../../records/07.decision/TKIK001-D028.md)).
 - 관리 상태에는 마지막 성공 Push, 실패 사유, `GIT_DIRTY`, `INDEX_DIRTY`, `RECONCILE_REQUIRED`, Re-index 불일치 보고서를 표시한다. 비공개 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다(OPS-07).

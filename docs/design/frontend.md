@@ -2,7 +2,7 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19
 - 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11)
 
 ## 하는 일
@@ -41,7 +41,7 @@
 
 | 위치 | 내용 |
 |---|---|
-| `next.config.ts` | `/api/*` rewrites, standalone, `X-Powered-By` 끔 |
+| `next.config.ts` | `/api/*` rewrites, standalone, `X-Powered-By` 끔, 모든 화면에 CSP·`nosniff`·`Referrer-Policy` (`CONTENT_SECURITY_POLICY`, D030) |
 | `src/app/layout.tsx` | 공통 틀, `lang="ko"` |
 | `src/app/page.tsx` | 첫 화면 |
 | `src/app/api-status.tsx` | ping을 부르는 client component |
@@ -144,6 +144,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | 첫 화면 내용 | `src/app/page.tsx` |
 | 로그인 표시·버튼 | `src/app/auth-status.tsx` |
 | 다른 POST 요청을 만들 때 CSRF 헤더 | `src/lib/api.ts`의 `request()`가 붙인다 |
+| CSP(허용 출처) | `next.config.ts`의 `CONTENT_SECURITY_POLICY` (D030. 외부 스크립트·폰트를 쓰려면 여기를 바꿔야 한다) |
 | 색·글꼴·간격 | `src/app/globals.css`의 변수 (D022) |
 | 렌더링 허용 범위(링크 주소, HTML) | `src/components/Markdown.tsx` + `Markdown.test.tsx` (T-14. 바꾸면 테스트도) |
 | SQL 색 | `globals.css`의 `--hl-*` / `.hljs-*` |

@@ -1,6 +1,7 @@
 package io.github.schware.archive.history;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 변경 이력 commit (STO-01 6단계, T-16, T-19, TKIK001-D026, D027, D028). 테스트 이미지에 git이 필요하다. */
+@Tag("security")
 @ExtendWith(OutputCaptureExtension.class)
 class DocumentHistoryTest {
 

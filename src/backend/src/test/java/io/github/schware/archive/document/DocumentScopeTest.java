@@ -5,6 +5,7 @@ import io.github.schware.archive.document.file.DocumentFileStore;
 import io.github.schware.archive.document.file.FrontMatterCodec;
 import io.github.schware.archive.document.file.StorageException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 공개·공개 해제와 목록 (STO-03, STO-04, STO-06, T-11, T-12, T-20, TKIK001-D016). */
+@Tag("security")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

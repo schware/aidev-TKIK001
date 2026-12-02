@@ -6,6 +6,7 @@ import tools.jackson.databind.json.JsonMapper;
 import io.github.schware.archive.TestcontainersConfiguration;
 import io.github.schware.archive.document.file.FrontMatterCodec;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * 문서 생성·수정·보관 API (STO-01, STO-05, STO-06, DOC-01~07, ARC-05, T-09, T-17, T-28, TKIK001-D017).
  */
+@Tag("security")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

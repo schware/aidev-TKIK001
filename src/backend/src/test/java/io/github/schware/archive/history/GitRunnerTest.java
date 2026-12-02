@@ -1,5 +1,6 @@
 package io.github.schware.archive.history;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** git 실행 방어 (T-16, OPS-03, TKIK001-D028). 테스트 이미지에 git이 있어야 한다(scripts/gradle-jdk.Dockerfile). */
+@Tag("security")
 class GitRunnerTest {
 
     @TempDir

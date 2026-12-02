@@ -2,6 +2,7 @@ package io.github.schware.archive.document;
 
 import io.github.schware.archive.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>목록·검색은 DB 인덱스만 읽으므로 파일은 만들지 않는다. 본문은 DB에 없다(SRCH-03).
  */
+@Tag("security")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

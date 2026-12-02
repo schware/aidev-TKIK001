@@ -1,6 +1,7 @@
 package io.github.schware.archive.document.file;
 
 import io.github.schware.archive.common.value.InvalidFileValueException;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -10,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Front Matter 읽기·쓰기 (T-15, T-17, DOC-03~07, TKIK001-D017, D019). DB 없이 돈다. */
+@Tag("security")
 class FrontMatterCodecTest {
 
     static final String UUID = "3f2a9c1b-0000-4000-8000-000000000001";

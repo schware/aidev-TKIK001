@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17, #19
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19)
 
 ## 하는 일
 
@@ -60,6 +60,7 @@
 | `auth/SecurityConfig` | 접근 규칙, OAuth2 로그인 경로, CSRF, 로그아웃, 401 처리 |
 | `auth/OwnerOnlyOAuth2UserService` | GitHub 사용자 정보에서 숫자 `id`를 꺼내 소유자만 통과 (AUTH-01, AUTH-02) |
 | `auth/BootstrapAdminInitializer` | 시작할 때 사용자 테이블이 비어 있으면 소유자 ADMIN 생성 (AUTH-05) |
+| `auth/LoginRateLimitFilter` | 로그인 시작·callback 전체 1분 N번(기본 30) 제한, 넘으면 429 + `Retry-After` (D030). IP별 아님 |
 | `auth/AccountStatusFilter` | 로그인한 요청마다 DB에서 `ACTIVE` 확인. 아니면 세션을 끊고 401 (AUTH-04) |
 | `auth/AuthController` | `/api/auth/me` |
 | `auth/AuthProperties` | `app.auth.base-url`, `app.auth.bootstrap-admin-github-id`. 없으면 시작 실패 |
@@ -281,6 +282,7 @@ updated_at: "2026-12-04T01:02:03Z"
 
 ```bash
 src/backend/scripts/gradle.sh --with-docker test   # 전체 테스트. DB 테스트는 Testcontainers MySQL (D015). git 테스트는 이미지의 git
+src/backend/scripts/gradle.sh --with-docker securityTest  # 보안 회귀 모음만 (@Tag("security"), D10)
 src/backend/scripts/gradle.sh test                 # Docker 소켓 없이. DB 테스트는 실패한다
 src/backend/scripts/gradle.sh bootJar     # jar 빌드
 
@@ -316,7 +318,8 @@ docker compose stop backend               # 멈춤
 - `ddl-auto: validate`: 스키마는 Flyway만 바꾸고, Hibernate는 엔티티와 테이블이 맞는지만 본다. 다르면 기동이 실패한다.
 - DB 세션과 Hibernate 시간대는 UTC(DOC-07).
 - Flyway는 DB 연결을 12번(5초 간격) 재시도하고, 끝내 실패하면 기동을 멈춘다(OPS-02).
-- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). D10(T-35)에서 다시 본다.
+- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). Next.js는 클라이언트의 `X-Forwarded-*`를 그대로 넘기므로 이 설정이 필요하다. `ForwardedHeadersTest`(T-35)가 확인한다.
+- `app.auth.login-rate-limit-per-minute`(기본 30): 로그인 경로 전체 한도(D030).
 - 컨테이너는 uid 10001(`app`)로 실행한다(D009 위험 완화).
 
 ## Log
@@ -335,6 +338,7 @@ docker compose stop backend               # 멈춤
 | Re-index | `reindex finished status=OK scanned=.. added=.. updated=.. removed=.. errors=..`, 지운 행 WARN `reindex removed index row without file uuid=... path=...` |
 | Git 이력 | 시작 `git history initialized repository=...`(처음 한 번) / `git history ready`, 실패 ERROR `GIT_DIRTY git commit failed ...`, `GIT_DIRTY git history unavailable ...` |
 | 로그인 | 성공 `login accepted githubId=... role=ADMIN`, 거부 WARN `login rejected reason=not_owner` 등 |
+| 로그인 제한 | WARN `login rate limit exceeded limitPerMinute=...` (1분 창마다 한 번) |
 | 세션 차단 | WARN `session rejected: account missing or not ACTIVE path=...` |
 | 데이터 폴더 | 시작 시 `contents root ready dir=/data/contents` |
 | 문서 저장 | `document created uuid=... type=...`, `document updated uuid=... version=...`, `document archived uuid=...` |
@@ -374,6 +378,8 @@ docker compose stop backend               # 멈춤
 | 테이블 이름 후보 규칙·시간 제한 | `SqlTableExtractor` + `SqlTableExtractorTest` |
 | 요청 크기 상한 | `RequestSizeLimitFilter.MAX_BODY_BYTES` |
 | 로그인 허용 규칙 | `OwnerOnlyOAuth2UserService` |
+| 로그인 요청 한도 | `app.auth.login-rate-limit-per-minute`, `LoginRateLimitFilter` |
+| 보안 테스트 추가 | 테스트 클래스에 `@Tag("security")`를 붙이면 `securityTest`에 들어간다 |
 | 세션 시간 | `.env`의 `SESSION_TIMEOUT` |
 
 ## 의존하는 것
