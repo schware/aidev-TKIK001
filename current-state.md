@@ -13,7 +13,7 @@
 - 문서는 화면에서 유형을 골라 유형별 폼으로 입력한다. Front Matter(YAML)는 서버가 만든다 (TKIK001-D017).
 - Tag는 `_`와 `.`를 허용하고 대소문자를 입력한 그대로 저장한다. `.`로 시작·끝나거나 `..`가 든 Tag는 거부한다. 중복은 대소문자를 무시하고 비교한다. 최대 6개이며 넘으면 저장을 거부하고 화면에서 지우도록 안내한다. Tag를 LIKE로 찾을 때는 `_`·`%`를 반드시 이스케이프한다 (TKIK001-D017).
 - 쿼리 문서에서 뽑은 테이블·뷰 이름(`SCHEMA.TABLE` 포함)은 Tag 후보로만 보여 주고, 사용자가 골라 넣는다. 외부 AI로 요약하지 않는다. 쿼리 문서 공개는 다른 문서와 같다 (TKIK001-D017).
-- 코드는 `/srv/projects/aidev-tkik001`, 데이터는 `/srv/data/aidev-tkik001`(`contents/`, `run/`, `config/`)에 둔다. 개발·운영 경로가 같다. 데이터는 코드 저장소 밖에 두고 컨테이너에 bind mount한다. `contents/` 소유자는 uid·gid 10001이다. 백업·복구 스크립트는 코드 저장소에 둔다 (TKIK001-D018).
+- 코드는 `/srv/projects/aidev-tkik001`, 데이터는 `/srv/data/aidev-tkik001`(`contents/`, `run/`, `config/`)에 둔다(개발, dell-debian). 운영(lenovo-debian)은 코드 `/srv/projects/tkik001`, 데이터 `/srv/data/tkik001`이고 다른 것은 `.env`의 `ARCHIVE_DATA_DIR`뿐이다 (TKIK001-D032). 데이터는 코드 저장소 밖에 두고 컨테이너에 bind mount한다. `contents/` 소유자는 uid·gid 10001이다. 백업·복구 스크립트는 코드 저장소에 둔다 (TKIK001-D018).
 - Front Matter는 SnakeYAML Engine(YAML 1.2)으로 만들고 읽는다. Alias·Anchor·모르는 필드·중복 키를 거부한다 (TKIK001-D019).
 - 쿼리의 테이블 이름 후보는 서버 안에서 JSqlParser로 뽑는다. 해석에 실패하면 후보 없이 저장은 그대로 한다 (TKIK001-D020).
 - Markdown 렌더링·정제는 Next.js의 react-markdown + remark-gfm + rehype-sanitize + rehype-highlight로만 한다. 생 HTML은 그리지 않고, 렌더링 컴포넌트 하나를 모든 화면이 같이 쓴다 (TKIK001-D021).
@@ -32,3 +32,4 @@
 - nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더(`X-Forwarded-Host`, `X-Forwarded-Port`, `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Server`, `X-Forwarded-Ssl`, `X-Original-URL`, `x-middleware-subrequest`)는 비운다. 그 밖의 헤더는 그대로 넘어간다. 앱은 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`). 보안 헤더(CSP 등)는 nginx가 아니라 Next.js가 낸다 (TKIK001-D031).
 - Next.js는 모든 화면에 실용 CSP(외부 스크립트·iframe·플러그인·외부 폼 차단, 인라인 스크립트·외부 https 이미지 허용)와 `nosniff`, `Referrer-Policy`를 낸다 (TKIK001-D030).
 - `high` 위험 변경의 독립 AI 검토는 작성 세션이 아닌 새 세션에서 받는다. 검토 안내서는 `docs/reviews/`에 둔다 (TKIK001-D030, 00.common §12.3).
+- 운영(lenovo-debian) 배포: 설치된 root Docker 데몬을 쓰고, MySQL 데이터는 Docker named volume에 둔다(`down -v` 금지). 서버가 GitHub `main`을 읽기 전용 deploy key로 받아 그곳에서 `docker compose build`한다. lenovo에서는 코드를 고치거나 push하지 않는다. 절차는 `docs/deploy/lenovo-debian.md` (TKIK001-D032).

@@ -63,7 +63,7 @@ server:
 
 app:
   contents:
-    # 문서 Markdown 원본 루트. 컨테이너 안 경로이고 서버의 /srv/data/aidev-tkik001/contents가 연결된다(TKIK001-D018).
+    # 문서 Markdown 원본 루트. 컨테이너 안 경로이고 서버의 ${ARCHIVE_DATA_DIR}/contents가 연결된다(개발 /srv/data/aidev-tkik001, 운영 /srv/data/tkik001, TKIK001-D018·D032).
     # 없거나 쓸 수 없으면 기동을 멈춘다.
     dir: ${ARCHIVE_CONTENTS_DIR}
   auth:
