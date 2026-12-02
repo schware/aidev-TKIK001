@@ -48,6 +48,17 @@ public class PublicDocumentService {
     }
 
     /**
+     * 공개 문서의 정식 화면 주소를 돌려준다. 소유자 화면에서 공개 링크를 보여 줄 때 쓴다.
+     *
+     * @param uuid 문서 UUID
+     * @return {@code /p/{slug}-{id}}. 공개가 아니거나 없으면 빈 값
+     */
+    public Optional<String> pagePathOf(String uuid) {
+        return documents.findByUuidAndScope(uuid, DocumentScope.PUBLIC)
+                .map(d -> PublicDocumentKeys.pagePath(PublicDocumentKeys.slugOf(d.getTitle()), canonicalId(d)));
+    }
+
+    /**
      * 문서의 정식 id를 정한다. 앞 8자리가 같은 공개 문서 중 가장 먼저 만든 문서면 8자리, 아니면 전체 UUID.
      *
      * @param doc 공개 문서

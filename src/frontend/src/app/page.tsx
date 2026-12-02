@@ -1,15 +1,19 @@
+import Link from "next/link";
 import { ApiStatus } from "./api-status";
 import { AuthStatus } from "./auth-status";
 
 /**
- * 첫 화면. API 연결 상태와 로그인 상태를 보여 준다(ARC-08).
+ * 첫 화면. API 연결 상태와 로그인 상태를 보여 주고 내 문서로 간다(ARC-08).
  */
 export default function Home() {
   return (
-    <main style={{ padding: "2rem", fontFamily: "system-ui, sans-serif" }}>
+    <main>
       <h1>AI Thinking Archive</h1>
       <ApiStatus />
       <AuthStatus />
+      <p>
+        <Link href="/documents">내 문서</Link>
+      </p>
     </main>
   );
 }

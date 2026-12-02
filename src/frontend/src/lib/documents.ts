@@ -1,0 +1,66 @@
+import type { DocumentType } from "./api";
+
+/** Tag 최대 개수 (DOC-05). 서버도 같은 규칙으로 거부한다. */
+export const MAX_TAGS = 6;
+
+/** 공개할 때 보여 줄 확인 문장 (STO-03) */
+export const PUBLISH_CONFIRM =
+  "이 문서를 공개합니다.\n로그인하지 않은 사람도 공개 주소로 제목·요약·Tag·본문을 읽을 수 있습니다.\n계속할까요?";
+
+/** 화면에 보일 유형 이름 */
+export const TYPE_LABELS: Record<DocumentType, string> = {
+  thought: "생각",
+  design: "설계",
+  decision: "결정",
+  query: "쿼리",
+};
+
+/**
+ * 유형별 본문 틀 (TKIK001-D017). 새 문서에서 유형을 고르면 본문이 비어 있을 때 이 틀을 넣는다.
+ * `query`는 Sun&Moon의 쿼리 템플릿(`docs/reference/sql.md`) 기준이다.
+ */
+export const BODY_TEMPLATES: Record<DocumentType, string> = {
+  thought: "",
+  design: "",
+  decision: "",
+  query: "# Summary\n\n\n\n# Query\n\n```sql\n\n```\n",
+};
+
+/**
+ * Tag 개수를 검사한다 (TKIK001-D017 답 1).
+ *
+ * @param tags 지금 Tag 목록
+ * @returns 초과하면 안내 문장, 괜찮으면 null
+ */
+export function tagLimitMessage(tags: readonly string[]): string | null {
+  if (tags.length <= MAX_TAGS) return null;
+  return `Tag는 ${MAX_TAGS}개까지만 저장됩니다. 지금 ${tags.length}개입니다. ${tags.length - MAX_TAGS}개를 지워 주세요.`;
+}
+
+/**
+ * Tag 목록에 새 Tag를 더한다. 대소문자를 무시하고 이미 있으면 더하지 않는다(서버 규칙과 같음).
+ *
+ * @param tags 지금 Tag 목록
+ * @param tag  더할 Tag (앞뒤 공백은 지운다)
+ * @returns 새 목록. 더할 것이 없으면 같은 목록
+ */
+export function addTag(tags: readonly string[], tag: string): string[] {
+  const t = tag.trim();
+  if (!t || tags.some((x) => x.toLowerCase() === t.toLowerCase())) return [...tags];
+  return [...tags, t];
+}
+
+/**
+ * 본문에서 ```` ```sql ```` 블록 안의 쿼리만 모은다. 테이블 이름 후보를 찾을 때 쓴다.
+ *
+ * @param body 본문 Markdown
+ * @returns 쿼리들을 줄바꿈과 `;`로 이은 문자열. 없으면 빈 문자열
+ */
+export function extractSqlBlocks(body: string): string {
+  const blocks: string[] = [];
+  const re = /```sql[^\n]*\n([\s\S]*?)```/gi;
+  for (let m = re.exec(body); m !== null; m = re.exec(body)) {
+    if (m[1].trim()) blocks.push(m[1].trim());
+  }
+  return blocks.join(";\n");
+}

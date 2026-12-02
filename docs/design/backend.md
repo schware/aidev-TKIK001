@@ -2,14 +2,14 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, 이슈 schware/aidev-TKIK001#1, #3, #5, #7
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9)
 
 ## 하는 일
 
 문서 Markdown 파일(원본)을 데이터 폴더에 쓰고, 문서 인덱스·사용자·감사 이벤트를 MySQL에 저장하며, `/api/*` API를 제공하는 Spring Boot 서버다. 브라우저는 Next.js를 거쳐 들어온다(ARC-08). 권한 판단은 여기서만 한다(AUTHZ-02). Markdown 렌더링은 하지 않는다(ARC-09).
 
-지금(D4)은 로그인(소유자만)·세션·CSRF, 접근 행렬, 문서 생성·수정·보관·상세(본문 포함), 공개 문서 읽기(본문 포함), 쿼리 테이블 이름 후보 API가 있다. 목록·공개 전환은 D5, 검색·Tag는 D6, 실패 상태(`INDEX_DIRTY`)·Git은 D7~D8에서 더한다.
+지금(D4)은 로그인(소유자만)·세션·CSRF, 접근 행렬, 문서 생성·수정·보관·상세(본문 포함), 공개 문서 읽기(본문 포함), 쿼리 테이블 이름 후보 API가 있다. 공개·공개 해제·목록(D5)도 있다. 검색·Tag는 D6, 실패 상태(`INDEX_DIRTY`)·Git은 D7~D8에서 더한다.
 
 ## 입력과 출력
 
@@ -21,6 +21,9 @@
 | `GET /api/auth/login/oauth2/code/github` | GitHub callback. 성공 → `/`, 거부 → `/?login=denied` | 없음 |
 | `POST /api/auth/logout` | 로그아웃. 204 | CSRF 헤더 필요 |
 | `GET /api/public/documents/{id}` | 공개 문서 하나. `id`는 UUID 앞 8자리 또는 전체 UUID(소문자). 비공개·없음·형식 오류 모두 같은 404 `{"error":"not_found"}` (D016) | 없음 |
+| `GET /api/documents` | 소유자 활성 문서 목록(본문 없음, 고친 순, 최대 1,000) | `ADMIN` |
+| `POST /api/documents/{uuid}/publish` | 공개. `{"version":n,"confirm":true}`, confirm 없으면 400 | `ADMIN` + CSRF |
+| `POST /api/documents/{uuid}/unpublish` | 공개 해제. `{"version":n}` | `ADMIN` + CSRF |
 | `POST /api/documents` | 문서 생성. 항상 비공개. 201과 문서 | `ADMIN` + CSRF |
 | `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개, 본문 포함). 다른 소유자 문서·없음은 404 | `ADMIN` |
 | `PUT /api/documents/{uuid}` | 문서 수정. `version`이 다르면 409 | `ADMIN` + CSRF |
@@ -141,6 +144,17 @@
 
 보관한 문서는 인덱스에 없으므로 상세·공개 API에서 404다. 복원은 CLI Runbook(OPEN-08, D9 이후).
 
+### 공개·공개 해제 (STO-03, STO-04, T-12, T-20)
+
+1. 원래 파일 내용을 읽어 둔다.
+2. 파일을 `private/{id}/` ↔ `public/`으로 원자적으로 옮긴다(파일 이름 그대로).
+3. 새 위치에서 Front Matter `scope`·`updated_at`을 서버가 다시 만들어 원자적으로 쓴다.
+4. DB(공개 범위, 경로) + 감사 이벤트 `DOCUMENT_PUBLISHED`/`DOCUMENT_UNPUBLISHED`.
+5. 2~4가 실패하면 원래 내용을 원래 자리로 되돌리고 WARN `document scope change rolled back`. 되돌리기도 실패하면 ERROR `RECONCILE_REQUIRED document scope change failed and rollback failed uuid=... indexPath=... filePath=...` — 사람이 파일 위치를 DB `file_path`에 맞춰야 한다. 상태 화면 표시는 D9.
+
+- 공개는 `confirm: true`가 있어야 한다(화면의 확인 동작, ARC-05). 이미 그 범위면 바꾸지 않고 지금 문서를 돌려준다.
+- 상세 응답의 `publicPath`: 공개 문서의 정식 `/p/...` 주소(D016).
+
 ### Front Matter (D019)
 
 ```yaml
@@ -254,6 +268,8 @@ docker compose stop backend               # 멈춤
 | 입력 거부 | INFO `document request rejected reason=...` (어떤 규칙인지. 제목·본문은 남기지 않음) |
 | 버전 충돌 | INFO `document version conflict currentVersion=...` |
 | **파일은 썼는데 DB 실패** | ERROR `INDEX_DIRTY document file written but index update failed uuid=...` |
+| 공개 범위 변경 | `document scope changed uuid=... scope=public` |
+| **범위 변경 되돌리기 실패** | ERROR `RECONCILE_REQUIRED document scope change failed and rollback failed ...` |
 | **보관 되돌리기 실패** | ERROR `OPERATION_FAILURE document archive rollback failed ... archivedPath=...` |
 | 파일 읽기 실패 | ERROR `document file unreadable uuid=... reason=...`, `document storage error reason=...` |
 | 요청 너무 큼 | WARN `request body too large path=... contentLength=...` |

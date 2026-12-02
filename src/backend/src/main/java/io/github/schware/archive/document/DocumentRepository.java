@@ -23,6 +23,14 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     Optional<Document> findByUuidAndOwnerGithubId(String uuid, Long ownerGithubId);
 
     /**
+     * 소유자의 활성 문서 목록. 보관한 문서는 인덱스에 없으므로 나오지 않는다(STO-06).
+     *
+     * @param ownerGithubId 소유자 GitHub 숫자 ID
+     * @return 고친 시각이 늦은 순서. 없으면 빈 목록
+     */
+    List<Document> findTop1000ByOwnerGithubIdOrderByUpdatedAtDescIdDesc(Long ownerGithubId);
+
+    /**
      * 주어진 공개 범위의 문서를 UUID로 찾는다.
      *
      * @param uuid  문서 UUID (소문자 36자)

@@ -1,0 +1,46 @@
+.meta {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  margin: 0 0 0.4rem;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.type,
+.tag,
+.public {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.type {
+  color: var(--muted);
+}
+
+.public {
+  color: var(--public);
+  border-color: var(--public);
+}
+
+.tag {
+  font-family: var(--font-mono);
+}
+
+.summary {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  white-space: pre-line;
+}

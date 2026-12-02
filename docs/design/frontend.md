@@ -2,19 +2,24 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, 이슈 schware/aidev-TKIK001#1, #3
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3)
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, 이슈 schware/aidev-TKIK001#1, #3, #9
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9)
 
 ## 하는 일
 
-브라우저가 보는 유일한 주소다(ARC-08). 화면을 그리고, `/api/*` 요청은 Spring Boot(backend)로 넘긴다. 권한 판단은 하지 않고 API가 준 결과만 보여 준다. Markdown 렌더링·정제는 D5에서 여기에 넣는다(ARC-09).
+브라우저가 보는 유일한 주소다(ARC-08). 화면을 그리고, `/api/*` 요청은 Spring Boot(backend)로 넘긴다. 권한 판단은 하지 않고 API가 준 결과만 보여 준다. Markdown을 HTML로 그리고 정제하는 일은 여기서만 한다(ARC-09, D021).
 
-지금(D2)은 첫 화면에서 API 연결 상태와 로그인 상태를 보여 주고, GitHub 로그인·로그아웃을 한다.
+지금(D5)은 첫 화면, 로그인·로그아웃, 내 문서 목록·상세·새 문서·편집, 공개·공개 해제·보관, 비로그인 공개 페이지(`/p/...`)가 있다.
 
 ## 입력과 출력
 
 | 경로 | 하는 일 |
 |---|---|
+| `/documents` | 내 문서 목록. 로그인 안 했으면 로그인 안내 |
+| `/documents/new` | 새 문서 (유형별 폼, D017) |
+| `/documents/{uuid}` | 상세(렌더링), 편집·공개·공개 해제·보관 버튼, 공개 주소 |
+| `/documents/{uuid}/edit` | 편집 |
+| `/p/{slug}-{id}` | 공개 문서 (로그인 없음). 정식 주소가 아니면 301, 없거나 비공개면 404 (D016) |
 | `/` | 첫 화면. "API 연결됨 — archive-api …"와 로그인 상태(로그인 링크 또는 "로그인됨 — 이름 (ADMIN)" + 로그아웃 버튼)를 보여 준다. `?login=denied`이면 거부 안내 |
 | `/api/*` | `next.config.ts`의 rewrites로 `http://backend:8080/api/*`에 넘긴다 |
 | 그 밖 (`/actuator/*` 등) | 넘기지 않는다. Next.js에 없는 경로라 404 |
@@ -24,7 +29,10 @@
 - Next.js 16.4.6 (2026-12-01 기준 npm `latest`), React 19.3.0, TypeScript, App Router, `src/` 디렉터리 (D007)
 - Node.js 24 (`node:24-slim` 이미지, D007)
 - `output: "standalone"`으로 이미지에 필요한 파일만 담는다.
-- UI 라이브러리와 CSS 프레임워크는 쓰지 않았다(D007 미해결 질문 2). create-next-app의 Tailwind 선택도 끄고 만들었다.
+- 스타일: UI 라이브러리·CSS 프레임워크 없음. 공통 CSS 변수(`src/app/globals.css`) + CSS Modules(`*.module.css`) (D022)
+- Markdown: `react-markdown` 10.1.0, `remark-gfm` 4.0.1, `rehype-sanitize` 6.0.0, `rehype-highlight` 7.0.2 (D021)
+- 테스트: Vitest 5.1.2 + Testing Library + jsdom (D023). `@types/node`는 실행 환경에 맞춰 24 (vitest가 22 이상을 요구)
+- `next.config.ts`의 `cacheComponents: true` 때문에 주소 값(`useParams`)이나 요청마다 다른 데이터를 읽는 화면은 `<Suspense>` 안에 둔다
 - `AGENTS.md`는 create-next-app이 만든 파일이다. `next dev`가 다시 만들므로 그대로 둔다.
 
 ## 구조
@@ -36,6 +44,43 @@
 | `src/app/page.tsx` | 첫 화면 |
 | `src/app/api-status.tsx` | ping을 부르는 client component |
 | `src/app/auth-status.tsx` | `/api/auth/me`로 로그인 상태 표시, 로그인 링크, 로그아웃(`X-XSRF-TOKEN` 헤더) |
+| `src/app/documents/**/page.tsx` | 목록·새 문서. 상세·편집은 Suspense로 감싼 껍데기 |
+| `src/app/p/[key]/page.tsx` | 공개 문서 (서버에서 Spring Boot 공개 API를 부른다) |
+| `src/proxy.ts` | `/p/:key`만: 정식 주소가 아니면 301, 없거나 비공개면 404 (Next.js 16의 proxy = 옛 middleware) |
+| `src/components/Markdown.tsx` | **렌더링·정제 컴포넌트 하나.** 내 문서·공개·미리보기가 같이 쓴다 (D021) |
+| `src/components/DocumentMeta.tsx` | 제목·유형·Tag·요약 (글자 그대로, escape) |
+| `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 미리보기, 409 안내 |
+| `src/components/DocumentDetail.tsx`, `DocumentEdit.tsx` | 상세·편집 화면 본체 |
+| `src/lib/api.ts` | 브라우저용 API 함수, CSRF 헤더, `ApiError` |
+| `src/lib/backend.ts` | 서버용 공개 API 호출 (쿠키 없이) |
+| `src/lib/documents.ts` | 유형 이름, 본문 틀, Tag 개수 안내, sql 블록 추출 |
+| `src/lib/public-key.ts` | `/p/` 주소에서 id 꺼내기, 301 판단 |
+| `vitest.config.mts`, `src/**/*.test.ts(x)` | 테스트 |
+
+### Markdown 렌더링·정제 (D021, SEC-05, T-14)
+
+- `skipHtml`: Markdown 안의 생 HTML(`<script>`, `<img onerror>`, `<iframe>` 등)은 그리지 않는다.
+- `rehype-sanitize`(GitHub 허용 목록) → `rehype-highlight` 순서. 반대면 정제가 색상 클래스를 지운다.
+- 주소: `safeUrl()`이 `http`, `https`, `mailto`, 상대 경로, `#`만 남긴다. `javascript:`, `data:`, `vbscript:`, `//다른-사이트`는 빈 주소가 된다.
+- 제목·Tag·요약은 `DocumentMeta`가 React 기본 escape로 글자 그대로 보여 준다.
+- HTML 문자열과 `dangerouslySetInnerHTML`은 쓰지 않는다.
+- 코드 색은 `globals.css`의 `--hl-*` 변수와 `.hljs-*` 클래스.
+
+### 문서 화면 (D017)
+
+- 새 문서에서 유형을 고르면, 본문이 비어 있거나 이전 유형의 틀 그대로일 때 새 틀을 넣는다. `query` 틀: `# Summary` / `# Query` / ```` ```sql ````.
+- "쿼리에서 테이블 이름 찾기": 본문의 ```` ```sql ```` 블록만 모아 `POST /api/tools/sql-tables` → 후보 버튼. 눌러야 Tag에 들어간다.
+- Tag가 7개 이상이면 "N개를 지워 주세요" 안내 + 저장 버튼 막힘. 서버도 거부한다.
+- 저장 409 → "다른 곳에서 먼저 바뀌었습니다 … 다시 불러오기".
+- 공개: `window.confirm` 확인 뒤 `POST .../publish {version, confirm:true}`. 공개 해제·보관도 확인 뒤.
+- 새 문서는 항상 비공개(서버가 정함). 공개 범위는 편집 화면에서 바꾸지 않는다.
+
+### 공개 페이지와 주소 (D016)
+
+1. `src/proxy.ts`가 `/p/{key}`의 끝에서 id(8자리 또는 전체 UUID)를 꺼내 Spring Boot 공개 API를 부른다.
+2. 없거나 비공개 → **404** (여기서 정한다. 페이지는 Suspense로 나눠 보내서 상태 코드가 먼저 200으로 나가기 때문).
+3. 요청 경로 ≠ API의 `path` → **301** 정식 주소로.
+4. 같으면 페이지가 다시 API를 불러 그린다(요청당 Spring Boot 호출 2번).
 
 ### 로그인·로그아웃 (D013)
 
@@ -56,6 +101,10 @@ docker compose logs -f frontend
 # lint와 타입 검사 (컨테이너 안)
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work" -w /work node:24-slim \
   sh -c 'npx eslint . && npx tsc --noEmit'
+
+# 테스트 (컨테이너 안, D023). 약 4초
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work" -w /work node:24-slim \
+  sh -c 'npm test'
 ```
 
 - 의존성을 처음 받을 때: 위 명령 대신 `sh -c 'npm ci'`.
@@ -76,8 +125,9 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 - 표준 출력 → Docker json-file, 10MB × 3개(`docker-compose.yml`의 `x-logging`).
 - 보기: `docker compose logs frontend`
 - 시작: `▲ Next.js 16.4.6`, `✓ Ready`.
-- 브라우저의 ping 실패는 화면과 브라우저 콘솔(`[api-status] ping failed: ...`)에 남는다.
-- **부족한 점:** Next.js production 서버는 요청마다 log를 남기지 않는다. `/api/*` 요청은 backend의 요청 log에 남지만, 화면 요청(`/`)의 처리 결과는 남지 않는다(code-standards §1 "요청 처리 결과"). 화면이 생기는 D5에서 방법을 정한다.
+- 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[api-status] ...`, `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
+- 공개 페이지: `[proxy] public page status=301 id=...`, `[proxy] public page status=404`, `[proxy] public page backend error`. 제목·본문은 남기지 않는다.
+- **부족한 점:** Next.js production 서버는 화면 요청마다 log를 남기지 않는다. `/api/*`는 backend 요청 log에, 공개 페이지 301·404는 위 proxy log에 남지만, 그 밖의 화면 요청(`/documents` 등) 결과는 남지 않는다(code-standards §1). 이 화면들은 브라우저에서 API를 부르므로 결과는 backend log로 확인한다.
 
 ## 자주 고칠 곳
 
@@ -86,11 +136,18 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | API 주소나 넘기는 경로를 바꾸고 싶다 | `next.config.ts`의 `rewrites`, `docker-compose.yml`의 `BACKEND_URL` |
 | 첫 화면 내용 | `src/app/page.tsx` |
 | 로그인 표시·버튼 | `src/app/auth-status.tsx` |
-| 다른 POST 요청을 만들 때 CSRF 헤더 | `auth-status.tsx`의 `readCsrfToken()`을 쓴다 |
+| 다른 POST 요청을 만들 때 CSRF 헤더 | `src/lib/api.ts`의 `request()`가 붙인다 |
+| 색·글꼴·간격 | `src/app/globals.css`의 변수 (D022) |
+| 렌더링 허용 범위(링크 주소, HTML) | `src/components/Markdown.tsx` + `Markdown.test.tsx` (T-14. 바꾸면 테스트도) |
+| SQL 색 | `globals.css`의 `--hl-*` / `.hljs-*` |
+| 유형별 본문 틀 | `src/lib/documents.ts`의 `BODY_TEMPLATES` |
+| 공개 확인 문장 | `src/lib/documents.ts`의 `PUBLISH_CONFIRM` |
+| 공개 주소 301·404 | `src/proxy.ts`, `src/lib/public-key.ts` |
 | 공통 틀·언어·제목 | `src/app/layout.tsx` |
 
 ## 의존하는 것
 
 - backend (`docker-compose.yml`의 `backend`, healthy가 된 뒤 시작)
 - 이미지: `node:24-slim`
+- Spring Boot 공개 API (`/api/public/documents/{id}`), 문서 API (`/api/documents/**`), 테이블 후보 API (`/api/tools/sql-tables`)
 - npm registry (빌드 시)
