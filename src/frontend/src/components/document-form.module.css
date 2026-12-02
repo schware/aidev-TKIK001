@@ -281,3 +281,9 @@
     margin-left: 0;
   }
 }
+
+.slug {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}

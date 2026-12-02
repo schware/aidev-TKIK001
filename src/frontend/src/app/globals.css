@@ -3,7 +3,7 @@
  * 화면별 모양은 각 화면의 *.module.css에 있다.
  */
 :root {
-  /* 색: Cobalt Archive 시안(docs/design/stitch_ui, Sun&Moon 2026-12-02)의 밝은 모드 */
+  /* 색: Cobalt Archive 시안(docs/design/stitch_tkik001, Sun&Moon 2026-12-03)의 밝은 모드 */
   --background: #faf8ff;
   --card: #ffffff;
   --foreground: #1a1b23;

@@ -44,7 +44,7 @@ globalThis.tailwind.config = {
         'light-on-surface': '#1A1B23',
         'light-surface-variant': '#E0E1F4',
         'light-on-surface-variant': '#434655',
-        'light-outline': '#747686',
+        'light-outline': '#5D5F6E',
         'light-outline-variant': '#C4C5D7',
         'light-inverse-surface': '#2E3039',
         'light-inverse-on-surface': '#F0F0FB',
@@ -118,7 +118,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-light-surface text-light-on-surface font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
   <div class="min-h-[1024px] flex flex-col max-w-[1440px] mx-auto bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-    <!-- Task Flow Header (Back + Scope + Save/Publish Actions) -->
+    <!-- Task Flow Header -->
     <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
       <div class="flex items-center gap-gutter-md">
         <a href="../owner-workspace/OwnerWorkspace.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
@@ -132,13 +132,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </span>
         <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success flex items-center gap-gutter-xs">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
-          <span>ATOMIC_MOVE · Git 커밋 완료</span>
+          <span>ATOMIC_MOVE · SnakeYAML 1.2 · Git 커밋 완료</span>
         </span>
       </div>
 
       <div class="flex items-center gap-gutter-sm">
-        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">12.4 KiB / 1 MiB</span>
-        <button id="save-btn" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">12.4 KiB / 1 MiB</span>
+        <button id="save-btn" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:cursor-not-allowed">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">저장하기</span>
         </button>
@@ -149,46 +149,65 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </header>
 
-    <!-- Front Matter Form Strip (DOC-03 ~ DOC-05) -->
-    <section class="bg-light-surface-container-low border-b border-light-outline-variant px-gutter-lg py-gutter-md grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
-      <div class="lg:col-span-2 flex flex-col gap-gutter-xs">
-        <label for="doc-type" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">유형 (type)</label>
-        <select id="doc-type" class="w-full px-gutter-sm py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-          <option value="query" selected>query (SQL)</option>
-          <option value="decision">decision</option>
-          <option value="design">design</option>
-          <option value="thought">thought</option>
-        </select>
-      </div>
-
-      <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
-        <label for="doc-title" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">제목 (1~200자)</label>
-        <input id="doc-title" type="text" value="권한 필터 포함 MySQL ngram 통합 검색 쿼리" class="w-full px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-      </div>
-
-      <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
-        <div class="flex items-center justify-between">
-          <label for="tag-input" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Keywords / Tag (최대 6개)</label>
-          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">3 / 6 사용</span>
+    <!-- Front Matter Form Strip (DOC-03 ~ DOC-05, D016, D017, D020) -->
+    <section class="bg-light-surface-container-low border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+        <div class="lg:col-span-2 flex flex-col gap-gutter-xs">
+          <label for="doc-type" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">유형 (유형별 폼 · D017)</label>
+          <select id="doc-type" class="w-full px-gutter-sm py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option value="query" selected>query (SQL)</option>
+            <option value="decision">decision</option>
+            <option value="design">design</option>
+            <option value="thought">thought</option>
+          </select>
         </div>
-        <div class="flex flex-wrap items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant">
-          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
-            <span>mysql</span>
-            <button type="button" aria-label="Remove mysql tag" class="text-light-outline hover:text-light-error">×</button>
-          </span>
-          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
-            <span>security</span>
-            <button type="button" aria-label="Remove security tag" class="text-light-outline hover:text-light-error">×</button>
-          </span>
-          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
-            <span>DOCUMENTS.SEARCH</span>
-            <button type="button" aria-label="Remove tag" class="text-light-outline hover:text-light-error">×</button>
-          </span>
-          <input id="tag-input" type="text" placeholder="Tag 추가 (Enter)..." class="flex-1 min-w-[120px] border-0 p-0 text-body-sm text-light-on-surface focus:ring-0 bg-transparent">
+
+        <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label for="doc-title" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">제목 (1~200자)</label>
+            <span id="slug-preview" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">/p/mysql-ngram-4a8e91c2</span>
+          </div>
+          <input id="doc-title" type="text" value="주문 상세 조회 MySQL ngram 검색 쿼리" class="w-full px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <label for="tag-input" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Keywords / Tag (최대 6개 · 대소문자 보존)</label>
+            <span id="tag-counter" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">3 / 6 사용</span>
+          </div>
+          <div id="tag-box" class="flex flex-wrap items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant">
+            <span class="tag-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-tag="ORDER_ITEM">
+              <span>ORDER_ITEM</span>
+              <button type="button" aria-label="Remove ORDER_ITEM tag" class="remove-tag-btn text-light-outline hover:text-light-error">×</button>
+            </span>
+            <span class="tag-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-tag="mysql">
+              <span>mysql</span>
+              <button type="button" aria-label="Remove mysql tag" class="remove-tag-btn text-light-outline hover:text-light-error">×</button>
+            </span>
+            <span class="tag-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-tag="security">
+              <span>security</span>
+              <button type="button" aria-label="Remove security tag" class="remove-tag-btn text-light-outline hover:text-light-error">×</button>
+            </span>
+            <input id="tag-input" type="text" placeholder="Tag 추가 (Enter)..." class="flex-1 min-w-[100px] border-0 p-0 text-body-sm text-light-on-surface focus:ring-0 bg-transparent">
+          </div>
         </div>
       </div>
 
-      <div class="lg:col-span-12 flex flex-col gap-gutter-xs">
+      <!-- JSqlParser Table Candidate Bar (D017 답 1 & D020) + 7-Tag Warning -->
+      <div id="sql-candidate-bar" class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span>JSqlParser 테이블 후보 (클릭해 Tag 추가):</span>
+          </span>
+          <button type="button" data-candidate="dbo.ORDERS" class="candidate-btn px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change ease-state-change">+ dbo.ORDERS</button>
+          <button type="button" data-candidate="DOCUMENTS" class="candidate-btn px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change ease-state-change">+ DOCUMENTS</button>
+          <button type="button" data-candidate="V$SESSION" class="candidate-btn px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change ease-state-change">+ V$SESSION (제외 규칙 적용)</button>
+        </div>
+        <span id="tag-limit-warning" class="hidden font-label text-label-sm text-light-error">Tag가 7개 이상입니다. 저장하려면 6개 이하로 지워주세요 (DOC-05).</span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
         <label for="doc-summary" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">요약 (검색 인덱스 대상 · 최대 1,000자)</label>
         <input id="doc-summary" type="text" value="비로그인 요청에는 scope=&#39;PUBLIC&#39;을 쿼리 단계에서 강제하고 Tag 밑줄(_) 이스케이프를 검증한다." class="w-full px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
       </div>
@@ -199,25 +218,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Left: Raw Markdown Input -->
       <section class="border-r border-light-outline-variant bg-light-surface-container-lowest flex flex-col">
         <div class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant bg-light-surface flex items-center justify-between">
-          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Markdown 원문 (본문은 DB에 저장되지 않음)</span>
-          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">private/12345678/20261202-4a8e...md</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Markdown 원문 (Front Matter는 서버 자동 생성)</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">private/12345678/20261202-4a8e91c2-...md</span>
         </div>
-        <textarea id="md-editor" class="flex-1 w-full p-gutter-lg border-0 resize-none font-mono text-mono-md text-light-on-surface bg-light-surface-container-lowest focus:ring-0" rows="20">## 1. 권한 필터 적용 원칙 (SRCH-01)
+        <textarea id="md-editor" class="flex-1 w-full p-gutter-lg border-0 resize-none font-mono text-mono-md text-light-on-surface bg-light-surface-container-lowest focus:ring-0" rows="20"># Summary
 
-모든 목록·검색 쿼리는 결과를 받은 뒤 걸러내지 않고, SQL 조회 단계에서 소유자 또는 `PUBLIC` 조건을 강제한다.
+ORDER_ITEM 및 dbo.ORDERS 조인 조회와 Tag 밑줄(`_`) LIKE 이스케이프 검증 쿼리.
+
+# Query
 
 ```sql
-SELECT id, uuid, title, type, summary, keywords, updated_at
-FROM documents
-WHERE scope = &#39;PUBLIC&#39;
-  AND MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)
-ORDER BY updated_at DESC
-LIMIT 20;
-```
-
-## 2. Tag Exact Match 이스케이프 (T-17)
-
-Tag에 `_`가 허용되므로 `\`, `%`, `_`를 `\`로 이스케이프하여 `ORDER_ITEM` 검색에 `ORDERXITEM`이 걸리지 않도록 한다.</textarea>
+SELECT d.id, d.uuid, d.title, d.keywords
+FROM DOCUMENTS d
+JOIN dbo.ORDERS o ON o.id = d.id
+JOIN ORDER_ITEM oi ON oi.order_id = o.id
+WHERE d.scope = &#39;PUBLIC&#39;
+  AND d.keywords LIKE CONCAT(&#39;%,&#39;, :escapedTag, &#39;,%&#39;) ESCAPE &#39;\\&#39;;
+```</textarea>
       </section>
 
       <!-- Right: Next.js Sanitized Preview -->
@@ -226,21 +243,18 @@ Tag에 `_`가 허용되므로 `\`, `%`, `_`를 `\`로 이스케이프하여 `ORD
           <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Next.js 정제 미리보기 (ARC-09 · XSS 차단)</span>
           <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">Sanitized HTML</span>
         </div>
-        <div id="md-preview" class="flex-1 p-gutter-xl overflow-y-auto flex flex-col gap-gutter-md max-w-prose">
-          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">1. 권한 필터 적용 원칙 (SRCH-01)</h2>
+        <div id="md-preview" class="flex-1 p-gutter-xl flex flex-col gap-gutter-md max-w-prose">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Summary</h2>
           <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
-            모든 목록·검색 쿼리는 결과를 받은 뒤 걸러내지 않고, SQL 조회 단계에서 소유자 또는 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">PUBLIC</code> 조건을 강제한다.
+            ORDER_ITEM 및 dbo.ORDERS 조인 조회와 Tag 밑줄(<code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">_</code>) LIKE 이스케이프 검증 쿼리.
           </p>
-          <pre class="p-gutter-md rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-md overflow-x-auto"><code>SELECT id, uuid, title, type, summary, keywords, updated_at
-FROM documents
-WHERE scope = &#39;PUBLIC&#39;
-  AND MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)
-ORDER BY updated_at DESC
-LIMIT 20;</code></pre>
-          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">2. Tag Exact Match 이스케이프 (T-17)</h2>
-          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
-            Tag에 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">_</code>가 허용되므로 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">\</code>, <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">%</code>, <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">_</code>를 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">\</code>로 이스케이프하여 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">ORDER_ITEM</code> 검색에 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">ORDERXITEM</code>이 걸리지 않도록 한다.
-          </p>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Query</h2>
+          <pre class="p-gutter-md rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-md overflow-x-auto"><code>SELECT d.id, d.uuid, d.title, d.keywords
+FROM DOCUMENTS d
+JOIN dbo.ORDERS o ON o.id = d.id
+JOIN ORDER_ITEM oi ON oi.order_id = o.id
+WHERE d.scope = &#39;PUBLIC&#39;
+  AND d.keywords LIKE CONCAT(&#39;%,&#39;, :escapedTag, &#39;,%&#39;) ESCAPE &#39;\\&#39;;</code></pre>
         </div>
       </section>
     </main>
@@ -273,6 +287,81 @@ LIMIT 20;</code></pre>
 
   <script>
     (function () {
+      const docType = document.getElementById('doc-type');
+      const mdEditor = document.getElementById('md-editor');
+      const candidateBar = document.getElementById('sql-candidate-bar');
+      const titleInput = document.getElementById('doc-title');
+      const slugPreview = document.getElementById('slug-preview');
+      const tagBox = document.getElementById('tag-box');
+      const tagInput = document.getElementById('tag-input');
+      const tagCounter = document.getElementById('tag-counter');
+      const tagWarning = document.getElementById('tag-limit-warning');
+      const saveBtn = document.getElementById('save-btn');
+
+      const templates = {
+        query: "# Summary\n\n\n# Query\n\n```sql\n\n```",
+        decision: "# 배경\n\n\n# 결정\n\n\n# 영향\n",
+        design: "# 설계 목표\n\n\n# 구조 및 흐름\n",
+        thought: "# 생각의 시작\n\n"
+      };
+
+      docType.addEventListener('change', () => {
+        const val = docType.value;
+        candidateBar.classList.toggle('hidden', val !== 'query');
+        mdEditor.value = templates[val] || '';
+      });
+
+      titleInput.addEventListener('input', () => {
+        const ascii = (titleInput.value || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60);
+        slugPreview.textContent = ascii ? '/p/' + ascii + '-4a8e91c2' : '/p/4a8e91c2';
+      });
+
+      function updateTagCount() {
+        const count = tagBox.querySelectorAll('.tag-pill').length;
+        tagCounter.textContent = count + ' / 6 사용';
+        const over = count > 6;
+        tagWarning.classList.toggle('hidden', !over);
+        saveBtn.disabled = over;
+      }
+
+      function addTag(name) {
+        const clean = name.trim();
+        if (!clean) return;
+        const pill = document.createElement('span');
+        pill.className = 'tag-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface';
+        pill.dataset.tag = clean;
+        pill.innerHTML = '<span>' + clean + '</span><button type="button" aria-label="Remove tag" class="remove-tag-btn text-light-outline hover:text-light-error">×</button>';
+        pill.querySelector('.remove-tag-btn').addEventListener('click', () => {
+          pill.remove();
+          updateTagCount();
+        });
+        tagBox.insertBefore(pill, tagInput);
+        updateTagCount();
+      }
+
+      tagBox.querySelectorAll('.remove-tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.closest('.tag-pill').remove();
+          updateTagCount();
+        });
+      });
+
+      document.querySelectorAll('.candidate-btn').forEach(btn => {
+        btn.addEventListener('click', () => addTag(btn.dataset.candidate));
+      });
+
+      tagInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTag(tagInput.value);
+          tagInput.value = '';
+        }
+      });
+
       const modal = document.getElementById('editor-publish-modal');
       document.getElementById('publish-btn').addEventListener('click', () => modal.showModal());
       document.getElementById('ed-close-btn').addEventListener('click', () => modal.close());

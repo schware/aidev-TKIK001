@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { DocumentType } from "@/lib/api";
 import { TYPE_LABELS } from "@/lib/documents";
-import { LOGIN_PATH } from "@/lib/login";
 import { Icon, TypeIcon, type IconName } from "./Icon";
 import styles from "./ui.module.css";
 
@@ -173,8 +172,8 @@ export function LoginRequired() {
       <EmptyState icon="lock" title="로그인이 필요합니다">
         <p>
           이 화면은 소유자만 볼 수 있습니다.{" "}
-          <a href={LOGIN_PATH} className={`${styles.btn} ${styles.primary} ${styles.small}`}>
-            GitHub로 로그인
+          <a href="/login" className={`${styles.btn} ${styles.primary} ${styles.small}`}>
+            로그인
           </a>
         </p>
       </EmptyState>

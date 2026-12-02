@@ -1,10 +1,16 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INTRO } from "@/lib/home";
 import { resetSessionForTest } from "@/lib/session";
 import { ANONYMOUS, mockFetch, OWNER } from "@/test-utils";
 import Home from "./page";
 
+const replace = vi.fn();
+let search = "";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(search),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -17,6 +23,8 @@ beforeEach(resetSessionForTest);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  replace.mockReset();
+  search = "";
 });
 
 const publicDoc = {
@@ -42,6 +50,17 @@ describe("홈", () => {
     expect(await screen.findByText("공개 글")).toBeTruthy();
     expect(screen.getByText(INTRO)).toBeTruthy();
     expect(calls.some((u) => u.startsWith("/api/documents") || u.startsWith("/api/admin"))).toBe(false);
+  });
+
+  it("로그인이 거부되어 /?login=denied로 오면 /login의 거부 안내로 넘긴다 (#30)", async () => {
+    search = "login=denied";
+    mockFetch({
+      "/api/auth/me": { body: ANONYMOUS },
+      "/api/public/documents": { body: [] },
+      "/api/public/tags": { body: [] },
+    });
+    render(<Home />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?login=denied"));
   });
 
   it("비로그인: 공개 문서가 없으면 안내", async () => {

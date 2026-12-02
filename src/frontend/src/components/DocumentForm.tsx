@@ -22,6 +22,7 @@ import {
   tagLimitMessage,
   TYPE_LABELS,
 } from "@/lib/documents";
+import { expectedPublicPath } from "@/lib/slug";
 import { Markdown } from "./Markdown";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { Icon } from "./ui/Icon";
@@ -222,12 +223,22 @@ export function DocumentForm(props: {
             제목 <span className={styles.help}>(1~200자)</span>
           </span>
           <input value={title} maxLength={200} required onChange={(e) => setTitle(e.target.value)} />
+          {init && (
+            <span className={styles.help} title="실제 주소는 서버가 정합니다. 짧은 id가 겹치면 전체 UUID를 씁니다(D016)">
+              {init.scope === "public" && init.publicPath ? "공개 주소: " : "공개하면(예상): "}
+              <span className={styles.slug}>
+                {init.scope === "public" && init.publicPath && title === init.title
+                  ? init.publicPath
+                  : expectedPublicPath(title, init.uuid)}
+              </span>
+            </span>
+          )}
         </label>
         <div className={`${styles.field} ${styles.tagField}`}>
           <span className={styles.label}>
             Tag{" "}
             <span className={styles.help}>
-              {tags.length} / {MAX_TAGS} 사용
+              (최대 {MAX_TAGS}개 · 대소문자 보존) {tags.length} / {MAX_TAGS} 사용
             </span>
           </span>
           <div className={styles.tagInput}>
@@ -271,7 +282,7 @@ export function DocumentForm(props: {
               <Icon name="query" />
               쿼리에서 테이블 이름 찾기
             </button>
-            <span className={styles.help}>본문의 ```sql 블록에서 찾은 이름을 골라 Tag로 넣습니다.</span>
+            <span className={styles.help}>테이블 이름 후보: 본문의 ```sql 블록에서 찾습니다. 눌러서 Tag로 넣습니다(D020).</span>
             {candidateNote && <p className={styles.help}>{candidateNote}</p>}
             {candidates && candidates.length > 0 && (
               <div className={styles.candidates}>
@@ -300,7 +311,7 @@ export function DocumentForm(props: {
       <div className={`${styles.split} ${preview ? styles.showPreview : styles.showSource}`}>
         <section className={`${styles.pane} ${styles.sourcePane}`}>
           <header className={styles.paneHead}>
-            <span>Markdown 원문</span>
+            <span>Markdown 원문 (Front Matter는 서버가 만듦)</span>
           </header>
           <textarea
             className={styles.body}
