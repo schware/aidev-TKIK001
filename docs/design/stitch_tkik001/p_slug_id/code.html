@@ -44,7 +44,7 @@ globalThis.tailwind.config = {
         'light-on-surface': '#1A1B23',
         'light-surface-variant': '#E0E1F4',
         'light-on-surface-variant': '#434655',
-        'light-outline': '#747686',
+        'light-outline': '#5D5F6E',
         'light-outline-variant': '#C4C5D7',
         'light-inverse-surface': '#2E3039',
         'light-inverse-on-surface': '#F0F0FB',
@@ -131,14 +131,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <div class="flex items-center gap-gutter-md">
-        <!-- COMPONENT: input-field-search -->
         <label data-component-id="input-field-search" data-component-type="input-field" data-component-variant="search" class="relative flex items-center w-72">
           <span class="sr-only">공개 문서 검색</span>
           <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
-          <input type="search" placeholder="공개 문서 제목·Tag 검색..." class="w-full pl-9 pr-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          <input id="pub-search-input" type="search" placeholder="공개 문서 제목·Tag 검색..." class="w-full pl-9 pr-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary">
         </label>
 
-        <a href="../owner-workspace/OwnerWorkspace.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+        <a href="../auth-login/AuthLogin.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">소유자 GitHub 로그인</span>
         </a>
@@ -153,29 +152,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <section class="flex flex-col gap-gutter-sm">
           <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">공개 Tag 모아보기</h2>
           <div class="flex flex-wrap gap-gutter-xs">
-            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-mono text-mono-sm">#architecture (1)</span>
-            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-mono text-mono-sm">#markdown (2)</span>
+            <button type="button" data-pub-tag class="pub-tag-btn px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-mono text-mono-sm">전체 (2)</button>
+            <button type="button" data-pub-tag="architecture" class="pub-tag-btn px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-mono text-mono-sm">#architecture (1)</button>
+            <button type="button" data-pub-tag="markdown" class="pub-tag-btn px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-mono text-mono-sm">#markdown (2)</button>
           </div>
         </section>
 
         <section class="flex flex-col gap-gutter-sm">
-          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">공개된 문서 (2건)</h2>
+          <h2 id="pub-count-heading" data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">공개된 문서 (2건)</h2>
           <div class="flex flex-col gap-gutter-sm">
-            <a href="#doc-public-1" class="p-gutter-md rounded bg-light-surface-container-lowest border border-light-primary flex flex-col gap-gutter-xs">
-              <div class="flex items-center justify-between">
+            <button type="button" data-pub-id="pub-1" data-tags="architecture,markdown" class="pub-doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+              <div class="flex items-center justify-between w-full">
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary uppercase">decision</span>
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-01</span>
               </div>
               <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Next.js 화면 서버 분리 결정</h3>
-            </a>
+            </button>
 
-            <a href="#doc-public-2" class="p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
-              <div class="flex items-center justify-between">
+            <button type="button" data-pub-id="pub-2" data-tags="markdown" class="pub-doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+              <div class="flex items-center justify-between w-full">
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant uppercase">thought</span>
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-11-30</span>
               </div>
               <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Obsidian류 아카이브 구축 목적</h3>
-            </a>
+            </button>
           </div>
         </section>
       </aside>
@@ -220,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </blockquote>
             <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">2. 신뢰 경계 요약</h2>
             <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
-              비로그인 방문자는 소유자가 명시적으로 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">public</code>으로 전환한 문서만 읽을 수 있으며, 비공개 문서의 UUID를 알고 있더라도 404로 응답해 존재 여부를 드러내지 않습니다.
+              비로그인 방문자는 소유자가 명시적으로 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">public</code>으로 전환한 문서만 읽을 수 있으며, 비공개 문서의 UUID를 알고 있더라도 404로 응답해 존재 여부를 드러내지 않습니다 (D016).
             </p>
           </div>
         </article>

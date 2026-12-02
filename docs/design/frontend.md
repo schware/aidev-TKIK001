@@ -2,26 +2,27 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30
 - 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25)
 
 ## 하는 일
 
 브라우저가 보는 유일한 주소다(ARC-08). 화면을 그리고, `/api/*` 요청은 Spring Boot(backend)로 넘긴다. 권한 판단은 하지 않고 API가 준 결과만 보여 준다. Markdown을 HTML로 그리고 정제하는 일은 여기서만 한다(ARC-09, D021).
 
-화면 모양은 Sun&Moon의 Cobalt Archive 시안(`docs/design/stitch_ui/`, 초기 명세 기준)을 따른다(#25). 시안은 Tailwind CDN·Google 글꼴·Material 아이콘을 외부에서 불러오지만, 여기서는 CSS Modules와 직접 그린 SVG로 옮겼다(D022, CSP D030). 시안 중 지금 API·결정에 없는 것(감사 이벤트 표, INDEX_DIRTY 개수, 파일 경로, 저장 응답의 Git 결과)은 넣지 않았다.
+화면 모양은 Sun&Moon의 Cobalt Archive 시안(`docs/design/stitch_tkik001/`, 초기 명세 기준)을 따른다(#25, #30). 첫 시안 `stitch_ui/`는 같은 디자인 시스템의 이전 판이라 지웠다(#30). 시안은 Tailwind CDN·Google 글꼴·Material 아이콘을 외부에서 불러오지만, 여기서는 CSS Modules와 직접 그린 SVG로 옮겼다(D022, CSP D030). 시안 중 지금 API·결정에 없는 것(감사 이벤트 표, INDEX_DIRTY 개수, 파일 경로, 저장 응답의 Git 결과)은 넣지 않았다.
 
 ## 입력과 출력
 
 | 경로 | 하는 일 |
 |---|---|
-| (모든 화면) | 머리글 막대: 로고·이름(홈), 메뉴(내 문서·관리 상태는 소유자만, 공개 아카이브), 로그인 버튼 또는 로그인명·"새 문서 작성"·첫 글자 동그라미(로그아웃). `?login=denied`이면 거부 안내 |
-| `/` | 홈. 비로그인: 소개 문장, 최근 공개 문서 5건, 공개 Tag. 소유자: 내 최근 문서 10건, 새 문서 버튼, Git 미커밋이 있으면 경고 띠 (#25) |
+| (모든 화면) | 머리글 막대: 로고·이름(홈), 메뉴(내 문서·관리 상태는 소유자만, 공개 아카이브), "로그인"(`/login`으로) 또는 로그인명·"새 문서 작성"·첫 글자 동그라미(로그아웃) |
+| `/login` | 소유자 로그인 화면: "GitHub로 소유자 로그인"(OAuth 경로로 페이지 이동, D013), `?login=denied`이면 거부 안내, 안내 세 줄(D013·D014·D003·D004), 공개 아카이브로 돌아가기. 이미 로그인했으면 내 문서 링크 (#30) |
+| `/` | 홈. `?login=denied`(서버가 거부 뒤 보내는 주소)이면 `/login?login=denied`로 넘긴다(#30). 비로그인: 소개 문장, 최근 공개 문서 5건, 공개 Tag. 소유자: 내 최근 문서 10건, 새 문서 버튼, Git 미커밋이 있으면 경고 띠 (#25) |
 | `/documents` | 세 칸 작업 화면: 왼쪽 거르기(공개 범위·유형·Tag) / 가운데 검색과 목록 / 오른쪽 고른 문서 미리보기와 동작. 1100px보다 좁으면 미리보기 칸 없이 문서 화면으로 간다 |
 | `/documents/new`, `/documents/{uuid}/edit` | 위 막대(돌아가기, 공개 범위, 본문 크기/1 MiB, 저장하기, 문서 공개하기), Front Matter 띠, 원문|미리보기 좌우(좁으면 탭) |
 | `/documents/{uuid}` | 문서 화면: 미리보기 칸과 같은 `DocumentPanel` |
 | `/admin` | 관리 상태: 카드 4개(서비스, 문서 색인, Git, 마지막 Re-index), Re-index 버튼(확인 창)과 보고서 (D029) |
-| `/p`, `/p?tag=`, `/p?q=` | 공개 아카이브: 왼쪽 공개 Tag, 가운데 검색과 목록 (로그인 없음, D024). 검색창은 일반 GET 폼 |
+| `/p`, `/p?tag=`, `/p?q=` | 공개 아카이브: 왼쪽 공개 Tag("전체 (n)" 칩 포함, #30), 가운데 검색과 목록 (로그인 없음, D024). 검색창은 일반 GET 폼 |
 | `/p/{slug}-{id}` | 공개 문서: 왼쪽 공개 Tag·공개 문서 목록, 가운데 760px 읽기 화면. 정식 주소가 아니면 301, 없거나 비공개면 404 (D016) |
 | `/api/*` | `next.config.ts`의 rewrites로 `http://backend:8080/api/*`에 넘긴다 |
 | 그 밖 (`/actuator/*` 등) | 넘기지 않는다. Next.js에 없는 경로라 404 |
@@ -45,6 +46,8 @@
 | `src/app/layout.tsx` | 공통 틀, `lang="ko"`, 머리글(주소를 읽어 Suspense 안), 제목 틀 `%s · AI Thinking Archive` |
 | `src/app/page.tsx`, `home.module.css` | 홈 (로그인 여부로 두 갈래). 개수·소개 문장은 `src/lib/home.ts` |
 | `src/components/SiteHeader.tsx` | 머리글 막대 |
+| `src/app/login/page.tsx`, `LoginCard.tsx`, `login.module.css` | 로그인 화면 (#30) |
+| `src/lib/slug.ts` | 편집기의 공개 주소 미리보기. 서버 `PublicDocumentKeys.slugOf`와 같은 규칙(테스트도 같은 사례). 서버 규칙을 바꾸면 여기도 바꾼다 |
 | `src/lib/session.ts` | 로그인 상태(`/api/auth/me`)를 한 번 불러 여러 화면이 같이 쓴다(`useSession`), 로그아웃 |
 | `src/lib/login.ts` | 로그인 시작 경로 상수 (서버 화면에서도 쓰려고 hook 없는 파일에 둔다) |
 | `src/lib/time.ts`, `src/components/ui/Time.tsx` | 시각 표시: 목록은 상대 시각("3시간 전", 마우스를 올리면 정확한 시각), 문서 화면은 정확한 시각(#25). 브라우저 지역 시각으로 그린다 |
@@ -91,6 +94,8 @@
 - 편집 화면의 [문서 공개하기]는 저장한 문서이고 저장하지 않은 변경이 없을 때만 누를 수 있다(지금 저장된 버전을 공개한다).
 - 본문이 1 MiB를 넘으면 저장 버튼이 막힌다(DOC-06, 서버도 거부). 크기에는 Front Matter가 빠져 있어 실제 파일은 조금 더 크다.
 - 새 문서는 항상 비공개(서버가 정함).
+- 편집 화면의 제목 아래에 "공개하면(예상): /p/{slug}-{id앞8}"을 보인다. 실제 주소는 서버가 정하고, 짧은 id가 겹치면 전체 UUID가 된다(D016). 공개 문서는 제목을 바꾸지 않았으면 실제 주소를 보인다.
+- **화면 상태 보존(Next.js cacheComponents):** 최근 화면 3개는 입력값째 보존된다(Next.js 문서 "Preserving UI state"). 그래서 새 문서는 저장에 성공하면 폼의 `key`를 바꿔 비우고, 편집은 폼의 `key`를 `uuid:version`으로 둬 문서가 바뀌었으면 새 값으로 다시 만든다. 저장하지 않고 다른 화면에 다녀오면 쓰던 내용은 남는다. 새 화면에 입력 폼을 만들 때도 같은 점을 본다.
 
 ### 화면 모양 (#25, D022)
 
@@ -159,6 +164,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | API 주소나 넘기는 경로를 바꾸고 싶다 | `next.config.ts`의 `rewrites`, `docker-compose.yml`의 `BACKEND_URL` |
 | 첫 화면 내용·개수·소개 문장 | `src/app/page.tsx`, `src/lib/home.ts` |
 | 로그인 표시·버튼, 메뉴 | `src/components/SiteHeader.tsx` |
+| 로그인 화면 문구 | `src/app/login/LoginCard.tsx` |
 | 버튼·표시·Tag·상자 모양 | `src/components/ui/ui.module.css` |
 | 아이콘·로고 | `src/components/ui/Icon.tsx` |
 | 다른 POST 요청을 만들 때 CSRF 헤더 | `src/lib/api.ts`의 `request()`가 붙인다 |

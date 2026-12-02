@@ -44,7 +44,7 @@ globalThis.tailwind.config = {
         'light-on-surface': '#1A1B23',
         'light-surface-variant': '#E0E1F4',
         'light-on-surface-variant': '#434655',
-        'light-outline': '#747686',
+        'light-outline': '#5D5F6E',
         'light-outline-variant': '#C4C5D7',
         'light-inverse-surface': '#2E3039',
         'light-inverse-on-surface': '#F0F0FB',
@@ -146,11 +146,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </nav>
 
       <div class="flex items-center gap-gutter-md">
-        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+        <a href="../auth-login/AuthLogin.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change">
           <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="ACTIVE ADMIN" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
           <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">sunmoon</span>
           <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">소유자</span>
-        </div>
+        </a>
 
         <a href="../document-editor/DocumentEditor.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
@@ -165,7 +165,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-col gap-gutter-xs">
           <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">시스템 상태 및 Re-index 관리 (/admin)</h1>
           <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
-            상태는 별도 저장하지 않고 조회 시 계산합니다. 일반 운영 로그에는 비공개 문서 제목이나 본문을 남기지 않습니다 (OPS-07).
+            상태는 조회 시 계산하며, 운영 로그에 비공개 문서 제목·본문을 남기지 않습니다 (OPS-07 · D018).
           </p>
         </div>
 
@@ -179,11 +179,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="h-full p-gutter-lg rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-gutter-sm">
           <header class="flex items-center justify-between">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">서비스 런타임</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">정상 (UP)</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">런타임 스택</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">UP</span>
           </header>
           <p data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Next.js + Spring Boot</p>
-          <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">MySQL 8.4 · 127.0.0.1 바인딩</p>
+          <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">MySQL 8.4 · 메모리 세션 (D014)</p>
         </article>
 
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="h-full p-gutter-lg rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-gutter-sm">
@@ -197,7 +197,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="h-full p-gutter-lg rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-gutter-sm">
           <header class="flex items-center justify-between">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">로컬 Git 이력 (원격 없음)</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">로컬 Git</span>
             <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm bg-warning-container text-on-warning-container">GIT_DIRTY: 1</span>
           </header>
           <p data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">미커밋 변경 1건</p>
@@ -209,7 +209,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">보상 복구 상태</span>
             <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">0건</span>
           </header>
-          <p data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">RECONCILE_REQUIRED: 없음</p>
+          <p data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">RECONCILE: 없음</p>
           <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">공개 범위 이동 불일치 없음</p>
         </article>
       </section>
@@ -220,19 +220,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <section class="lg:col-span-5 p-gutter-lg rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-gutter-md">
           <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
             <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">최근 Re-index 보고서 (IDX-01~06)</h2>
-            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">전역 유지보수 잠금</span>
+            <span id="reindex-status-tag" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">전역 유지보수 잠금</span>
           </div>
           <dl class="grid grid-cols-2 gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">스캔 대상 경로</dt>
-              <dd data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">private/, public/</dd>
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">저장 루트 (D018)</dt>
+              <dd data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">/srv/data/aidev-tkik001</dd>
             </div>
             <div class="flex flex-col gap-gutter-xs">
               <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">제외 경로</dt>
               <dd data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">.archive/, .git, symlink</dd>
             </div>
             <div class="flex flex-col gap-gutter-xs">
-              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">사전 검증 결과</dt>
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">사전 검증 (YAML 1.2)</dt>
               <dd data-design-text-token="mono-md" class="font-mono text-mono-md text-success">24 / 24 통과 (100%)</dd>
             </div>
             <div class="flex flex-col gap-gutter-xs">
@@ -242,7 +242,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </dl>
           <div class="p-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant">
             <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
-              사전 검증에서 <code class="font-mono text-mono-sm">owner_id</code> 불일치나 구버전 <code class="font-mono text-mono-sm">scope: team</code>이 발견되면 기존 인덱스를 교체하지 않고 유지합니다.
+              SnakeYAML Engine(D019)으로 Front Matter를 사전 검증하며, <code class="font-mono text-mono-sm">owner_id</code> 불일치 또는 구버전 <code class="font-mono text-mono-sm">scope: team</code> 발견 시 기존 인덱스를 유지합니다.
             </p>
           </div>
         </section>
@@ -296,6 +296,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </main>
   </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('reindex-btn');
+      const tag = document.getElementById('reindex-status-tag');
+      btn.addEventListener('click', () => {
+        tag.textContent = '검증 완료 (24/24 일치)';
+        tag.className = 'font-mono text-mono-sm text-success';
+      });
+    })();
+  </script>
 
 
 </body></html>

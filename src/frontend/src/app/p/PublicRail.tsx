@@ -11,11 +11,13 @@ import styles from "./public.module.css";
  *
  * @param props.tags       공개 Tag와 개수
  * @param props.docs       공개 문서 목록. 없으면(공개 목록 화면) 이 칸을 그리지 않는다
+ * @param props.total      공개 문서 전체 수 ("전체 (n)" 칩)
  * @param props.selectedTag 지금 고른 Tag
  * @param props.currentId  지금 읽는 문서 id (강조용)
  */
 export function PublicRail(props: {
   tags: readonly PublicTagCount[];
+  total: number;
   docs?: readonly PublicListItem[];
   selectedTag: string | null;
   currentId?: string;
@@ -28,6 +30,7 @@ export function PublicRail(props: {
           <p className={styles.railNote}>아직 Tag가 없습니다.</p>
         ) : (
           <TagCloud
+            all={{ count: props.total, href: "/p" }}
             tags={props.tags}
             selected={props.selectedTag}
             hrefOf={(t) =>

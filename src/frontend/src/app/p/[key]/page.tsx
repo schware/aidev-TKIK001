@@ -43,7 +43,7 @@ async function PublicDocumentBody({ params }: { params: Promise<{ key: string }>
   const [list, tags] = await Promise.all([fetchPublicList({}), fetchPublicTags()]);
   return (
     <>
-      <PublicRail tags={tags} docs={list.items} selectedTag={null} currentId={doc.id} />
+      <PublicRail tags={tags} total={list.items.length} docs={list.items} selectedTag={null} currentId={doc.id} />
       <div className={styles.content}>
         <article className={styles.article}>
           <title>{`${doc.title} · AI Thinking Archive`}</title>

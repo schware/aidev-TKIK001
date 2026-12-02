@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LOGIN_PATH, logout, useSession } from "@/lib/session";
+import { logout, useSession } from "@/lib/session";
 import { Icon, LogoMark } from "./ui/Icon";
 import styles from "./site-header.module.css";
 
@@ -21,19 +21,18 @@ function isActive(pathname: string, href: string): boolean {
 /**
  * 모든 화면 위의 머리글 막대 (#25).
  *
- * - 모양은 Cobalt Archive 시안(docs/design/stitch_ui)을 따른다: 밝은 막대, 파란 네모 로고, 아이콘 달린 메뉴.
+ * - 모양은 Cobalt Archive 시안(docs/design/stitch_tkik001)을 따른다: 밝은 막대, 파란 네모 로고, 아이콘 달린 메뉴.
  * - 왼쪽: 로고 + 이름(홈 링크), 메뉴(내 문서·공개 아카이브·관리 상태). 지금 화면의 메뉴는 강조(`aria-current`).
- * - 오른쪽: 비로그인이면 "GitHub로 로그인", 소유자면 로그인명·"소유자" + "새 문서 작성" + 첫 글자 동그라미(누르면 로그아웃).
+ * - 오른쪽: 비로그인이면 "로그인"(`/login` 화면으로, #30), 소유자면 로그인명·"소유자" + "새 문서 작성" + 첫 글자 동그라미(누르면 로그아웃).
  *   프로필 사진은 GitHub에서 불러오지 않는다(방문마다 GitHub에 요청이 가지 않게, Sun&Moon 2026-12-02).
  * - 좁은 화면: 이름과 메뉴를 숨기고 ☰ 버튼으로 펼친다.
- * - 로그인이 거부되어 `/?login=denied`로 돌아오면 안내를 보인다.
- * 주소(`usePathname`, `useSearchParams`)를 읽으므로 layout에서 Suspense로 감싼다.
+ * - 로그인 거부 안내는 `/login` 화면이 보인다(홈이 `/?login=denied`를 그리로 넘긴다).
+ * 주소(`usePathname`)를 읽으므로 layout에서 Suspense로 감싼다.
  * 메뉴를 보일지는 화면 편의일 뿐이고, 권한 판단은 Spring Boot가 한다(AUTHZ-02).
  */
 export function SiteHeader() {
   const pathname = usePathname();
   const session = useSession();
-  const denied = useSearchParams().get("login") === "denied";
   // 메뉴를 펼친 화면 주소. 다른 화면으로 가면 주소가 달라져 저절로 닫힌다.
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
   const menuOpen = menuOpenAt === pathname;
@@ -86,10 +85,11 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className={styles.right}>
-            {session.kind === "ready" && !owner && (
-              <a href={LOGIN_PATH} className={styles.login}>
-                GitHub로 로그인
-              </a>
+            {session.kind === "ready" && !owner && pathname !== "/login" && (
+              <Link href="/login" className={styles.login}>
+                <Icon name="login" />
+                로그인
+              </Link>
             )}
             {owner && (
               <>
@@ -122,11 +122,6 @@ export function SiteHeader() {
           </div>
         </div>
       </header>
-      {denied && (
-        <p className={styles.notice} role="alert">
-          로그인이 거부되었습니다. 소유자 계정만 로그인할 수 있습니다.
-        </p>
-      )}
       {session.kind === "error" && (
         <p className={styles.notice} role="alert">
           로그인 상태를 확인하지 못했습니다: {session.message}

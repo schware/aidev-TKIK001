@@ -40,11 +40,17 @@ async function PublicList({ searchParams }: { searchParams: Promise<{ tag?: stri
   const sp = await searchParams;
   const tag = typeof sp.tag === "string" && sp.tag ? sp.tag : null;
   const q = typeof sp.q === "string" ? sp.q : "";
-  const [list, tags] = await Promise.all([fetchPublicList({ tag: tag ?? undefined, q }), fetchPublicTags()]);
   const filtered = Boolean(q || tag);
+  const [list, tags, all] = await Promise.all([
+    fetchPublicList({ tag: tag ?? undefined, q }),
+    fetchPublicTags(),
+    // "전체 (n)" 칩용. 거르지 않았으면 같은 목록을 쓴다.
+    filtered ? fetchPublicList({}) : null,
+  ]);
+  const total = all ? all.items.length : list.items.length;
   return (
     <>
-      <PublicRail tags={tags} selectedTag={tag} />
+      <PublicRail tags={tags} total={total} selectedTag={tag} />
       <div className={styles.content}>
         <header className={styles.listHead}>
           <h1 className={styles.listTitle}>공개 아카이브</h1>

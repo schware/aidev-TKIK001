@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { DocumentList, type DocumentListItem } from "@/components/DocumentList";
 import { TagCloud } from "@/components/TagCloud";
 import { Icon } from "@/components/ui/Icon";
@@ -32,6 +33,30 @@ function errorText(err: unknown): string {
  * 무엇을 보여 줄지(권한)는 Spring Boot가 정한다. 여기서는 로그인 상태로 화면 갈래만 고른다.
  */
 export default function Home() {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <DeniedRedirect />
+      </Suspense>
+      <HomeBody />
+    </>
+  );
+}
+
+/**
+ * 로그인이 거부되면 서버는 `/?login=denied`로 돌려보낸다(서버 설정, 바꾸지 않음).
+ * 거부 안내와 다시 로그인하는 버튼이 한곳에 있도록 `/login?login=denied`로 넘긴다(#30, Sun&Moon 2026-12-03 A안).
+ */
+function DeniedRedirect() {
+  const denied = useSearchParams().get("login") === "denied";
+  const router = useRouter();
+  useEffect(() => {
+    if (denied) router.replace("/login?login=denied");
+  }, [denied, router]);
+  return null;
+}
+
+function HomeBody() {
   const session = useSession();
   if (session.kind === "loading") return <main><Loading /></main>;
   const owner = session.kind === "ready" && session.me.authenticated;
