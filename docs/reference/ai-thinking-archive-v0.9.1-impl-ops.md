@@ -29,7 +29,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | 개발·테스트 환경: 개발 dell-debian, 운영 lenovo-debian | OPS-01, STO-01, STO-09 | TKIK001-D002로 정함 |
 | 데이터 등급: 공개되어도 되는 데이터 | SEC-08 | 정함. 보관 기간은 OPEN-05(c) (D11 전) |
 | 비공개 Git 원격과 자격 증명 보관 방법 | SEC-06 | OPEN-05(b) (D8 전) |
-| 공개 문서 URL 형식, 공개 목록 페이지, 비로그인 Tag·검색 | AUTHZ-01, SRCH-01 | OPEN-10 (D5 전) |
+| 공개 목록 페이지, 비로그인 Tag·검색 (URL 형식은 [TKIK001-D016](../../records/07.decision/TKIK001-D016.md)로 해결) | AUTHZ-01, SRCH-01 | OPEN-10(b)(c) (D6 전) |
 
 ## 2. 기본 구현 계획 (15영업일)
 

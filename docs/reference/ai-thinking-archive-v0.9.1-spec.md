@@ -119,7 +119,7 @@ updated_at: "2026-12-01T10:00:00Z"
 ---
 ```
 
-- 파일명은 전체 UUID를 포함해 바꾸지 않는다. 공개 범위가 바뀌면 디렉터리만 바뀌고 UUID는 유지한다(DOC-02). 공개 문서 URL 형식은 OPEN-10이다.
+- 파일명은 전체 UUID를 포함해 바꾸지 않는다. 공개 범위가 바뀌면 디렉터리만 바뀌고 UUID는 유지한다(DOC-02). 공개 문서 주소는 `/p/{slug}-{id}`다([TKIK001-D016](../../records/07.decision/TKIK001-D016.md), OPEN-10(a) 해결).
 - `uuid`, `scope`, `owner_id`, `created_at`은 서버 소유 값이다. `keywords`가 Tag다(DOC-03).
 - 유형, 제목, 요약 제한은 DOC-04, Tag 규칙은 DOC-05, 크기와 YAML 제한은 DOC-06, 시각은 DOC-07을 따른다.
 - 파일은 소문자 값(`private`, `public`, `decision`), DB는 대문자 값(`PRIVATE`, `PUBLIC`, `DECISION`)을 쓴다(DOC-08).

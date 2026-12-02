@@ -75,7 +75,7 @@ CREATE TABLE documents (
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     CONSTRAINT chk_documents_scope CHECK (scope IN ('PRIVATE', 'PUBLIC')),
-    CONSTRAINT chk_documents_type CHECK (type IN ('THOUGHT', 'DESIGN', 'DECISION')),
+    CONSTRAINT chk_documents_type CHECK (type IN ('THOUGHT', 'DESIGN', 'DECISION', 'QUERY')),  -- QUERY는 V2 migration (TKIK001-D017)
     CONSTRAINT fk_documents_owner FOREIGN KEY (owner_github_id)
         REFERENCES users(github_id) ON DELETE RESTRICT,
     INDEX idx_owner_scope_updated (owner_github_id, scope, updated_at DESC),
@@ -125,7 +125,7 @@ CREATE TABLE audit_events (
 | 항목 | 파일 (Front Matter) | DB |
 |---|---|---|
 | 공개 범위 | `private`, `public` | `PRIVATE`, `PUBLIC` |
-| 유형 | `thought`, `design`, `decision` | `THOUGHT`, `DESIGN`, `DECISION` |
+| 유형 | `thought`, `design`, `decision`, `query` | `THOUGHT`, `DESIGN`, `DECISION`, `QUERY` |
 | 소유자 | `owner_id` (문자열) | `owner_github_id` (BIGINT) |
 | Tag | `keywords` (YAML 목록) | `keywords` (쉼표로 감싼 정규화 문자열, §3.2) |
 
@@ -156,7 +156,7 @@ CREATE TABLE audit_events (
 
 요구사항: SRCH-02~04, DOC-05
 
-- Tag 저장 값은 쉼표로 감싼 정규화 문자열을 사용한다. Exact Match 예: `keywords LIKE CONCAT('%,', :tag, ',%')`. DOC-05가 `%`, `_`, `,`를 거부하므로 LIKE 와일드카드가 섞이지 않는다.
+- Tag 저장 값은 쉼표로 감싼 정규화 문자열을 사용한다. Exact Match 예: `keywords LIKE CONCAT('%,', :escapedTag, ',%') ESCAPE '\\'`. Tag에 `_`가 허용되므로(TKIK001-D017) `:escapedTag`는 `\`, `%`, `_`를 `\`로 이스케이프한 값이어야 한다. 이스케이프하지 않으면 `ORDER_ITEM` 검색에 `ORDERXITEM`도 걸린다. `_`가 든 Tag 검색 테스트로 확인한다(T-17). DB 정렬 규칙이 `_ci`라 대소문자는 구별하지 않는다. `.`는 LIKE 와일드카드가 아니다.
 - Full-text: `MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)`와 권한·scope 조건을 함께 적용한다.
 - MySQL ngram 설정과 인덱스는 신규 설치뿐 아니라 기존 데이터 migration에서도 검증한다.
 - 고정 검색 데이터셋은 20개 쿼리와 쿼리별 기대 문서 ID 하나를 포함한다. Top-5 결과 안에 기대 문서가 있는 쿼리 비율을 계산한다. 목표 80%는 최소 16/20 성공이다(SRCH-04, T-29).

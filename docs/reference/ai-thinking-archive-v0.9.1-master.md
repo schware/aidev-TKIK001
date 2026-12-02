@@ -214,11 +214,11 @@ updated_at: "2026-12-01T10:00:00Z"
 ```
 
 - **DOC-03** `uuid`, `scope`, `owner_id`, `created_at`은 서버 소유 필드다. 입력값을 그대로 신뢰하지 않는다. Front Matter의 `keywords`가 화면과 문서에서 말하는 Tag다.
-- **DOC-04** 유형은 `thought`, `design`, `decision`이다. 제목은 1~200자, 요약은 최대 1,000자다. 필수 문자열은 빈 값과 제어문자를 거부한다. 제목·요약·유형은 서버 DTO 검증과 Front Matter 재파싱에서 모두 검사한다.
-- **DOC-05** Tag는 최대 6개, 개당 50자이며 한글·영문 소문자·숫자·하이픈만 허용한다. 앞뒤 공백 제거, 영문 소문자화, 내부 공백 하이픈화, 연속 하이픈 축약, 중복 제거를 적용한다. 쉼표, `%`, `_`, `/` 등은 거부한다.
+- **DOC-04** 유형은 `thought`, `design`, `decision`, `query`다. `query`는 쿼리 문서이며 쿼리를 본문의 ` ```sql ` 블록으로 보관한다. 화면은 유형별 입력 폼을 쓰고 Front Matter는 서버가 만든다([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)). 제목은 1~200자, 요약은 최대 1,000자다. 필수 문자열은 빈 값과 제어문자를 거부한다. 제목·요약·유형은 서버 DTO 검증과 Front Matter 재파싱에서 모두 검사한다.
+- **DOC-05** Tag는 최대 6개, 개당 50자이며 한글·영문(대소문자)·숫자·하이픈·밑줄 `_`·점 `.`만 허용한다. 대소문자는 입력 그대로 저장한다. 앞뒤 공백 제거, 내부 공백 하이픈화, 연속 하이픈 축약, 대소문자를 무시한 중복 제거(먼저 나온 표기 유지)를 적용한다. `.`로 시작·끝나거나 `..`가 든 Tag, 쉼표, `%`, `/` 등은 거부한다. 7개 이상이면 저장을 거부하고 화면에서 지우도록 안내한다. 쿼리 문서에서 뽑은 테이블·뷰 이름(`SCHEMA.TABLE` 포함)은 Tag 후보로만 보여 준다([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)).
 - **DOC-06** 파일당 본문 포함 입력 상한은 1 MiB다. YAML Alias 확장을 금지하고 Safe Loader를 사용한다.
 - **DOC-07** 시각은 UTC ISO-8601로 저장한다. DB 세션 및 화면 표시 시간대를 별도 설정한다.
-- **DOC-08** 같은 값을 파일과 DB에서 다르게 표기한다. 파일(Front Matter)은 소문자(`private`, `public`, `thought`, `design`, `decision`), DB는 대문자(`PRIVATE`, `PUBLIC`, `THOUGHT`, `DESIGN`, `DECISION`)를 쓰고, 애플리케이션이 변환한다. `team`/`TEAM`은 `public`/`PUBLIC`으로 바뀌었다([TKIK001-D005](../../records/07.decision/TKIK001-D005.md)). 대응 표는 [Tech §2.4](./ai-thinking-archive-v0.9.1-metrics-tech.md#24-파일과-db의-값-표기-대응-doc-08)에 있다.
+- **DOC-08** 같은 값을 파일과 DB에서 다르게 표기한다. 파일(Front Matter)은 소문자(`private`, `public`, `thought`, `design`, `decision`, `query`), DB는 대문자(`PRIVATE`, `PUBLIC`, `THOUGHT`, `DESIGN`, `DECISION`, `QUERY`)를 쓰고, 애플리케이션이 변환한다. `team`/`TEAM`은 `public`/`PUBLIC`으로 바뀌었다([TKIK001-D005](../../records/07.decision/TKIK001-D005.md)). 대응 표는 [Tech §2.4](./ai-thinking-archive-v0.9.1-metrics-tech.md#24-파일과-db의-값-표기-대응-doc-08)에 있다.
 
 ### 6.3 최소 저장 모델
 
@@ -325,7 +325,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | 보관 순서 | 파일 이동 선행, DB 제거 후 Git 이력. 보상 실패는 명시적 운영 오류 | STO-05 |
 | 락 경로 | `/srv/ai-thinking-archive/run/archive-git.lock` 하나만 사용 | STO-09 |
 | 서비스 방식 | Docker + Docker Compose로 통일 (D009). 백업 Timer 방식은 D009 미해결 질문 4 | OPS-01 |
-| Tag | 한글/영문 소문자/숫자/하이픈 허용. 프롬프트도 같은 규칙 사용 | DOC-05 |
+| Tag | 한글/영문/숫자/하이픈/`_`/`.` 허용, 대소문자 보존([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)). 프롬프트도 같은 규칙 사용 | DOC-05 |
 | 원격 백업 | 비공개 저장소만 허용. Push만으로 미커밋 변경이 백업된 것으로 보지 않음 | SEC-06, OPS-04 |
 | 가입 | 자기 가입·`PENDING` 승인 흐름은 폐기. 소유자 GitHub ID만 로그인 (D006) | AUTH-02 |
 | 최초 ADMIN | `BOOTSTRAP_ADMIN_GITHUB_ID`로 명시적 생성. 첫 가입자 자동 승격 금지 | AUTH-05 |
@@ -363,7 +363,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | OPEN-07 | **해당 없음** — 승인 처리 시간(K-02)과 팀 공유 가치(K-05)는 승인·팀 기능을 빼서 측정할 대상이 없다(D006). | — |
 | OPEN-08 | **해결** — 보관 문서 복원은 소유자가 CLI Runbook으로 한다. 화면은 없다(D006). | AUTHZ-01 |
 | OPEN-09 | **해결** — 화면은 React + TypeScript([TKIK001-D001](../../records/07.decision/TKIK001-D001.md)), Next.js 화면 서버 분리·세션 쿠키·Next.js 렌더링([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)). 파생 문서도 고쳤다(2026-12-01). | Tech §1, §4, §7, D1~D10 |
-| OPEN-10 | 공개 문서 세부([TKIK001-D005](../../records/07.decision/TKIK001-D005.md) 미해결 질문): (a) 공개 문서 URL 형식 (b) 공개 문서 목록 페이지를 둘지 (c) 비로그인 방문자도 Tag 모아보기·검색을 쓸 수 있는지 | AUTHZ-01, SRCH-01, SRCH-02 |
+| OPEN-10 | 공개 문서 세부([TKIK001-D005](../../records/07.decision/TKIK001-D005.md) 미해결 질문): (a) 공개 문서 URL 형식 — **해결**: `/p/{slug}-{id}`([TKIK001-D016](../../records/07.decision/TKIK001-D016.md)) (b) 공개 문서 목록 페이지를 둘지 (c) 비로그인 방문자도 Tag 모아보기·검색을 쓸 수 있는지 | AUTHZ-01, SRCH-01, SRCH-02 |
 
 ## 14. 추적 표
 
@@ -452,6 +452,8 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-24 | 파생 문서(Spec, Tech, Impl-Ops, Summary)를 D005~D008에 맞춤. 테스트 T-04 삭제·T-35 추가, K-02·K-05 삭제, EV-13 추가, D1~D10 일정 재배치, 추적 표(§14) 갱신 | Master와 파생 문서가 서로 다르면 구현·판정이 옛 기준을 따르게 됨 |
 | C-25 | OPS-01에 컨테이너 도구 결정 후보 TKIK001-D009(Docker + Docker Compose) 연결 | Sun&Moon이 Rootless Podman 대신 Docker로 정함 (2026-12-01). 런타임 선택에 결정 기록이 없었음 |
 | C-26 | D009 결정에 따라 OPS-01과 파생 문서(Tech §1·§7, Impl-Ops D11·§6·§7)의 Rootless Podman/Quadlet을 Docker + Docker Compose로 바꿈. dell-debian은 D010·D011 반영 | [TKIK001-D009](../../records/07.decision/TKIK001-D009.md)가 `decided`가 됨 (Sun&Moon, 2026-12-01) |
+| C-27 | OPEN-10(a) 해결: 공개 문서 주소 `/p/{slug}-{id}` | [TKIK001-D016](../../records/07.decision/TKIK001-D016.md) (Sun&Moon, 2026-12-02) |
+| C-28 | DOC-04에 유형 `query`, DOC-05 Tag에 `_`·`.` 허용·대소문자 보존·후보 방식, DOC-08·§12 표 갱신 | [TKIK001-D017](../../records/07.decision/TKIK001-D017.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

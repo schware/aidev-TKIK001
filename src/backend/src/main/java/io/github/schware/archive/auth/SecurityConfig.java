@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
@@ -23,6 +24,8 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  *   <li>로그인 후에는 항상 {@code /}로, 거부되면 {@code /?login=denied}로 보낸다. 요청에서 이동할 주소를 받지 않는다(SEC-04).</li>
  *   <li>CSRF는 쿠키({@code XSRF-TOKEN}) + 헤더({@code X-XSRF-TOKEN}) 방식이다. GET이 아닌 요청은 헤더가 있어야 한다(SEC-03).</li>
  *   <li>로그인하지 않은 {@code /api} 요청에는 로그인 페이지로 보내지 않고 401을 돌려준다.</li>
+ *   <li>비로그인에 여는 문서 경로는 {@code GET /api/public/documents/*} 하나다. 나머지 {@code /api}는 {@code ADMIN}만
+ *       (AUTHZ-01~03, TKIK001-D016).</li>
  * </ul>
  */
 @Configuration
@@ -35,6 +38,8 @@ public class SecurityConfig {
     public static final String CALLBACK_BASE_URI = "/api/auth/login/oauth2/code/*";
     /** 로그아웃 경로 (POST, CSRF 필요) */
     public static final String LOGOUT_URI = "/api/auth/logout";
+    /** 로그인 없이 여는 공개 문서 읽기 경로 (GET만). 하위 경로는 열지 않는다. */
+    public static final String PUBLIC_DOCUMENT_URI = "/api/public/documents/*";
 
     @Bean
     OwnerOnlyOAuth2UserService ownerOnlyOAuth2UserService(UserRepository users, AuthProperties properties) {
@@ -53,6 +58,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/system/ping", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/auth/me").permitAll()
                         .requestMatchers(AUTHORIZATION_BASE_URI + "/**", "/api/auth/login/**").permitAll()
+                        // 비로그인에 여는 문서 경로는 공개 문서 읽기 GET 하나뿐이다 (AUTHZ-03, TKIK001-D016).
+                        .requestMatchers(HttpMethod.GET, PUBLIC_DOCUMENT_URI).permitAll()
+                        // 그 밖의 /api는 소유자(ADMIN)만. ACTIVE 여부는 AccountStatusFilter가 요청마다 본다 (AUTHZ-01, AUTH-04).
+                        .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2Login(oauth -> oauth
                         .authorizationEndpoint(e -> e.baseUri(AUTHORIZATION_BASE_URI))
