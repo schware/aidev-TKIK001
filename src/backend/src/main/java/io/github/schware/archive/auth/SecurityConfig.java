@@ -24,7 +24,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  *   <li>로그인 후에는 항상 {@code /}로, 거부되면 {@code /?login=denied}로 보낸다. 요청에서 이동할 주소를 받지 않는다(SEC-04).</li>
  *   <li>CSRF는 쿠키({@code XSRF-TOKEN}) + 헤더({@code X-XSRF-TOKEN}) 방식이다. GET이 아닌 요청은 헤더가 있어야 한다(SEC-03).</li>
  *   <li>로그인하지 않은 {@code /api} 요청에는 로그인 페이지로 보내지 않고 401을 돌려준다.</li>
- *   <li>비로그인에 여는 문서 경로는 {@code GET /api/public/documents/*} 하나다. 나머지 {@code /api}는 {@code ADMIN}만
+ *   <li>비로그인에 여는 문서 경로는 {@code GET /api/public/documents/*}, {@code /api/public/documents}, {@code /api/public/tags}뿐이다(D024). 나머지 {@code /api}는 {@code ADMIN}만
  *       (AUTHZ-01~03, TKIK001-D016).</li>
  * </ul>
  */
@@ -40,6 +40,10 @@ public class SecurityConfig {
     public static final String LOGOUT_URI = "/api/auth/logout";
     /** 로그인 없이 여는 공개 문서 읽기 경로 (GET만). 하위 경로는 열지 않는다. */
     public static final String PUBLIC_DOCUMENT_URI = "/api/public/documents/*";
+    /** 로그인 없이 여는 공개 문서 목록·검색 (GET만, TKIK001-D024) */
+    public static final String PUBLIC_LIST_URI = "/api/public/documents";
+    /** 로그인 없이 여는 공개 Tag 모아보기 (GET만, TKIK001-D024) */
+    public static final String PUBLIC_TAGS_URI = "/api/public/tags";
 
     @Bean
     OwnerOnlyOAuth2UserService ownerOnlyOAuth2UserService(UserRepository users, AuthProperties properties) {
@@ -58,8 +62,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/system/ping", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/auth/me").permitAll()
                         .requestMatchers(AUTHORIZATION_BASE_URI + "/**", "/api/auth/login/**").permitAll()
-                        // 비로그인에 여는 문서 경로는 공개 문서 읽기 GET 하나뿐이다 (AUTHZ-03, TKIK001-D016).
-                        .requestMatchers(HttpMethod.GET, PUBLIC_DOCUMENT_URI).permitAll()
+                        // 비로그인에 여는 문서 경로는 공개 문서 읽기·목록·Tag GET뿐이다 (AUTHZ-03, TKIK001-D016, D024).
+                        .requestMatchers(HttpMethod.GET, PUBLIC_DOCUMENT_URI, PUBLIC_LIST_URI, PUBLIC_TAGS_URI).permitAll()
                         // 그 밖의 /api는 소유자(ADMIN)만. ACTIVE 여부는 AccountStatusFilter가 요청마다 본다 (AUTHZ-01, AUTH-04).
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, 이슈 schware/aidev-TKIK001#1, #3, #9
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9)
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, 이슈 schware/aidev-TKIK001#1, #3, #9, #11
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11)
 
 ## 하는 일
 
@@ -15,7 +15,8 @@
 
 | 경로 | 하는 일 |
 |---|---|
-| `/documents` | 내 문서 목록. 로그인 안 했으면 로그인 안내 |
+| `/documents` | 내 문서 목록, 검색창, Tag 모아보기(누르면 그 Tag만). 로그인 안 했으면 로그인 안내 |
+| `/p`, `/p?tag=`, `/p?q=` | 공개 문서 목록·Tag 모아보기·검색 (로그인 없음, D024). 검색창은 일반 GET 폼 |
 | `/documents/new` | 새 문서 (유형별 폼, D017) |
 | `/documents/{uuid}` | 상세(렌더링), 편집·공개·공개 해제·보관 버튼, 공개 주소 |
 | `/documents/{uuid}/edit` | 편집 |
@@ -48,6 +49,9 @@
 | `src/app/p/[key]/page.tsx` | 공개 문서 (서버에서 Spring Boot 공개 API를 부른다) |
 | `src/proxy.ts` | `/p/:key`만: 정식 주소가 아니면 301, 없거나 비공개면 404 (Next.js 16의 proxy = 옛 middleware) |
 | `src/components/Markdown.tsx` | **렌더링·정제 컴포넌트 하나.** 내 문서·공개·미리보기가 같이 쓴다 (D021) |
+| `src/components/TagCloud.tsx` | Tag 모아보기 (링크 방식 `/p`, 버튼 방식 `/documents`) |
+| `src/app/p/page.tsx` | 공개 목록 (서버에서 공개 목록·Tag API를 부른다) |
+| `src/lib/search.ts` | 검색 안내 문장, 1글자 검색어 미리 안내 (D025) |
 | `src/components/DocumentMeta.tsx` | 제목·유형·Tag·요약 (글자 그대로, escape) |
 | `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 미리보기, 409 안내 |
 | `src/components/DocumentDetail.tsx`, `DocumentEdit.tsx` | 상세·편집 화면 본체 |
@@ -142,6 +146,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | SQL 색 | `globals.css`의 `--hl-*` / `.hljs-*` |
 | 유형별 본문 틀 | `src/lib/documents.ts`의 `BODY_TEMPLATES` |
 | 공개 확인 문장 | `src/lib/documents.ts`의 `PUBLISH_CONFIRM` |
+| 검색 안내 문장 | `src/lib/search.ts` |
 | 공개 주소 301·404 | `src/proxy.ts`, `src/lib/public-key.ts` |
 | 공통 틀·언어·제목 | `src/app/layout.tsx` |
 
@@ -149,5 +154,5 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 
 - backend (`docker-compose.yml`의 `backend`, healthy가 된 뒤 시작)
 - 이미지: `node:24-slim`
-- Spring Boot 공개 API (`/api/public/documents/{id}`), 문서 API (`/api/documents/**`), 테이블 후보 API (`/api/tools/sql-tables`)
+- Spring Boot 공개 API (`/api/public/documents/{id}`, `/api/public/documents`, `/api/public/tags`), 문서 API (`/api/documents/**`), 테이블 후보 API (`/api/tools/sql-tables`)
 - npm registry (빌드 시)

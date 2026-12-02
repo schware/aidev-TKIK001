@@ -48,6 +48,7 @@ public class DocumentService {
     private static final int LOCK_STRIPES = 64;
 
     private final DocumentRepository documents;
+    private final DocumentSearchRepository search;
     private final AuditEventRepository audits;
     private final DocumentFileStore store;
     private final FrontMatterCodec codec;
@@ -57,15 +58,18 @@ public class DocumentService {
 
     /**
      * @param documents 문서 인덱스 저장소
+     * @param search    Tag·검색 쿼리
      * @param audits    감사 이벤트 저장소
      * @param store     문서 파일 저장소
      * @param codec     Front Matter 읽기·쓰기
      * @param tx        DB 트랜잭션
      * @param clock     시계 (UTC)
      */
-    public DocumentService(DocumentRepository documents, AuditEventRepository audits, DocumentFileStore store,
+    public DocumentService(DocumentRepository documents, DocumentSearchRepository search,
+                           AuditEventRepository audits, DocumentFileStore store,
                            FrontMatterCodec codec, TransactionTemplate tx, Clock clock) {
         this.documents = documents;
+        this.search = search;
         this.audits = audits;
         this.store = store;
         this.codec = codec;
@@ -275,6 +279,65 @@ public class DocumentService {
     public List<DocumentSummary> list(long ownerId) {
         return documents.findTop1000ByOwnerGithubIdOrderByUpdatedAtDescIdDesc(ownerId).stream()
                 .map(DocumentSummary::of).toList();
+    }
+
+    /**
+     * 소유자 문서를 Tag·검색어로 찾는다 (SRCH-01~03, TKIK001-D025). 둘 다 없으면 {@link #list}와 같다.
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param tag     Tag 하나 (전체 일치, 대소문자 무시). null·빈 값이면 조건 없음
+     * @param q       검색어 (제목·요약·Tag, 모든 단어 포함). null·빈 값이면 조건 없음
+     * @return 고친 시각이 늦은 순서, 최대 1,000개
+     * @throws InvalidFileValueException Tag 모양이 틀렸거나 검색어가 규칙에 맞지 않을 때 (400)
+     */
+    public List<DocumentSummary> search(long ownerId, String tag, String q) {
+        String t = cleanTag(tag);
+        String query = SearchQuery.toBooleanQuery(q);
+        if (t == null && query == null) {
+            return list(ownerId);
+        }
+        return loadInOrder(search.findOwnedIds(ownerId, t, query)).stream().map(DocumentSummary::of).toList();
+    }
+
+    /**
+     * 소유자 문서의 Tag별 문서 수 (Tag 모아보기). 보관한 문서는 인덱스에 없어 빠진다.
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @return 많은 순
+     */
+    public List<TagCounts.TagCount> tags(long ownerId) {
+        return TagCounts.count(search.ownedKeywords(ownerId));
+    }
+
+    /**
+     * Tag 필터 값을 검사한다. 모양이 틀리면 400.
+     *
+     * @param tag 입력
+     * @return 앞뒤 공백을 지운 Tag. 없으면 null
+     */
+    static String cleanTag(String tag) {
+        if (tag == null || tag.isBlank()) {
+            return null;
+        }
+        String t = tag.strip();
+        if (!Keywords.isValidTag(t)) {
+            throw new InvalidFileValueException("tag is not valid");
+        }
+        return t;
+    }
+
+    /**
+     * id 목록 순서대로 문서를 읽는다.
+     *
+     * @param ids 문서 내부 id (범위 조건을 건 쿼리 결과)
+     * @return 같은 순서의 문서
+     */
+    List<Document> loadInOrder(List<Long> ids) {
+        java.util.Map<Long, Document> byId = new java.util.HashMap<>();
+        for (Document d : documents.findAllById(ids)) {
+            byId.put(d.getId(), d);
+        }
+        return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
     }
 
     /**

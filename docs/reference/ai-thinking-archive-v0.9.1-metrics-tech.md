@@ -149,7 +149,7 @@ CREATE TABLE audit_events (
 - 로그인한 소유자: `owner_github_id = :ownerId` (`PRIVATE`, `PUBLIC` 모두)
 - 비로그인 요청: `scope = 'PUBLIC'`만. 비공개 문서는 UUID를 알아도 "없음(404)"으로 응답해 존재를 드러내지 않는다(AUTHZ-03).
 - 소유자의 모든 조회·목록·검색·Tag 집계에서 계정 상태 `ACTIVE`를 먼저 검증한다(AUTH-04, AUTHZ-02).
-- 비로그인 요청에 목록·Tag·검색 API를 열지는 OPEN-10이다. 연다면 위 `PUBLIC` 조건을 쿼리 단계에 적용한다.
+- 비로그인 요청에도 목록·Tag·검색 API를 연다([TKIK001-D024](../../records/07.decision/TKIK001-D024.md)). 위 `PUBLIC` 조건을 쿼리 단계에 적용한다.
 - 권한 판단은 Spring Boot에서만 한다. Next.js는 API 결과만 보여 준다(ARC-08).
 
 ### 3.2 Tag 및 통합 검색
@@ -157,7 +157,7 @@ CREATE TABLE audit_events (
 요구사항: SRCH-02~04, DOC-05
 
 - Tag 저장 값은 쉼표로 감싼 정규화 문자열을 사용한다. Exact Match 예: `keywords LIKE CONCAT('%,', :escapedTag, ',%') ESCAPE '\\'`. Tag에 `_`가 허용되므로(TKIK001-D017) `:escapedTag`는 `\`, `%`, `_`를 `\`로 이스케이프한 값이어야 한다. 이스케이프하지 않으면 `ORDER_ITEM` 검색에 `ORDERXITEM`도 걸린다. `_`가 든 Tag 검색 테스트로 확인한다(T-17). DB 정렬 규칙이 `_ci`라 대소문자는 구별하지 않는다. `.`는 LIKE 와일드카드가 아니다.
-- Full-text: `MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)`와 권한·scope 조건을 함께 적용한다.
+- Full-text: `MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)`와 권한·scope 조건을 함께 적용한다. `:query`는 사용자 입력이 아니라 서버가 만든 검색식이다: 단어 앞뒤 명령 글자 제거, 2글자 미만 단어 제외, 단어마다 `+"단어"`(모두 포함), 100자·5단어 상한([TKIK001-D025](../../records/07.decision/TKIK001-D025.md)). ngram은 2글자 단위라 1글자 단어는 찾지 못한다(`ngram_token_size=2`, 2026-12-02 확인).
 - MySQL ngram 설정과 인덱스는 신규 설치뿐 아니라 기존 데이터 migration에서도 검증한다.
 - 고정 검색 데이터셋은 20개 쿼리와 쿼리별 기대 문서 ID 하나를 포함한다. Top-5 결과 안에 기대 문서가 있는 쿼리 비율을 계산한다. 목표 80%는 최소 16/20 성공이다(SRCH-04, T-29).
 - 데이터셋 파일은 `docs/evidence/search-cases-v0.9.csv`로 관리한다. 아직 마련되지 않았다면 검색 성능 주장을 완료로 표시하지 않는다.

@@ -2,14 +2,14 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11)
 
 ## 하는 일
 
 문서 Markdown 파일(원본)을 데이터 폴더에 쓰고, 문서 인덱스·사용자·감사 이벤트를 MySQL에 저장하며, `/api/*` API를 제공하는 Spring Boot 서버다. 브라우저는 Next.js를 거쳐 들어온다(ARC-08). 권한 판단은 여기서만 한다(AUTHZ-02). Markdown 렌더링은 하지 않는다(ARC-09).
 
-지금(D4)은 로그인(소유자만)·세션·CSRF, 접근 행렬, 문서 생성·수정·보관·상세(본문 포함), 공개 문서 읽기(본문 포함), 쿼리 테이블 이름 후보 API가 있다. 공개·공개 해제·목록(D5)도 있다. 검색·Tag는 D6, 실패 상태(`INDEX_DIRTY`)·Git은 D7~D8에서 더한다.
+지금(D4)은 로그인(소유자만)·세션·CSRF, 접근 행렬, 문서 생성·수정·보관·상세(본문 포함), 공개 문서 읽기(본문 포함), 쿼리 테이블 이름 후보 API가 있다. 공개·공개 해제·목록(D5), Tag 모아보기·Tag 검색·제목/요약 검색과 비로그인 공개 목록(D6)도 있다. 실패 상태(`INDEX_DIRTY`)·Git은 D7~D8에서 더한다.
 
 ## 입력과 출력
 
@@ -21,7 +21,10 @@
 | `GET /api/auth/login/oauth2/code/github` | GitHub callback. 성공 → `/`, 거부 → `/?login=denied` | 없음 |
 | `POST /api/auth/logout` | 로그아웃. 204 | CSRF 헤더 필요 |
 | `GET /api/public/documents/{id}` | 공개 문서 하나. `id`는 UUID 앞 8자리 또는 전체 UUID(소문자). 비공개·없음·형식 오류 모두 같은 404 `{"error":"not_found"}` (D016) | 없음 |
-| `GET /api/documents` | 소유자 활성 문서 목록(본문 없음, 고친 순, 최대 1,000) | `ADMIN` |
+| `GET /api/documents?tag=&q=` | 소유자 활성 문서 목록(본문 없음, 고친 순, 최대 1,000). `tag`: Tag 전체 일치, `q`: 검색어(D025). 규칙 위반 400 | `ADMIN` |
+| `GET /api/documents/tags` | 소유자 문서의 Tag별 문서 수 | `ADMIN` |
+| `GET /api/public/documents?tag=&q=` | 공개 문서 목록·검색 (본문 없음, `id`·`path` 포함) (D024) | 없음 |
+| `GET /api/public/tags` | 공개 문서의 Tag별 문서 수 (비공개 Tag는 세지 않음) | 없음 |
 | `POST /api/documents/{uuid}/publish` | 공개. `{"version":n,"confirm":true}`, confirm 없으면 400 | `ADMIN` + CSRF |
 | `POST /api/documents/{uuid}/unpublish` | 공개 해제. `{"version":n}` | `ADMIN` + CSRF |
 | `POST /api/documents` | 문서 생성. 항상 비공개. 201과 문서 | `ADMIN` + CSRF |
@@ -61,6 +64,10 @@
 | `document/PublicDocumentKeys` | 공개 주소 계산: ASCII slug, 짧은 id, `/p/...` 경로, 요청 id 형식 검사 (D016) |
 | `document/PublicDocumentService` | 공개 문서 조회(`PUBLIC`만)와 정식 id 결정 |
 | `document/PublicDocumentController` | `GET /api/public/documents/{id}` |
+| `document/SearchQuery` | 검색어 → Boolean 검색식 (D025) |
+| `document/DocumentSearchRepository` | Tag·검색 SQL. 범위 조건을 메서드마다 SQL에 고정, 사용자 값은 바인딩 |
+| `document/TagCounts` | Tag별 개수 (대소문자 무시, 가장 오래된 문서의 표기) |
+| `document/PublicListItem`, `PublicTagsController` | 공개 목록 응답, 공개 Tag API |
 | `document/OwnerDocumentController` | `/api/documents` 생성·상세·수정·보관 |
 | `document/DocumentService` | File-first 저장 순서, 문서 잠금, 보관과 되돌리기, 본문 읽기 |
 | `document/DocumentInput`, `DocumentView` | 요청(폼 값, YAML 없음)과 응답 |
@@ -104,12 +111,12 @@
 `SecurityConfig`의 규칙은 위에서부터 처음 맞는 것이 쓰인다.
 
 1. `/api/system/ping`, `/actuator/health`, `/error`, `/api/auth/me`, 로그인 시작·callback → 모두 허용
-2. `GET /api/public/documents/*` → 모두 허용. GET이 아니거나 하위 경로(`/raw` 등)·목록(`/api/public/documents`)은 열지 않는다
+2. `GET /api/public/documents/*`, `GET /api/public/documents`, `GET /api/public/tags` → 모두 허용(D024). GET이 아니거나 하위 경로(`/raw` 등)는 열지 않는다
 3. 그 밖의 `/api/**` → `ROLE_ADMIN`. 로그인하지 않았으면 401
 4. 로그인한 요청은 `AccountStatusFilter`가 DB에서 `ACTIVE`를 다시 본다(AUTH-04)
 5. 컨트롤러는 소유자 조건(`owner_github_id`)이나 `scope = PUBLIC` 조건을 DB 조회에 건다. 2·3을 통과해도 조건에 맞지 않으면 404다
 
-공개 목록·Tag·검색은 OPEN-10(b)(c)가 정해질 때까지 비로그인에 열지 않는다.
+공개 목록·Tag·검색은 공개 문서만 대상으로 비로그인에 연다(D024).
 
 ### 공개 문서 주소 (TKIK001-D016)
 
@@ -154,6 +161,16 @@
 
 - 공개는 `confirm: true`가 있어야 한다(화면의 확인 동작, ARC-05). 이미 그 범위면 바꾸지 않고 지금 문서를 돌려준다.
 - 상세 응답의 `publicPath`: 공개 문서의 정식 `/p/...` 주소(D016).
+
+### Tag·검색 (SRCH-01~03, D017, D024, D025)
+
+- 범위: 소유자 쿼리는 `owner_github_id = :owner`, 비로그인 쿼리는 `scope = 'PUBLIC'`를 SQL에 고정(`DocumentSearchRepository`). 결과 뒤에서 거르지 않는다.
+- Tag 검색: `keywords LIKE :tagPattern ESCAPE '\\'`, 패턴은 `Keywords.likePattern()`(`_`·`%` 이스케이프). DB 정렬 규칙이 `_ci`라 대소문자 무시. Tag 모양이 틀리면 400.
+- 검색: `MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)`. `:query`는 `SearchQuery`가 만든다: 단어 앞뒤 `+ - < > ( ) ~ * " @` 제거, 2글자 미만 단어 제외, 단어마다 `+"단어"`, 100자·5단어 상한. 남는 단어가 없거나 상한을 넘으면 400.
+- MySQL `ngram_token_size=2`(개발 DB·Testcontainers 기본값). 1글자는 찾지 못한다. 본문은 DB에 없으므로 검색되지 않는다(SRCH-03).
+- Tag 모아보기: 범위 조건을 건 `keywords` 값만 읽어 Java에서 센다. 같은 Tag는 대소문자 무시, 표기는 가장 먼저 만든 문서 것.
+- 공개 목록의 `id`·`path`: 공개 문서 전체를 만든 순서로 한 번 읽어 앞 8자리별 첫 문서를 정한다(D016 결론 5).
+- 검색어와 Tag 값은 log에 남기지 않는다. 400이면 INFO `document request rejected reason=...`(규칙 이름만).
 
 ### Front Matter (D019)
 
@@ -290,6 +307,8 @@ docker compose stop backend               # 멈춤
 | DB 연결 재시도 | `application.yml`의 `spring.flyway.connect-retries` |
 | 로그인 없이 열 API 추가 (예: 공개 목록, OPEN-10) | `SecurityConfig`의 `permitAll` 목록 + `DocumentAccessTest`의 T-01 차단 목록 |
 | 공개 주소 규칙(slug 길이 등) | `PublicDocumentKeys` + `PublicDocumentKeysTest` |
+| 검색어 규칙(상한, 최소 글자) | `SearchQuery` + `SearchQueryTest` (D025를 바꾸는 결정이 먼저 필요) |
+| 공개 목록 응답 필드 | `PublicListItem` (T-10, `DocumentSearchTest`) |
 | 공개 응답 필드 | `PublicDocument` (비공개 정보가 들어가지 않는지 T-07로 확인) |
 | 문서 입력 규칙(제목·요약 길이) | `DocumentRules` + `FrontMatterCodecTest`, `DocumentApiTest` |
 | Tag 규칙 | `Keywords` + `FileDbValueConversionTest` (D017을 바꾸는 결정이 먼저 필요) |

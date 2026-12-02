@@ -55,3 +55,14 @@ describe("쿼리 문서 (TKIK001-D017)", () => {
     expect(BODY_TEMPLATES.query).toContain("```sql");
   });
 });
+
+describe("검색창 안내 (TKIK001-D025)", () => {
+  it("모든 단어가 1글자면 안내, 2글자 단어가 하나라도 있으면 통과", async () => {
+    const { searchWarning } = await import("./search");
+    expect(searchWarning("뷰")).toContain("2글자");
+    expect(searchWarning("a * 뷰")).toContain("2글자");
+    expect(searchWarning("뷰 튜닝")).toBeNull();
+    expect(searchWarning("ORDER_ITEM")).toBeNull();
+    expect(searchWarning("  ")).toBeNull();
+  });
+});

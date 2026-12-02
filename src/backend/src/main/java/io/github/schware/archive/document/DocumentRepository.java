@@ -49,4 +49,12 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
      * @return {@code created_at}, {@code id} 오름차순 목록. 없으면 빈 목록
      */
     List<Document> findByScopeAndUuidStartingWithOrderByCreatedAtAscIdAsc(DocumentScope scope, String prefix);
+
+    /**
+     * 주어진 범위의 문서를 먼저 만든 순서로 모두 돌려준다. 공개 목록의 정식 id를 한 번에 계산할 때 쓴다.
+     *
+     * @param scope 공개 범위
+     * @return {@code created_at}, {@code id} 오름차순
+     */
+    List<Document> findByScopeOrderByCreatedAtAscIdAsc(DocumentScope scope);
 }
