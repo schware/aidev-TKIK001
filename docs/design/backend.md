@@ -2,14 +2,14 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D007, D008, D012, D013, D014, D015, 이슈 schware/aidev-TKIK001#1, #3
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, 이슈 schware/aidev-TKIK001#1, #3, #5
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5)
 
 ## 하는 일
 
 문서 메타데이터, 사용자, 감사 이벤트를 MySQL에 저장하고 `/api/*` API를 제공하는 Spring Boot 서버다. 브라우저는 Next.js를 거쳐 들어온다(ARC-08). 권한 판단은 여기서만 한다(AUTHZ-02). Markdown 렌더링은 하지 않는다(ARC-09).
 
-지금(D2)은 테이블, 엔티티, 파일↔DB 값 변환, 연결 확인 API, GitHub 로그인(소유자만)·세션·CSRF가 있다. 문서 API와 비로그인 공개 읽기는 D3~D5에서 더한다.
+지금(D3)은 테이블, 엔티티, 파일↔DB 값 변환, 연결 확인 API, GitHub 로그인(소유자만)·세션·CSRF, 접근 행렬, 공개 문서 읽기 API(메타데이터만), 소유자 문서 상세 조회가 있다. 문서 본문·생성·수정·보관은 D4~D5에서 더한다.
 
 ## 입력과 출력
 
@@ -20,7 +20,9 @@
 | `GET /api/auth/oauth2/authorization/github` | GitHub 로그인 시작 (GitHub로 302) | 없음 |
 | `GET /api/auth/login/oauth2/code/github` | GitHub callback. 성공 → `/`, 거부 → `/?login=denied` | 없음 |
 | `POST /api/auth/logout` | 로그아웃. 204 | CSRF 헤더 필요 |
-| 그 밖의 `/api/**` | 로그인한 `ACTIVE` 소유자만. 아니면 401 | 필요 |
+| `GET /api/public/documents/{id}` | 공개 문서 하나. `id`는 UUID 앞 8자리 또는 전체 UUID(소문자). 비공개·없음·형식 오류 모두 같은 404 `{"error":"not_found"}` (D016) | 없음 |
+| `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개). 다른 소유자 문서·없음은 404 | `ADMIN` |
+| 그 밖의 `/api/**` | 로그인한 `ACTIVE` `ADMIN`만. 아니면 401 | 필요 |
 | `GET /actuator/health` | 컨테이너 healthcheck용. Next.js가 넘기지 않는 경로라 외부로 나가지 않는다 | 없음 |
 
 ## 기술
@@ -48,6 +50,11 @@
 | `auth/AuthController` | `/api/auth/me` |
 | `auth/AuthProperties` | `app.auth.base-url`, `app.auth.bootstrap-admin-github-id`. 없으면 시작 실패 |
 | `user/UserRepository` | 사용자 저장소 |
+| `document/DocumentRepository` | 문서 저장소. 소유자·공개 범위 조건을 메서드 이름에 넣어 DB 조회 단계에서 건다. UUID만으로 찾는 메서드는 없다 |
+| `document/PublicDocumentKeys` | 공개 주소 계산: ASCII slug, 짧은 id, `/p/...` 경로, 요청 id 형식 검사 (D016) |
+| `document/PublicDocumentService` | 공개 문서 조회(`PUBLIC`만)와 정식 id 결정 |
+| `document/PublicDocumentController` | `GET /api/public/documents/{id}` |
+| `document/OwnerDocumentController` | `GET /api/documents/{uuid}` |
 
 ### 로그인 흐름 (D013, D014)
 
@@ -72,6 +79,27 @@
 - GET이 아닌 요청은 `X-XSRF-TOKEN` 헤더가 쿠키 값과 같아야 한다(`csrf.spa()`). 없거나 틀리면 403.
 - 403은 `/error`로 넘기지 않고 바로 응답한다. `/error`는 로그인 없이 열어 둔다(막으면 오류가 401로 바뀌어 보인다).
 - `server.tomcat.use-relative-redirects=true`: 리디렉션 Location을 상대 경로로 보내 내부 주소(`backend:8080`)가 브라우저에 새지 않게 한다.
+
+### 접근 행렬 (AUTHZ-01~03)
+
+`SecurityConfig`의 규칙은 위에서부터 처음 맞는 것이 쓰인다.
+
+1. `/api/system/ping`, `/actuator/health`, `/error`, `/api/auth/me`, 로그인 시작·callback → 모두 허용
+2. `GET /api/public/documents/*` → 모두 허용. GET이 아니거나 하위 경로(`/raw` 등)·목록(`/api/public/documents`)은 열지 않는다
+3. 그 밖의 `/api/**` → `ROLE_ADMIN`. 로그인하지 않았으면 401
+4. 로그인한 요청은 `AccountStatusFilter`가 DB에서 `ACTIVE`를 다시 본다(AUTH-04)
+5. 컨트롤러는 소유자 조건(`owner_github_id`)이나 `scope = PUBLIC` 조건을 DB 조회에 건다. 2·3을 통과해도 조건에 맞지 않으면 404다
+
+공개 목록·Tag·검색은 OPEN-10(b)(c)가 정해질 때까지 비로그인에 열지 않는다.
+
+### 공개 문서 주소 (TKIK001-D016)
+
+- 화면 주소: `/p/{slug}-{id}`. 화면은 D5에서 만든다. API는 `id`만 받는다.
+- `id`: UUID 앞 8자리. 앞 8자리가 같은 **공개** 문서끼리는 먼저 만든 문서(`created_at`, 같으면 `id` 순)가 8자리를 쓰고 나머지는 전체 UUID를 쓴다. 비공개 문서는 이 계산에 들어가지 않는다(존재가 드러나지 않게).
+- `slug`: 제목을 소문자로 바꾸고 `a-z0-9`만 남긴다. 그 밖의 글자(한글 포함)는 하이픈 하나로 바꾸고, 앞뒤 하이픈을 없앤 뒤 60자에서 자른다. 남는 것이 없으면 `/p/{id}`.
+- 응답의 `path`가 요청 주소와 다르면 화면(D5)이 301로 안내한다.
+- 응답 필드: `id`, `slug`, `path`, `title`, `type`, `summary`, `tags`, `createdAt`, `updatedAt`. 소유자 ID, `scope`, 파일 경로는 넣지 않는다. 본문(`body`)은 D4에서 더한다.
+- id 형식은 소문자만 받는다. 대문자·다른 형식은 없는 문서와 같은 404다.
 
 ### 파일↔DB 값 변환 (DOC-08)
 
@@ -144,6 +172,8 @@ docker compose stop backend               # 멈춤
 | bootstrap | `bootstrap admin created (users table was empty)` / ACTIVE ADMIN이 없으면 WARN `no ACTIVE ADMIN user exists` |
 | 로그인 | 성공 `login accepted githubId=... role=ADMIN`, 거부 WARN `login rejected reason=not_owner` 등 |
 | 세션 차단 | WARN `session rejected: account missing or not ACTIVE path=...` |
+| 공개 문서 없음 | INFO `public document not found` (비공개인지 없는지는 나누지 않는다. 요청 id는 요청 log의 path에 있다) |
+| 소유자 문서 없음 | INFO `owner document not found` |
 
 - 쿼리 문자열, 헤더, 쿠키, 요청 본문, DB 계정·비밀번호, OAuth 토큰·code·state, 세션 ID는 남기지 않는다. 거부된 다른 GitHub 계정의 정보도 남기지 않는다.
 
@@ -156,7 +186,9 @@ docker compose stop backend               # 멈춤
 | Tag 규칙 변경 | `Keywords` |
 | 요청 log 형식 | `RequestLoggingFilter` |
 | DB 연결 재시도 | `application.yml`의 `spring.flyway.connect-retries` |
-| 로그인 없이 열 API 추가 (예: 공개 문서 읽기) | `SecurityConfig`의 `permitAll` 목록 |
+| 로그인 없이 열 API 추가 (예: 공개 목록, OPEN-10) | `SecurityConfig`의 `permitAll` 목록 + `DocumentAccessTest`의 T-01 차단 목록 |
+| 공개 주소 규칙(slug 길이 등) | `PublicDocumentKeys` + `PublicDocumentKeysTest` |
+| 공개 응답 필드 | `PublicDocument` (비공개 정보가 들어가지 않는지 T-07로 확인) |
 | 로그인 허용 규칙 | `OwnerOnlyOAuth2UserService` |
 | 세션 시간 | `.env`의 `SESSION_TIMEOUT` |
 
