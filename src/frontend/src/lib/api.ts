@@ -5,6 +5,8 @@
  * GET이 아닌 요청에는 `X-XSRF-TOKEN` 헤더를 붙인다(SEC-03).
  */
 
+import type { PublicListItem } from "./backend";
+
 /** 소유자 문서 목록의 한 줄 (Spring Boot `DocumentSummary`) */
 export type DocumentSummary = {
   uuid: string;
@@ -92,6 +94,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 /** Tag별 문서 수 (Tag 모아보기) */
 export type TagCount = { tag: string; count: number };
+
+/**
+ * 공개 문서 목록 (브라우저에서, 비로그인과 같은 공개 API, TKIK001-D024). 홈의 방문자 화면이 쓴다.
+ * 로그인 쿠키가 같이 가도 공개 API는 공개 문서만 준다(T-07).
+ */
+export const listPublicDocuments = () => request<PublicListItem[]>("GET", "/api/public/documents");
+/** 공개 문서의 Tag별 문서 수 (공개 API) */
+export const listPublicTags = () => request<TagCount[]>("GET", "/api/public/tags");
 
 /**
  * 내 문서 목록 (보관 제외). Tag·검색어로 좁힐 수 있다(TKIK001-D025). 검색어 규칙에 맞지 않으면 ApiError 400.

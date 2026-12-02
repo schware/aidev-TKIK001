@@ -1,0 +1,244 @@
+/* 공개 화면 (#25, Cobalt Archive 시안): 왼쪽 공개 목록 | 가운데 읽기 */
+.layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  max-width: var(--page-width);
+  min-height: calc(100vh - 61px);
+  margin: 0 auto;
+  padding: 0;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: 1.5rem 1rem;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.railTitle {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.railNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.railList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.railItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--foreground);
+}
+
+.railItem:hover {
+  text-decoration: none;
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.railItem[aria-current="page"] {
+  border-color: var(--primary);
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.railItemTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+}
+
+.railItemTitle {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.type {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.thought {
+  color: var(--type-thought);
+}
+
+.design {
+  color: var(--type-design);
+}
+
+.decision {
+  color: var(--type-decision);
+}
+
+.query {
+  color: var(--type-query);
+}
+
+.content {
+  min-width: 0;
+  padding: 2rem 2rem 4rem;
+}
+
+/* ── 공개 목록 ── */
+.listHead {
+  max-width: 900px;
+  margin: 0 auto 1.25rem;
+}
+
+.listTitle {
+  margin: 0 0 0.3rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.listIntro {
+  margin: 0;
+  color: var(--muted);
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 900px;
+  margin: 0 auto 0.35rem;
+}
+
+.searchBox {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--muted);
+}
+
+.searchBox:focus-within {
+  border-color: var(--primary);
+}
+
+.searchBox input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  color: var(--foreground);
+  outline: none;
+}
+
+.hint {
+  max-width: 900px;
+  margin: 0 auto 1rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.listBox {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* ── 공개 문서 읽기 ── */
+.article {
+  max-width: var(--prose-width);
+  margin: 0 auto;
+}
+
+.articleHead {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.articleBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.path {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.articleTitle {
+  margin: 0.9rem 0 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.articleSummary {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 1.1rem;
+  white-space: pre-line;
+}
+
+.articleMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  font-size: var(--text-xs);
+}
+
+.articleBody {
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .content {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .articleTitle {
+    font-size: 1.75rem;
+  }
+}

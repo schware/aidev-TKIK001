@@ -1,27 +1,44 @@
+/* Tag 모아보기 (#25: 칩 모양, 고른 Tag는 채운 색) */
 .cloud {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 1rem 0;
+  gap: 0.35rem;
+  margin: 0;
 }
 
 .tag {
-  padding: 0.1rem 0.6rem;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.05rem 0.6rem;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: none;
+  background: var(--accent-subtle);
+  color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.7;
   text-decoration: none;
-  color: var(--foreground);
+  cursor: pointer;
+}
+
+.tag:hover:not(:disabled) {
+  text-decoration: none;
+  border-color: var(--accent);
+  background: var(--accent-subtle);
 }
 
 .tag[aria-pressed="true"],
 .tag[aria-current="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
 }
 
 .count {
-  color: var(--muted);
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.18);
+  color: inherit;
+  font-family: var(--font-sans);
 }

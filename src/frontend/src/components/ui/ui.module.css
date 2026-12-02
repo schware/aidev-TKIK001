@@ -1,0 +1,350 @@
+/* 공통 부품 모양 (#25, TKIK001-D022). 색·크기는 globals.css 변수만 쓴다. */
+
+/* ── 버튼 ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--ease), border-color var(--ease), color var(--ease);
+}
+
+a.btn:hover {
+  text-decoration: none;
+  background: var(--surface-hover);
+}
+
+.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.primary:hover:not(:disabled),
+a.primary:hover {
+  background: var(--primary-hover);
+}
+
+.danger {
+  border-color: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.small {
+  padding: 0.15rem 0.6rem;
+  font-size: var(--text-xs);
+}
+
+/* ── 표시 (유형, 공개 범위) ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.thought {
+  color: var(--type-thought);
+}
+
+.design {
+  color: var(--type-design);
+}
+
+.decision {
+  color: var(--type-decision);
+}
+
+.query {
+  color: var(--type-query);
+}
+
+.public {
+  border-color: transparent;
+  background: var(--public-subtle);
+  color: var(--public);
+}
+
+.private {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+/* ── Tag 칩 ── */
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.tag::before {
+  content: "#";
+  opacity: 0.6;
+}
+
+a.tag:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+}
+
+/* ── 상자 (테두리 있는 칸) ── */
+.box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.boxHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border-muted);
+  background: var(--card);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.boxBody {
+  padding: 1rem;
+}
+
+.boxFooter {
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* ── 빈 화면 안내 ── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2.5rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.emptyText {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* ── 안내 띠 ── */
+.flash {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.flash p {
+  margin: 0;
+}
+
+.flashWarning {
+  border-color: var(--warning);
+  background: var(--warning-subtle);
+  color: var(--foreground);
+}
+
+.flashError {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+  color: var(--foreground);
+}
+
+.flashInfo {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--foreground);
+}
+
+.flashIcon {
+  margin-top: 0.15rem;
+}
+
+/* ── 화면 제목 줄 ── */
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-muted);
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ── 두 칸 배치 (본문 + 옆 칸). 좁은 화면에서는 옆 칸이 아래로 ── */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sideTitle {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.note {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── 확인 창 (<dialog>) ── */
+.dialog {
+  width: min(480px, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.dialog::backdrop {
+  background: rgba(26, 27, 35, 0.4);
+}
+
+.dialogBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.dialogTitle {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.dialogText {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
+
+.dialogClose {
+  margin-left: auto;
+  padding: 0.2rem;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--border-muted);
+  background: var(--surface);
+}
+
+.loading {
+  padding: 2rem 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dangerSolid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
