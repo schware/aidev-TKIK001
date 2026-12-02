@@ -1,0 +1,113 @@
+/**
+ * Spring Boot 문서 API를 부르는 함수 모음 (브라우저 전용).
+ *
+ * 권한 판단은 Spring Boot가 한다(AUTHZ-02, ARC-08). 여기서는 API가 준 결과만 다룬다.
+ * GET이 아닌 요청에는 `X-XSRF-TOKEN` 헤더를 붙인다(SEC-03).
+ */
+
+/** 소유자 문서 목록의 한 줄 (Spring Boot `DocumentSummary`) */
+export type DocumentSummary = {
+  uuid: string;
+  scope: "private" | "public";
+  title: string;
+  type: DocumentType;
+  summary: string | null;
+  tags: string[];
+  version: number;
+  updatedAt: string;
+};
+
+/** 소유자 문서 (Spring Boot `DocumentView`) */
+export type DocumentView = DocumentSummary & {
+  body: string;
+  createdAt: string;
+  publicPath: string | null;
+};
+
+/** 문서 유형 (DOC-04, TKIK001-D017) */
+export type DocumentType = "thought" | "design" | "decision" | "query";
+
+/** 생성·수정 입력 (Spring Boot `DocumentInput`). 서버 소유 값은 보내지 않는다(DOC-03). */
+export type DocumentInput = {
+  title: string;
+  type: DocumentType;
+  summary: string;
+  tags: string[];
+  body: string;
+  version?: number;
+};
+
+/** API 오류. `status`로 401·404·409 등을 나눈다. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly error: string | null,
+    message: string,
+    readonly currentVersion: number | null = null,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * 브라우저 쿠키에서 CSRF 토큰(`XSRF-TOKEN`)을 읽는다.
+ * Spring Boot가 `/api/auth/me` 응답에서 이 쿠키를 만든다(SEC-03).
+ *
+ * @returns 토큰. 쿠키가 없으면 null
+ */
+export function readCsrfToken(): string | null {
+  const match = document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="));
+  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : null;
+}
+
+async function ensureCsrfCookie(): Promise<void> {
+  if (!readCsrfToken()) {
+    await fetch("/api/auth/me", { cache: "no-store" });
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (method !== "GET") {
+    await ensureCsrfCookie();
+    const token = readCsrfToken();
+    if (token) headers["X-XSRF-TOKEN"] = token;
+  }
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, {
+    method,
+    headers,
+    cache: "no-store",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const d = (data ?? {}) as { error?: string; message?: string; currentVersion?: number };
+    console.error(`[api] ${method} ${path} -> HTTP ${res.status} ${d.error ?? ""}`);
+    throw new ApiError(res.status, d.error ?? null, d.message ?? `HTTP ${res.status}`, d.currentVersion ?? null);
+  }
+  return data as T;
+}
+
+/** 내 문서 목록 (보관 제외) */
+export const listDocuments = () => request<DocumentSummary[]>("GET", "/api/documents");
+/** 내 문서 하나 (본문 포함) */
+export const getDocument = (uuid: string) => request<DocumentView>("GET", `/api/documents/${encodeURIComponent(uuid)}`);
+/** 새 문서. 항상 비공개로 만들어진다(ARC-05). */
+export const createDocument = (input: DocumentInput) => request<DocumentView>("POST", "/api/documents", input);
+/** 문서 수정. `version`이 다르면 409(ApiError.status). */
+export const updateDocument = (uuid: string, input: DocumentInput) =>
+  request<DocumentView>("PUT", `/api/documents/${encodeURIComponent(uuid)}`, input);
+/** 공개 (STO-03). 확인 동작을 거친 뒤에만 부른다. */
+export const publishDocument = (uuid: string, version: number) =>
+  request<DocumentView>("POST", `/api/documents/${encodeURIComponent(uuid)}/publish`, { version, confirm: true });
+/** 공개 해제 */
+export const unpublishDocument = (uuid: string, version: number) =>
+  request<DocumentView>("POST", `/api/documents/${encodeURIComponent(uuid)}/unpublish`, { version });
+/** 보관 (STO-05) */
+export const archiveDocument = (uuid: string) =>
+  request<void>("POST", `/api/documents/${encodeURIComponent(uuid)}/archive`);
+/** 쿼리의 테이블 이름 후보 (TKIK001-D020). 저장하지 않는다. */
+export const sqlTables = (sql: string) =>
+  request<{ tables: string[]; parsed: boolean }>("POST", "/api/tools/sql-tables", { sql });

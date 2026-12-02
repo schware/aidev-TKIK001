@@ -106,6 +106,19 @@ public class Document {
      * @param keywords  Tag (DB 표기). 없으면 null
      * @param updatedAt 고친 시각 (UTC)
      */
+    /**
+     * 공개 범위와 파일 경로를 바꾼다 (STO-03, STO-04). 파일 이동은 호출한 쪽이 먼저 한다.
+     *
+     * @param scope     새 공개 범위
+     * @param filePath  새 상대 경로
+     * @param updatedAt 바꾼 시각 (UTC)
+     */
+    public void changeScope(DocumentScope scope, String filePath, Instant updatedAt) {
+        this.scope = scope;
+        this.filePath = filePath;
+        this.updatedAt = updatedAt;
+    }
+
     public void edit(String title, DocumentType type, String summary, String keywords, Instant updatedAt) {
         this.title = title;
         this.type = type;

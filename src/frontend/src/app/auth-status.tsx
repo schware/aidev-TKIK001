@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readCsrfToken } from "@/lib/api";
 
 /** `GET /api/auth/me` 응답 (Spring Boot `AuthController.Me`) */
 type Me = {
@@ -17,17 +18,6 @@ type State =
 
 /** GitHub 로그인 시작 경로 (TKIK001-D013). 페이지 이동으로 연다. */
 const LOGIN_PATH = "/api/auth/oauth2/authorization/github";
-
-/**
- * 브라우저 쿠키에서 CSRF 토큰(`XSRF-TOKEN`)을 읽는다.
- * Spring Boot가 `/api/auth/me` 응답에서 이 쿠키를 만든다(SEC-03).
- *
- * @returns 토큰. 쿠키가 없으면 null
- */
-export function readCsrfToken(): string | null {
-  const match = document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="));
-  return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : null;
-}
 
 async function fetchMe(): Promise<Me> {
   const res = await fetch("/api/auth/me", { cache: "no-store" });

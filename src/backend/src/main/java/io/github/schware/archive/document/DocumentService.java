@@ -186,6 +186,98 @@ public class DocumentService {
     }
 
     /**
+     * 소유자 문서의 공개 범위를 바꾼다 (STO-03, STO-04, DOC-03, T-12, T-20).
+     *
+     * <p>순서:
+     * <ol>
+     *   <li>원래 파일 내용을 읽어 둔다.</li>
+     *   <li>파일을 새 경로로 원자적으로 옮긴다({@code private/{id}/} ↔ {@code public/}, 파일 이름은 그대로).</li>
+     *   <li>새 경로에서 Front Matter의 {@code scope}·{@code updated_at}을 서버가 다시 만들어 원자적으로 쓴다.</li>
+     *   <li>DB 인덱스(공개 범위, 경로) + 감사 이벤트 {@code DOCUMENT_PUBLISHED}/{@code DOCUMENT_UNPUBLISHED}.</li>
+     * </ol>
+     * 2~4 중 하나가 실패하면 원래 내용을 원래 경로로 되돌린다. 되돌리기도 실패하면 ERROR
+     * {@code RECONCILE_REQUIRED} log를 남긴다. 성공으로 처리하지 않는다.
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param uuid    문서 UUID
+     * @param target  바꿀 공개 범위
+     * @param version 마지막으로 읽은 버전 (STO-07)
+     * @return 바뀐 문서 (본문 포함, 새 버전). 이미 그 범위면 바꾸지 않고 지금 문서
+     * @throws DocumentNotFoundException 없거나 다른 소유자의 문서 (404)
+     * @throws VersionConflictException  버전이 다를 때 (409)
+     * @throws StorageException          파일을 옮기지 못했을 때 (500)
+     */
+    public DocumentView changeScope(long ownerId, String uuid, DocumentScope target, Long version) {
+        if (version == null) {
+            throw new InvalidFileValueException("version is required");
+        }
+        return withLock(uuid, () -> {
+            Document current = findOwned(ownerId, uuid);
+            if (!current.getVersion().equals(version)) {
+                throw new VersionConflictException(current.getVersion());
+            }
+            String from = current.getFilePath();
+            String originalContent = store.read(from);
+            FrontMatterCodec.Parsed original = codec.read(originalContent);
+            if (current.getScope() == target) {
+                return DocumentView.of(current, original.body());
+            }
+            String fileName = from.substring(from.lastIndexOf('/') + 1);
+            String to = (target == DocumentScope.PUBLIC ? "public/" : "private/" + OwnerIds.toFileValue(ownerId) + "/")
+                    + fileName;
+            Instant now = now();
+            FrontMatter old = original.frontMatter();
+            FrontMatter fm = new FrontMatter(old.uuid(), old.title(), old.type(), target.fileValue(), old.ownerId(),
+                    old.summary(), old.keywords(), old.createdAt(), now);
+            AuditEventType event = target == DocumentScope.PUBLIC
+                    ? AuditEventType.DOCUMENT_PUBLISHED : AuditEventType.DOCUMENT_UNPUBLISHED;
+            boolean moved = false;
+            try {
+                store.move(from, to);
+                moved = true;
+                writeFile(to, fm, original.body());
+                Document saved = tx.execute(status -> {
+                    Document d = documents.findByUuidAndOwnerGithubId(uuid, ownerId)
+                            .orElseThrow(DocumentNotFoundException::new);
+                    d.changeScope(target, to, now);
+                    Document flushed = documents.saveAndFlush(d);
+                    audits.save(new AuditEvent(event, ownerId, AuditTargetType.DOCUMENT, uuid, now));
+                    return flushed;
+                });
+                log.info("document scope changed uuid={} scope={}", uuid, target.fileValue());
+                return DocumentView.of(saved, original.body());
+            } catch (RuntimeException failure) {
+                if (moved) {
+                    restoreAfterScopeFailure(uuid, from, to, originalContent);
+                }
+                throw failure;
+            }
+        });
+    }
+
+    private void restoreAfterScopeFailure(String uuid, String from, String to, String originalContent) {
+        try {
+            store.write(to, originalContent, written -> { });
+            store.move(to, from);
+            log.warn("document scope change rolled back uuid={}", uuid);
+        } catch (RuntimeException restoreFailure) {
+            log.error("RECONCILE_REQUIRED document scope change failed and rollback failed uuid={} indexPath={} "
+                    + "filePath={}", uuid, from, to);
+        }
+    }
+
+    /**
+     * 소유자의 활성 문서 목록 (본문 없이). 보관한 문서는 나오지 않는다(STO-06).
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @return 고친 시각이 늦은 순서. 최대 1,000개
+     */
+    public List<DocumentSummary> list(long ownerId) {
+        return documents.findTop1000ByOwnerGithubIdOrderByUpdatedAtDescIdDesc(ownerId).stream()
+                .map(DocumentSummary::of).toList();
+    }
+
+    /**
      * 소유자 문서를 본문과 함께 읽는다.
      *
      * @param ownerId 로그인한 소유자 GitHub ID

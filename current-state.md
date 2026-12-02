@@ -16,3 +16,6 @@
 - 코드는 `/srv/projects/aidev-tkik001`, 데이터는 `/srv/data/aidev-tkik001`(`contents/`, `run/`, `config/`)에 둔다. 개발·운영 경로가 같다. 데이터는 코드 저장소 밖에 두고 컨테이너에 bind mount한다. `contents/` 소유자는 uid·gid 10001이다. 백업·복구 스크립트는 코드 저장소에 둔다 (TKIK001-D018).
 - Front Matter는 SnakeYAML Engine(YAML 1.2)으로 만들고 읽는다. Alias·Anchor·모르는 필드·중복 키를 거부한다 (TKIK001-D019).
 - 쿼리의 테이블 이름 후보는 서버 안에서 JSqlParser로 뽑는다. 해석에 실패하면 후보 없이 저장은 그대로 한다 (TKIK001-D020).
+- Markdown 렌더링·정제는 Next.js의 react-markdown + remark-gfm + rehype-sanitize + rehype-highlight로만 한다. 생 HTML은 그리지 않고, 렌더링 컴포넌트 하나를 모든 화면이 같이 쓴다 (TKIK001-D021).
+- 화면 스타일은 공통 CSS 변수와 CSS Modules로 직접 쓴다. UI 라이브러리·CSS 프레임워크는 쓰지 않는다 (TKIK001-D022).
+- Next.js 테스트는 Vitest + Testing Library + jsdom으로 컨테이너 안에서 돌린다 (TKIK001-D023).
