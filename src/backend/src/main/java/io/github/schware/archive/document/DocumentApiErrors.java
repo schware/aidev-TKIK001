@@ -21,6 +21,8 @@ import java.util.Map;
  *   <li>입력 규칙 위반 → 400 {@code {"error":"invalid_input","message":...}}. 메시지는 어떤 규칙인지 알려 준다</li>
  *   <li>없음·다른 소유자 → 404 {@code {"error":"not_found"}} (구별하지 않는다)</li>
  *   <li>버전 충돌 → 409 {@code {"error":"version_conflict","currentVersion":n}}</li>
+ *   <li>파일은 저장됐고 DB만 실패 → 500 {@code {"error":"index_dirty"}} (TKIK001-D026)</li>
+ *   <li>되돌리기까지 실패 → 500 {@code {"error":"reconcile_required"}} (TKIK001-D026)</li>
  *   <li>파일 문제 → 500 {@code {"error":"storage_error"}}. 자세한 원인은 log에만 남긴다</li>
  * </ul>
  */
@@ -52,7 +54,17 @@ public class DocumentApiErrors {
         return body(HttpStatus.CONFLICT, "version_conflict", "currentVersion", e.getCurrentVersion());
     }
 
-    @ExceptionHandler(StorageException.class)
+    @ExceptionHandler(IndexDirtyException.class)
+    ResponseEntity<Map<String, Object>> indexDirty(IndexDirtyException e) {
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "index_dirty", null, null);
+    }
+
+    @ExceptionHandler(ReconcileRequiredException.class)
+    ResponseEntity<Map<String, Object>> reconcile(ReconcileRequiredException e) {
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "reconcile_required", null, null);
+    }
+
+        @ExceptionHandler(StorageException.class)
     ResponseEntity<Map<String, Object>> storage(StorageException e) {
         log.error("document storage error reason={}", e.getMessage());
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "storage_error", null, null);

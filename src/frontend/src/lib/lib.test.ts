@@ -66,3 +66,13 @@ describe("검색창 안내 (TKIK001-D025)", () => {
     expect(searchWarning("  ")).toBeNull();
   });
 });
+
+describe("저장 실패 안내 (TKIK001-D026)", () => {
+  it("index_dirty·reconcile_required를 구분해 안내한다", async () => {
+    const { apiErrorMessage } = await import("./documents");
+    const { ApiError } = await import("./api");
+    expect(apiErrorMessage(new ApiError(500, "index_dirty", "HTTP 500"))).toContain("목록·검색에 아직 반영되지");
+    expect(apiErrorMessage(new ApiError(500, "reconcile_required", "HTTP 500"))).toContain("RECONCILE_REQUIRED");
+    expect(apiErrorMessage(new ApiError(400, "invalid_input", "title is required"))).toBe("title is required");
+  });
+});

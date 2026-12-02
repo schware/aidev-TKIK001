@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13)
 
 ## 하는 일
 
@@ -69,10 +69,12 @@
 | `document/TagCounts` | Tag별 개수 (대소문자 무시, 가장 오래된 문서의 표기) |
 | `document/PublicListItem`, `PublicTagsController` | 공개 목록 응답, 공개 Tag API |
 | `document/OwnerDocumentController` | `/api/documents` 생성·상세·수정·보관 |
+| `document/DocumentLocks` | 문서별 잠금(같은 UUID는 하나씩, 다른 문서는 동시에)과 유지보수 잠금(Re-index용, STO-08). 단일 인스턴스 전제 |
+| `document/IndexDirtyException`, `ReconcileRequiredException` | 저장 실패 구분 (D026) |
 | `document/DocumentService` | File-first 저장 순서, 문서 잠금, 보관과 되돌리기, 본문 읽기 |
 | `document/DocumentInput`, `DocumentView` | 요청(폼 값, YAML 없음)과 응답 |
 | `document/DocumentRules` | 제목·요약·크기 규칙 (DOC-04, DOC-06) |
-| `document/DocumentApiErrors` | 400·404·409·500 응답 모양 |
+| `document/DocumentApiErrors` | 400·404·409·500(`index_dirty`, `reconcile_required`, `storage_error`) 응답 모양 |
 | `document/file/DocumentFileStore` | 허용 루트 안에서만 읽기·쓰기·이동. 경로 모양 검사, symlink 거부, 원자적 쓰기 |
 | `document/file/FrontMatterCodec`, `FrontMatter` | Front Matter 만들기·읽기 (D019) |
 | `document/file/ContentsConfig` | 데이터 폴더 확인 (없으면 기동 실패) |
@@ -133,21 +135,34 @@
 
 1. 입력 검사·다듬기: 제목 1~200자, 요약 최대 1,000자(줄바꿈만 허용), 제어문자 거부, 유형, Tag 규칙(아래). 서버 소유 값(`uuid`, `scope`, `ownerId`, `createdAt`)은 JSON에 넣어도 무시한다(DOC-03).
 2. 서버 값 정하기: 새 UUID, 공개 범위 `private`(ARC-05), 시각은 UTC 초 단위.
-3. 문서 잠금(UUID 해시로 나눈 잠금 64개, JVM 안) → 같은 폴더에 임시 파일 `.tmp-*.md` 쓰기·`fsync` → 다시 읽어 Front Matter·본문이 같은지 확인 → `ATOMIC_MOVE`. 원자적 이동이 안 되면 오류(덮어쓰기로 바꾸지 않음).
+3. 문서 잠금(`DocumentLocks`: UUID별 잠금 + 유지보수 읽기 잠금, JVM 안) → 같은 폴더에 임시 파일 `.tmp-*.md` 쓰기·`fsync` → 다시 읽어 Front Matter·본문이 같은지 확인 → `ATOMIC_MOVE`. 원자적 이동이 안 되면 오류(덮어쓰기로 바꾸지 않음).
 4. DB 인덱스 + 감사 이벤트(`DOCUMENT_CREATED`/`UPDATED`)를 한 트랜잭션으로.
 5. Git commit은 D8.
 
 - 파일 위치: `private/{githubId}/{yyyyMMdd}-{uuid}.md`. 날짜는 만든 날(UTC)이고 수정해도 바뀌지 않는다(DOC-02).
-- 3은 됐는데 4가 실패하면 ERROR `INDEX_DIRTY ...` log를 남기고 500. 상태 표시와 재처리는 D7.
+- 3은 됐는데 4가 실패하면 ERROR `INDEX_DIRTY ...` log를 남기고 500 `{"error":"index_dirty"}`. 상태를 따로 저장하지 않고 Re-index(D9)로 고친다(D026). 원본(파일)은 새 내용, 인덱스는 옛 내용이다.
 - 파일 1개(Front Matter 포함) 최대 1 MiB(DOC-06). 넘으면 400. 요청 본문은 2 MiB까지 받고 넘으면 413.
 - 경로 방어(SEC-05, T-13): 상대 경로는 `(private/{숫자}|public)/{8자리}-{uuid}.md`와 `.archive/` + 그 모양만 받는다. 정규화 뒤 루트 밖이면, 경로 어느 부분이 symlink면 거부한다. 시작할 때 루트가 없으면 기동 실패, 하위 폴더가 symlink여도 실패.
 - 파일은 UTF-8만 읽는다. CP949 등은 오류.
+
+### 동시 수정과 저장 실패 (STO-02, STO-07, D026)
+
+- 같은 문서를 동시에 고치면 `DocumentLocks`가 한 요청씩 들여보낸다. 먼저 들어간 요청이 버전을 올리므로 나머지는 409 `version_conflict`(T-22).
+- 잠금은 JVM 안에만 있다. backend는 한 인스턴스만 실행한다(ARC-07, D014). 여러 개를 띄우면 잠금이 맞지 않는다.
+- Re-index(D9)는 `DocumentLocks.withMaintenance()`로 문서 쓰기를 모두 멈추고 한다(STO-08).
+- 저장 실패 상태는 따로 저장하지 않는다(D026). 구분은 응답 코드와 ERROR log로 한다.
+
+| 상황 | 응답 | log | 고치는 법 |
+|---|---|---|---|
+| 파일 저장 후 DB 실패 | 500 `index_dirty` | ERROR `INDEX_DIRTY ... uuid=` | Re-index (D9) |
+| 보관·범위 변경 실패 + 되돌리기 실패 | 500 `reconcile_required` | ERROR `RECONCILE_REQUIRED ...` (경로 포함) | 파일 위치 확인 또는 Re-index |
+| Git 실패 (D8) | 저장은 성공 | (D8) | Git 미커밋 변경으로 판단 (D8) |
 
 ### 보관 (STO-05, STO-06)
 
 1. 파일을 `.archive/` + 원래 경로로 옮긴다(예: `.archive/private/1001/20261204-<uuid>.md`).
 2. 인덱스 행 삭제 + 감사 이벤트 `DOCUMENT_ARCHIVED`.
-3. 2가 실패하면 파일을 원래 자리로 되돌리고 WARN `document archive rolled back`. 되돌리기도 실패하면 ERROR `OPERATION_FAILURE document archive rollback failed ... archivedPath=...` — 사람이 파일을 원래 자리로 옮겨야 한다.
+3. 2가 실패하면 파일을 원래 자리로 되돌리고 WARN `document archive rolled back`. 되돌리기도 실패하면 ERROR `RECONCILE_REQUIRED OPERATION_FAILURE document archive rollback failed ... archivedPath=...`, 응답 500 `reconcile_required` — 사람이 파일을 원래 자리로 옮기거나 Re-index로 고친다.
 
 보관한 문서는 인덱스에 없으므로 상세·공개 API에서 404다. 복원은 CLI Runbook(OPEN-08, D9 이후).
 
@@ -157,7 +172,7 @@
 2. 파일을 `private/{id}/` ↔ `public/`으로 원자적으로 옮긴다(파일 이름 그대로).
 3. 새 위치에서 Front Matter `scope`·`updated_at`을 서버가 다시 만들어 원자적으로 쓴다.
 4. DB(공개 범위, 경로) + 감사 이벤트 `DOCUMENT_PUBLISHED`/`DOCUMENT_UNPUBLISHED`.
-5. 2~4가 실패하면 원래 내용을 원래 자리로 되돌리고 WARN `document scope change rolled back`. 되돌리기도 실패하면 ERROR `RECONCILE_REQUIRED document scope change failed and rollback failed uuid=... indexPath=... filePath=...` — 사람이 파일 위치를 DB `file_path`에 맞춰야 한다. 상태 화면 표시는 D9.
+5. 2~4가 실패하면 원래 내용을 원래 자리로 되돌리고 WARN `document scope change rolled back`. 되돌리기도 실패하면 ERROR `RECONCILE_REQUIRED document scope change failed and rollback failed uuid=... indexPath=... filePath=...`, 응답 500 `reconcile_required` — 사람이 파일 위치를 DB `file_path`에 맞추거나 Re-index로 고친다. 관리 상태 화면은 D9.
 
 - 공개는 `confirm: true`가 있어야 한다(화면의 확인 동작, ARC-05). 이미 그 범위면 바꾸지 않고 지금 문서를 돌려준다.
 - 상세 응답의 `publicPath`: 공개 문서의 정식 `/p/...` 주소(D016).

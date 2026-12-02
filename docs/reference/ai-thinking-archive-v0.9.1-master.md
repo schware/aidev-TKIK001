@@ -244,8 +244,8 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
   5. 문서 인덱스와 최소 감사 이벤트를 트랜잭션으로 갱신한다.
   6. 관리된 파일 경로만 Git에 stage/commit한다.
 - **STO-02** 각 요청은 파일·DB·Git 결과를 하나의 성공/실패 값으로 뭉개지 않는다.
-  - 파일 확정 후 DB 실패: 파일은 보존하고 `INDEX_DIRTY`(파일 저장 완료, 검색 인덱스 미갱신)로 표시한다. 이때 감사 이벤트가 누락될 수 있음을 운영 상태에 드러낸다.
-  - Git 커밋 실패: `GIT_DIRTY`(저장 성공, Git 백업 미완료)로 표시하고 관리자 상태에서 재시도/복구할 수 있어야 한다.
+  - 파일 확정 후 DB 실패: 파일은 보존하고 응답을 `index_dirty`로 구분하며 ERROR log에 `INDEX_DIRTY`(파일 저장 완료, 검색 인덱스 미갱신)를 남긴다. 상태를 따로 저장하지 않고 Re-index로 고친다. 이때 감사 이벤트가 누락될 수 있다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)).
+  - Git 커밋 실패: `GIT_DIRTY`(저장 성공, Git 백업 미완료). 따로 저장하지 않고 Git의 미커밋 변경으로 판단해 관리 상태에서 보여 주고 재시도/복구할 수 있어야 한다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)).
 
 ### 7.2 범위 변경 및 보관
 
@@ -256,7 +256,7 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 
 ### 7.3 동시성
 
-- **STO-07** 같은 UUID의 쓰기는 문서별 잠금과 DB 낙관적 버전 검사를 사용한다.
+- **STO-07** 같은 UUID의 쓰기는 문서별 잠금과 DB 낙관적 버전 검사를 사용한다. 잠금은 단일 인스턴스 JVM 안의 잠금이며 Re-index의 전역 잠금(STO-08)과 함께 쓴다.
 - **STO-08** Re-index는 앱의 파일 변경과 동시에 실행되지 않도록 전역 유지보수 잠금을 사용한다.
 - **STO-09** 앱 Commit과 백업 Push는 `/srv/data/aidev-tkik001/run/archive-git.lock`을 공유한다. 저장소 내부에 락 파일을 만들지 않는다.
 - **STO-10** 다중 인스턴스, 수동 파일 편집, 임의 Git 명령 실행은 지원하지 않는다. 운영 Runbook의 절차를 따른다.
@@ -301,7 +301,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 - **OPS-04** 백업 서비스는 공용 락(STO-09) 획득 후 미커밋 변경을 검증·커밋한 뒤 Push한다. Push 성공 시각과 실패 이유를 관리 상태에서 확인할 수 있어야 한다.
 - **OPS-05** 복구 훈련은 앱/DB 컨테이너 재기동, DB 인덱스 재생성, 파일 손상 복원, 새 서버 Git clone 및 Re-index, 백업 재시도를 포함한다. 절차는 [Impl-Ops §7 Runbook](./ai-thinking-archive-v0.9.1-impl-ops.md#7-백업복구-runbook)에 있다.
 - **OPS-06** 계정·역할 변경 후와 최소 하루 한 번, 권한 DB를 별도 접근 제한 위치에 암호화 백업하고 성공 여부를 확인한다. Git 원격 백업은 Markdown 파일의 백업이지 계정·역할·감사 기록·비밀 설정의 백업이 아니다. 비밀 설정 복구 절차도 별도로 둔다.
-- **OPS-07** 관리 상태에 서비스 상태, 마지막 성공 Push, 실패 사유, 미커밋 변경(`GIT_DIRTY`), 인덱스 불일치(`INDEX_DIRTY`, `RECONCILE_REQUIRED`, Re-index 보고서)를 표시한다. 개인 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다.
+- **OPS-07** 관리 상태에 서비스 상태, 마지막 성공 Push, 실패 사유, 미커밋 변경(`GIT_DIRTY`), 인덱스 불일치(Re-index 보고서)를 표시한다. 상태를 따로 쌓지 않고 볼 때 계산한다. `INDEX_DIRTY`·`RECONCILE_REQUIRED`는 ERROR log로 남는다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)). 개인 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다.
 
 ## 11. v0.9.1 완료 기준
 
@@ -459,6 +459,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-29 | DOC-01 경로를 `/srv/data/aidev-tkik001`(데이터)와 `/srv/projects/aidev-tkik001`(코드)로 바꿈, `scripts/`는 코드 저장소로 | [TKIK001-D018](../../records/07.decision/TKIK001-D018.md) (Sun&Moon, 2026-12-02) |
 | C-30 | OPEN-10(b)(c) 해결: 비로그인 공개 목록·Tag·검색, AUTHZ-01 접근 행렬·SRCH-01 갱신 | [TKIK001-D024](../../records/07.decision/TKIK001-D024.md) (Sun&Moon, 2026-12-02) |
 | C-31 | 검색어를 단어별 필수 구로 바꾸는 규칙 (Tech §3.2) | [TKIK001-D025](../../records/07.decision/TKIK001-D025.md) (Sun&Moon, 2026-12-02) |
+| C-32 | STO-02·OPS-07을 개인 규모로 줄임(상태 별도 저장 없음, 응답 구분 + log + Re-index), STO-07 잠금 구조 | [TKIK001-D026](../../records/07.decision/TKIK001-D026.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

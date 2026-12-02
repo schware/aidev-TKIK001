@@ -21,3 +21,5 @@
 - Next.js 테스트는 Vitest + Testing Library + jsdom으로 컨테이너 안에서 돌린다 (TKIK001-D023).
 - 비로그인 방문자에게 공개 문서 목록(`/p`)·Tag 모아보기·검색을 연다. 비로그인 API는 GET만, 모든 쿼리에 `scope = 'PUBLIC'`을 DB 조회 단계에 건다. 비공개 문서의 개수·Tag가 드러나지 않게 한다 (TKIK001-D024).
 - 검색은 제목·요약·Tag Full-text(ngram)다. 서버가 검색어를 단어로 나눠 명령 글자를 지우고 단어마다 `+"단어"`로 바꾼다. 2글자 미만 단어는 빼고, 100자·5단어 상한. 검색어는 log에 남기지 않는다 (TKIK001-D025).
+- 저장 실패 상태(`INDEX_DIRTY`, `RECONCILE_REQUIRED`, `GIT_DIRTY`)는 따로 저장하지 않는다. 응답을 `index_dirty`·`reconcile_required`로 구분하고 ERROR log를 남기며, Re-index로 고친다. 관리 상태는 볼 때 계산한다 (TKIK001-D026).
+- 같은 문서의 쓰기는 JVM 안의 문서별 잠금 + DB 버전 검사로 하나만 성공한다. 전체 작업(Re-index)은 유지보수 잠금을 쓴다. backend는 한 인스턴스만 실행한다 (TKIK001-D026, D014).

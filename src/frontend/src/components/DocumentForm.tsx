@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import {
   addTag,
+  apiErrorMessage,
   BODY_TEMPLATES,
   extractSqlBlocks,
   tagLimitMessage,
@@ -88,7 +89,7 @@ export function DocumentForm(props: { initial: DocumentView | null; onSaved: (do
       if (err instanceof ApiError && err.status === 409) {
         setStatus({ kind: "conflict", currentVersion: err.currentVersion });
       } else {
-        setStatus({ kind: "error", message: err instanceof Error ? err.message : String(err) });
+        setStatus({ kind: "error", message: apiErrorMessage(err) });
       }
     }
   };

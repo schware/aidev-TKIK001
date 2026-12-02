@@ -1,4 +1,4 @@
-import type { DocumentType } from "./api";
+import { ApiError, type DocumentType } from "./api";
 
 /** Tag 최대 개수 (DOC-05). 서버도 같은 규칙으로 거부한다. */
 export const MAX_TAGS = 6;
@@ -63,4 +63,26 @@ export function extractSqlBlocks(body: string): string {
     if (m[1].trim()) blocks.push(m[1].trim());
   }
   return blocks.join(";\n");
+}
+
+/**
+ * API 오류를 화면에 보여 줄 한국어 문장으로 바꾼다 (TKIK001-D026).
+ *
+ * - `index_dirty`: 파일(원본)은 저장됐지만 목록·검색에 아직 반영되지 않았다. Re-index로 고친다.
+ * - `reconcile_required`: 되돌리기까지 실패해 파일 위치와 목록이 어긋났다. 사람이 확인해야 한다.
+ *
+ * @param err 잡은 오류
+ * @returns 화면 문장
+ */
+export function apiErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.error === "index_dirty") {
+      return "파일은 저장됐지만 목록·검색에 아직 반영되지 않았습니다. 다시 저장하지 마시고 Re-index로 반영해 주세요(서버 log: INDEX_DIRTY).";
+    }
+    if (err.error === "reconcile_required") {
+      return "작업이 실패했고 되돌리기도 실패했습니다. 파일 위치와 목록이 어긋났을 수 있습니다. 서버 log의 RECONCILE_REQUIRED를 확인해 주세요.";
+    }
+    if (err.error === "storage_error") return "파일을 읽거나 쓰지 못했습니다. 서버 log를 확인해 주세요.";
+  }
+  return err instanceof Error ? err.message : String(err);
 }

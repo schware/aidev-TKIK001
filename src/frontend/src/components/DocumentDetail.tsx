@@ -13,7 +13,7 @@ import {
 } from "@/lib/api";
 import { DocumentMeta } from "@/components/DocumentMeta";
 import { Markdown } from "@/components/Markdown";
-import { PUBLISH_CONFIRM } from "@/lib/documents";
+import { apiErrorMessage, PUBLISH_CONFIRM } from "@/lib/documents";
 import styles from "@/app/documents/documents.module.css";
 
 type State =
@@ -61,9 +61,7 @@ export function DocumentDetail() {
       setActionError(
         err instanceof ApiError && err.status === 409
           ? "다른 곳에서 문서가 먼저 바뀌었습니다. 새로고침한 뒤 다시 해 주세요."
-          : err instanceof Error
-            ? err.message
-            : String(err),
+          : apiErrorMessage(err),
       );
     } finally {
       setBusy(false);

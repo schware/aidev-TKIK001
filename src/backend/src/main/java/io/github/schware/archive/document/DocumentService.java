@@ -22,7 +22,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 소유자 문서의 생성·수정·보관·읽기 (STO-01, STO-05, STO-06, DOC-01~07, AUTHZ-02, TKIK001-D017, D018, D019).
@@ -34,8 +33,9 @@ import java.util.concurrent.locks.ReentrantLock;
  *   <li>문서 잠금 → 임시 파일 쓰기 → 다시 읽어 검사 → 원자적 이동</li>
  *   <li>DB 인덱스와 감사 이벤트를 한 트랜잭션으로 저장</li>
  * </ol>
- * Git commit(6단계)은 D8, 파일은 썼는데 DB가 실패한 경우의 상태 표시({@code INDEX_DIRTY})는 D7에서 한다.
- * 지금은 그 경우 ERROR log를 남기고 500으로 응답한다.
+ * Git commit(6단계)은 D8에서 한다. 파일은 썼는데 DB가 실패하면 ERROR log {@code INDEX_DIRTY}를 남기고
+ * {@link IndexDirtyException}(500 {@code index_dirty})을 던진다. 상태를 따로 저장하지 않고 Re-index(D9)로 고친다(TKIK001-D026).
+ * 같은 문서의 쓰기는 {@link DocumentLocks}로 한 번에 하나만 한다(STO-07).
  *
  * <p>모든 조회는 소유자 조건을 DB에 건다. 다른 소유자의 문서는 없는 문서와 같다(404).
  */
@@ -44,8 +44,6 @@ public class DocumentService {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
     private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC);
-    /** 문서 잠금 줄 수. UUID 해시로 나눈다. 같은 문서는 항상 같은 잠금을 쓴다(STO-01 3단계). */
-    private static final int LOCK_STRIPES = 64;
 
     private final DocumentRepository documents;
     private final DocumentSearchRepository search;
@@ -54,7 +52,7 @@ public class DocumentService {
     private final FrontMatterCodec codec;
     private final TransactionTemplate tx;
     private final Clock clock;
-    private final ReentrantLock[] locks = new ReentrantLock[LOCK_STRIPES];
+    private final DocumentLocks locks;
 
     /**
      * @param documents 문서 인덱스 저장소
@@ -64,10 +62,12 @@ public class DocumentService {
      * @param codec     Front Matter 읽기·쓰기
      * @param tx        DB 트랜잭션
      * @param clock     시계 (UTC)
+     * @param locks     문서 쓰기 잠금
      */
     public DocumentService(DocumentRepository documents, DocumentSearchRepository search,
                            AuditEventRepository audits, DocumentFileStore store,
-                           FrontMatterCodec codec, TransactionTemplate tx, Clock clock) {
+                           FrontMatterCodec codec, TransactionTemplate tx, Clock clock,
+                           DocumentLocks locks) {
         this.documents = documents;
         this.search = search;
         this.audits = audits;
@@ -75,9 +75,7 @@ public class DocumentService {
         this.codec = codec;
         this.tx = tx;
         this.clock = clock;
-        for (int i = 0; i < LOCK_STRIPES; i++) {
-            locks[i] = new ReentrantLock();
-        }
+        this.locks = locks;
     }
 
     /**
@@ -179,8 +177,9 @@ public class DocumentService {
                     store.move(to, from);
                     log.warn("document archive rolled back: index update failed uuid={}", uuid);
                 } catch (RuntimeException restoreFailure) {
-                    log.error("OPERATION_FAILURE document archive rollback failed: file is in .archive but index "
-                            + "still lists it uuid={} archivedPath={}", uuid, to);
+                    log.error("RECONCILE_REQUIRED OPERATION_FAILURE document archive rollback failed: file is in "
+                            + ".archive but index still lists it uuid={} archivedPath={}", uuid, to);
+                    throw new ReconcileRequiredException(dbFailure);
                 }
                 throw dbFailure;
             }
@@ -251,22 +250,25 @@ public class DocumentService {
                 log.info("document scope changed uuid={} scope={}", uuid, target.fileValue());
                 return DocumentView.of(saved, original.body());
             } catch (RuntimeException failure) {
-                if (moved) {
-                    restoreAfterScopeFailure(uuid, from, to, originalContent);
+                if (moved && !restoreAfterScopeFailure(uuid, from, to, originalContent)) {
+                    throw new ReconcileRequiredException(failure);
                 }
                 throw failure;
             }
         });
     }
 
-    private void restoreAfterScopeFailure(String uuid, String from, String to, String originalContent) {
+    /** 원래 내용을 원래 자리로 되돌린다. 되돌리기도 실패하면 RECONCILE_REQUIRED log를 남기고 false. */
+    private boolean restoreAfterScopeFailure(String uuid, String from, String to, String originalContent) {
         try {
             store.write(to, originalContent, written -> { });
             store.move(to, from);
             log.warn("document scope change rolled back uuid={}", uuid);
+            return true;
         } catch (RuntimeException restoreFailure) {
             log.error("RECONCILE_REQUIRED document scope change failed and rollback failed uuid={} indexPath={} "
                     + "filePath={}", uuid, from, to);
+            return false;
         }
     }
 
@@ -394,22 +396,18 @@ public class DocumentService {
     private Document indexAfterFileWrite(String uuid, java.util.function.Supplier<Document> work) {
         try {
             return tx.execute(status -> work.get());
+        } catch (DocumentNotFoundException | VersionConflictException e) {
+            throw e;
         } catch (RuntimeException e) {
-            // 파일은 이미 바뀌었다. 상태 표시(INDEX_DIRTY)와 재처리는 D7(STO-02)에서 한다.
+            // 파일은 이미 바뀌었다. 상태는 따로 저장하지 않고 Re-index(D9)로 고친다(TKIK001-D026).
             log.error("INDEX_DIRTY document file written but index update failed uuid={} error={}",
                     uuid, e.getClass().getSimpleName());
-            throw e;
+            throw new IndexDirtyException(e);
         }
     }
 
     private <T> T withLock(String uuid, java.util.function.Supplier<T> work) {
-        ReentrantLock lock = locks[Math.floorMod(uuid.hashCode(), LOCK_STRIPES)];
-        lock.lock();
-        try {
-            return work.get();
-        } finally {
-            lock.unlock();
-        }
+        return locks.withDocument(uuid, work);
     }
 
     private Instant now() {
