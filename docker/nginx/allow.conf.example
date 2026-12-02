@@ -1,0 +1,7 @@
+# nginx IP 허용 목록 예시 (TKIK001-D031). 실제 IP는 저장소에 적지 않는다.
+# ${ARCHIVE_DATA_DIR}/config/nginx/allow.conf 로 복사해 거기서 고친다.
+# 주소나 범위마다 "allow" 한 줄. 나머지는 nginx.conf의 "deny all"이 막는다.
+# 고친 뒤: docs/design/dev-environment.md "IP 허용 목록 갱신" (nginx -t → nginx -s reload)
+
+allow 192.0.2.10;          # 예시 (문서용 주소)
+# allow 198.51.100.0/24;   # 예시 범위

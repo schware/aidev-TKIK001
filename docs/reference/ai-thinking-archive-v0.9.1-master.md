@@ -124,8 +124,9 @@ description: "생각이 발전하는 과정을 담은 Markdown 문서를 소유�
 ## 4. 아키텍처와 신뢰 경계
 
 ```text
-Browser ── HTTP / 외부 접속(D003·D004) ── Next.js (screen server, Markdown rendering)
-                                          └─ /api/* ── Spring Boot (API, 127.0.0.1)
+Browser ── HTTP / 외부 접속(D003·D004) ── nginx (IP allow list, login rate limit per IP, D031)
+                                          └─ Next.js (screen server, Markdown rendering, 127.0.0.1)
+                                              └─ /api/* ── Spring Boot (API, 127.0.0.1)
                                                         ├─ Markdown files (document source of truth)
                                                         ├─ MySQL (rebuildable document index + authoritative account state)
                                                         └─ private Git remote (document history / backup)
@@ -143,7 +144,7 @@ External AI: user-mediated only; application never sends content to it
 - **ARC-05** 공개는 소유자의 명시적 동작이다. 기본값은 비공개다([TKIK001-D005](../../records/07.decision/TKIK001-D005.md)).
 - **ARC-06** 파일 시스템 또는 Git 관리자 권한은 애플리케이션 권한 경계를 우회할 수 있다(SEC-07).
 - **ARC-07** Spring Boot와 Next.js는 각각 한 인스턴스만 실행한다. 멀티 인스턴스/공유 파일시스템은 지원하지 않는다.
-- **ARC-08** 브라우저가 보는 주소는 Next.js 화면 서버 하나다. Next.js는 `/api/*` 요청을 Spring Boot로 넘긴다. 접근 권한 판단은 Spring Boot가 하고(AUTHZ-02), Next.js는 API가 준 결과만 보여 준다([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)).
+- **ARC-08** 브라우저가 보는 주소는 nginx를 거친 Next.js 화면 서버 하나다([TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). Next.js는 `/api/*` 요청을 Spring Boot로 넘긴다. 접근 권한 판단은 Spring Boot가 하고(AUTHZ-02), Next.js는 API가 준 결과만 보여 준다([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)).
 - **ARC-09** Markdown을 HTML로 바꾸고 정제하는 일은 Next.js에서만 한다(내 문서 화면, 공개 문서, 편집 미리보기). Spring Boot는 Markdown 원문과 메타데이터만 준다([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)).
 
 ## 5. 인증 및 권한 모델
@@ -282,8 +283,8 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 
 ## 9. 보안 및 운영 기준
 
-- **SEC-01** 외부에는 [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)의 전용 포트 하나만 열고 등록 IP만 허용한다. 그 포트는 Next.js 화면 서버로 이어진다([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)). Spring Boot와 MySQL은 `127.0.0.1`에 바인딩하고 외부에 직접 공개하지 않는다. 포트 앞에 Reverse Proxy를 둘지, IP 허용 목록 위치와 갱신 절차는 D003 미해결 질문에서 정한다.
-- **SEC-02** 로그인 endpoint에 rate limit을 둔다. 소유자가 아닌 GitHub 계정은 로그인을 거부하고(AUTH-02), 그 계정에는 비공개 문서와 사용자 정보를 노출하지 않는다.
+- **SEC-01** 외부에는 [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)의 전용 포트 하나만 열고 등록 IP만 허용한다. 그 포트는 nginx만 받고 Next.js 화면 서버로 넘긴다([TKIK001-D007](../../records/07.decision/TKIK001-D007.md), [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). Next.js·Spring Boot·MySQL은 `127.0.0.1`에 바인딩하고 외부에 직접 공개하지 않는다. IP 허용 목록은 nginx `allow`/`deny`에 두고(저장소 밖 파일), IP가 바뀌면 Runbook대로 고친다([TKIK001-D031](../../records/07.decision/TKIK001-D031.md)).
+- **SEC-02** 로그인 endpoint에 rate limit을 둔다(nginx IP당 1분 20번 + 앱 전체 기준 1분 30번, [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 소유자가 아닌 GitHub 계정은 로그인을 거부하고(AUTH-02), 그 계정에는 비공개 문서와 사용자 정보를 노출하지 않는다.
 - **SEC-03** HttpOnly·SameSite 쿠키, CSRF 방어(세션 쿠키 + CSRF 헤더), CSP를 적용한다. CSP는 Next.js 화면 서버가 낸다. `Secure` 쿠키와 HSTS는 HTTPS를 적용하는 2027년으로 미루고, `Secure` 여부는 설정값으로 둔다([TKIK001-D004](../../records/07.decision/TKIK001-D004.md)). 값은 [Tech §7](./ai-thinking-archive-v0.9.1-metrics-tech.md#7-운영-기술-기준)에 있다.
 - **SEC-04** OAuth callback 및 허용 origin은 배포 주소와 일치시킨다. 허용되지 않은 리디렉션을 금지한다.
 - **SEC-05** Markdown 렌더링 결과의 HTML 정제와 URL 검증(Next.js, ARC-09), 화면 출력 escape, Safe YAML(Spring Boot), 입력 상한, 경로 정규화, 심볼릭 링크 차단을 적용한다.
@@ -295,7 +296,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 
 ## 10. 운영 및 복구
 
-- **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다. 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 D11 전에 정한다.
+- **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 nginx, Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다(nginx는 [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 D11 전에 정한다.
 - **OPS-02** 앱 시작 시 DB 준비 완료를 확인하고 연결 실패를 재시도한다. 컨테이너 시작 순서만으로 준비 완료를 가정하지 않는다.
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
 - **OPS-04** (해당 없음) 원격 백업(Push)과 백업 Timer는 두지 않는다. Git은 서버 안의 변경 이력이다. 디스크 고장 시 원본을 잃을 수 있는 위험을 받아들인다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
@@ -464,6 +465,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-34 | Git commit은 컨테이너의 `git` 명령 + `ProcessBuilder`(OPS-03) | [TKIK001-D028](../../records/07.decision/TKIK001-D028.md) (Sun&Moon, 2026-12-02) |
 | C-35 | IDX-06 파일 기준 교체, Re-index 수동 실행, OPS-06 해당 없음(계정 DB 백업 없음) | [TKIK001-D029](../../records/07.decision/TKIK001-D029.md) (Sun&Moon, 2026-12-02) |
 | C-36 | SEC-02 로그인 rate limit(전체 1분 30번), SEC-03 실용 CSP, 독립 검토는 새 세션에서 main 전체 | [TKIK001-D030](../../records/07.decision/TKIK001-D030.md) (Sun&Moon, 2026-12-02) |
+| C-37 | Next.js 앞 nginx(§4 그림, ARC-08, SEC-01, SEC-02): IP 허용 목록·IP별 로그인 rate limit·전달 헤더 덮어쓰기 | [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

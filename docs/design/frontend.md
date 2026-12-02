@@ -41,7 +41,7 @@
 
 | 위치 | 내용 |
 |---|---|
-| `next.config.ts` | `/api/*` rewrites, standalone, `X-Powered-By` 끔, 모든 화면에 CSP·`nosniff`·`Referrer-Policy` (`CONTENT_SECURITY_POLICY`, D030) |
+| `next.config.ts` | `/api/*` rewrites, standalone, `X-Powered-By` 끔, 모든 화면에 CSP·`nosniff`·`Referrer-Policy` (`CONTENT_SECURITY_POLICY`, D030). 보안 헤더는 nginx가 아니라 여기서만 낸다(D031 결론 6). `src/proxy.ts`가 만든 404에도 붙는다(2026-12-02 curl 확인) |
 | `src/app/layout.tsx` | 공통 틀, `lang="ko"` |
 | `src/app/page.tsx` | 첫 화면 |
 | `src/app/api-status.tsx` | ping을 부르는 client component |
@@ -115,14 +115,14 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 ```
 
 - 의존성을 처음 받을 때: 위 명령 대신 `sh -c 'npm ci'`.
-- 브라우저로 볼 때: VS Code Remote의 포트 전달로 dell-debian의 `127.0.0.1:3000`을 연다.
+- 브라우저로 볼 때: VS Code Remote의 포트 전달로 dell-debian의 `127.0.0.1:3000`을 연다. 이 포트는 nginx이고, nginx가 Next.js로 넘긴다(TKIK001-D031, `docs/design/dev-environment.md`). Next.js에 직접 닿는 포트는 `127.0.0.1:3001`(서버 안 확인용)이다.
 
 ## 설정
 
 | 이름 | 위치 | 설명 |
 |---|---|---|
 | `BACKEND_URL` | 이미지 빌드 인자 (`docker-compose.yml`) | rewrites 대상. 기본 `http://backend:8080`. **빌드 때 정해지므로 바꾸면 이미지를 다시 빌드한다** |
-| `FRONTEND_PORT` | `.env` | 호스트 포트. 기본 3000, `127.0.0.1`에만 열림 |
+| `NEXT_PORT` | `.env` | 호스트 포트. 기본 3001, `127.0.0.1`에만 열림. 브라우저는 nginx(3000)를 거친다(D031) |
 | `HOSTNAME`, `PORT` | Dockerfile | 컨테이너 안에서 `0.0.0.0:3000` |
 
 비밀값은 없다.
