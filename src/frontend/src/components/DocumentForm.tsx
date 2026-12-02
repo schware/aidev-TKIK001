@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ApiError,
   createDocument,
@@ -22,6 +22,7 @@ import {
   tagLimitMessage,
   TYPE_LABELS,
 } from "@/lib/documents";
+import { IMPORT_ACCEPT, ImportError, importFile, readFileBytes, type Imported } from "@/lib/import";
 import { expectedPublicPath } from "@/lib/slug";
 import { Markdown } from "./Markdown";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -61,6 +62,7 @@ export function formatSize(bytes: number): string {
  * - 미리보기는 공개 화면과 같은 {@link Markdown} 컴포넌트로 그린다(TKIK001-D021).
  * - 공개는 저장하지 않은 변경이 없을 때만, 확인 창을 거친 뒤 한다(STO-03).
  * - 버전 충돌(409)이면 다시 불러오도록 안내한다(STO-07).
+ * - [md 파일 불러오기]: .md·.sql·.txt 내용을 브라우저가 읽어 본문에 넣는다(#31, `src/lib/import.ts`). 파일은 서버로 가지 않는다.
  *
  * @param props.initial    수정할 문서. 새 문서면 null
  * @param props.onSaved    저장·공개 성공 후 부른다
@@ -83,6 +85,11 @@ export function DocumentForm(props: {
   const [candidateNote, setCandidateNote] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [confirmPublish, setConfirmPublish] = useState(false);
+  // md 파일 불러오기 (#31): 덮어쓰기 확인을 기다리는 결과, 안내·오류 문장
+  const [pendingImport, setPendingImport] = useState<Imported | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const tagMessage = tagLimitMessage(tags);
   const bytes = new TextEncoder().encode(body).length;
@@ -140,6 +147,42 @@ export function DocumentForm(props: {
     }
   };
 
+  /**
+   * 불러온 내용을 폼에 넣는다 (#31). 새 문서에서 sql 파일이면 유형을 query로 바꾸고,
+   * 편집 화면에서는 유형을 바꾸지 않는다(이미 있는 문서의 유형이 저절로 바뀌지 않게, Sun&Moon 2026-12-03).
+   * 제목 칸이 비어 있을 때만 `# 제목`으로 채운다. 저장은 사람이 [저장하기]를 눌러야 한다.
+   */
+  const applyImport = (imported: Imported) => {
+    setPendingImport(null);
+    setBody(imported.body);
+    if (!init && imported.kind === "sql") setType("query");
+    if (!title.trim() && imported.title) setTitle(imported.title);
+    setCandidates(null);
+    const notes = [
+      imported.frontMatterRemoved ? "맨 위 Front Matter는 떼었습니다(서버가 만듭니다)." : null,
+      imported.cp949 ? "CP949(EUC-KR) 파일로 읽었습니다." : null,
+      imported.kind === "sql" ? "쿼리를 Query 틀에 넣었습니다. Summary를 채워 주세요." : null,
+    ].filter(Boolean);
+    setImportNote(`파일을 불러왔습니다. 저장해야 문서가 됩니다. ${notes.join(" ")}`.trim());
+  };
+
+  const onFile = async (file: File | undefined) => {
+    setImportError(null);
+    setImportNote(null);
+    if (!file) return;
+    try {
+      const imported = importFile(file.name, await readFileBytes(file));
+      // 본문이 비어 있거나 유형 틀 그대로면 바로 넣고, 아니면 덮어쓸지 묻는다.
+      if (body.trim() === "" || body === BODY_TEMPLATES[type]) applyImport(imported);
+      else setPendingImport(imported);
+    } catch (err) {
+      setImportError(err instanceof ImportError ? err.message : `파일을 읽지 못했습니다: ${String(err)}`);
+    } finally {
+      // 같은 파일을 다시 골라도 change가 일어나게 비운다.
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   const publish = async () => {
     if (!init) return;
     setConfirmPublish(false);
@@ -174,6 +217,24 @@ export function DocumentForm(props: {
           {formatSize(bytes)} / 1 MiB
         </span>
         <div className={styles.taskActions}>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={IMPORT_ACCEPT}
+            className="visually-hidden"
+            aria-label="불러올 파일"
+            data-testid="import-file"
+            onChange={(e) => void onFile(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            className={btn.base}
+            title=".md, .sql, .txt 파일 내용을 본문으로 불러옵니다. 파일은 서버로 보내지 않습니다."
+            onClick={() => fileInput.current?.click()}
+          >
+            <Icon name="doc" />
+            md 파일 불러오기
+          </button>
           <button type="submit" className={btn.primary} disabled={!canSave}>
             <Icon name="save" />
             {status.kind === "saving" ? "저장 중…" : "저장하기"}
@@ -193,6 +254,8 @@ export function DocumentForm(props: {
         </div>
       </div>
 
+      {importError && <Flash tone="error">{importError}</Flash>}
+      {importNote && <Flash tone="info">{importNote}</Flash>}
       {status.kind === "error" && <Flash tone="error">저장하지 못했습니다: {status.message}</Flash>}
       {status.kind === "conflict" && (
         <Flash tone="error">
@@ -332,6 +395,14 @@ export function DocumentForm(props: {
         </section>
       </div>
 
+      <ConfirmDialog
+        open={pendingImport !== null}
+        title="본문을 파일 내용으로 바꿀까요?"
+        message={"지금 본문이 파일 내용으로 바뀝니다. 저장하기 전에는 문서가 바뀌지 않고, 저장한 뒤에도 이전 내용은 변경 이력(Git)에 남습니다."}
+        confirmLabel="파일 내용으로 바꾸기"
+        onClose={() => setPendingImport(null)}
+        onConfirm={() => pendingImport && applyImport(pendingImport)}
+      />
       <ConfirmDialog
         open={confirmPublish}
         title="문서를 공개로 전환할까요?"
