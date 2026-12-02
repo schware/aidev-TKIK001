@@ -53,3 +53,13 @@ springBoot {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+// 보안 회귀 테스트만 돌린다 (D10, @Tag("security")). 실행: scripts/gradle.sh --with-docker securityTest
+tasks.register<Test>("securityTest") {
+	description = "Runs security regression tests (@Tag(\"security\"))."
+	group = "verification"
+	testClassesDirs = sourceSets["test"].output.classesDirs
+	classpath = sourceSets["test"].runtimeClasspath
+	useJUnitPlatform { includeTags("security") }
+}
+

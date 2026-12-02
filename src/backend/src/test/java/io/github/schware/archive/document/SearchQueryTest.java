@@ -1,12 +1,14 @@
 package io.github.schware.archive.document;
 
 import io.github.schware.archive.common.value.InvalidFileValueException;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 검색어 → Boolean 검색식 (TKIK001-D025). DB 없이 돈다. */
+@Tag("security")
 class SearchQueryTest {
 
     @Test

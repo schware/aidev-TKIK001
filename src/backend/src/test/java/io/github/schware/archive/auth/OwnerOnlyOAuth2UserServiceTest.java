@@ -3,6 +3,7 @@ package io.github.schware.archive.auth;
 import io.github.schware.archive.TestcontainersConfiguration;
 import io.github.schware.archive.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** T-02 등: GitHub 로그인 결과에서 소유자만 통과한다 (AUTH-01, AUTH-02, AUTH-04). */
+@Tag("security")
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)

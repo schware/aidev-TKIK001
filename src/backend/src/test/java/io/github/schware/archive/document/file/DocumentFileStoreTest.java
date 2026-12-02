@@ -1,6 +1,7 @@
 package io.github.schware.archive.document.file;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 파일 저장소의 경로 방어와 원자적 쓰기 (T-13, STO-01, STO-05, SEC-05). DB 없이 돈다. */
+@Tag("security")
 class DocumentFileStoreTest {
 
     static final String UUID = "3f2a9c1b-0000-4000-8000-000000000001";

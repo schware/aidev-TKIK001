@@ -2,6 +2,7 @@ package io.github.schware.archive.document;
 
 import io.github.schware.archive.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>문서 생성 API는 D4에서 만든다. 테스트 데이터는 DB에 직접 넣는다.
  */
+@Tag("security")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

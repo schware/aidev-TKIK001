@@ -463,6 +463,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-33 | OPEN-05(b) 해결(원격 없음), OPS-04 해당 없음, SEC-06·STO-09·OPS-05 단순화 | [TKIK001-D027](../../records/07.decision/TKIK001-D027.md) (Sun&Moon, 2026-12-02) |
 | C-34 | Git commit은 컨테이너의 `git` 명령 + `ProcessBuilder`(OPS-03) | [TKIK001-D028](../../records/07.decision/TKIK001-D028.md) (Sun&Moon, 2026-12-02) |
 | C-35 | IDX-06 파일 기준 교체, Re-index 수동 실행, OPS-06 해당 없음(계정 DB 백업 없음) | [TKIK001-D029](../../records/07.decision/TKIK001-D029.md) (Sun&Moon, 2026-12-02) |
+| C-36 | SEC-02 로그인 rate limit(전체 1분 30번), SEC-03 실용 CSP, 독립 검토는 새 세션에서 main 전체 | [TKIK001-D030](../../records/07.decision/TKIK001-D030.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 
