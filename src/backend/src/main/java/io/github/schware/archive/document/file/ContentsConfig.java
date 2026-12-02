@@ -32,6 +32,29 @@ public class ContentsConfig {
     }
 
     /**
+     * 문서 변경 이력 (TKIK001-D027, D028). git이 없거나 초기화에 실패해도 앱은 뜬다(ERROR log, 이력만 빠진다).
+     *
+     * @param store 문서 파일 저장소 (루트 = Git 저장소)
+     * @return 변경 이력
+     * @throws java.io.IOException git용 빈 HOME 폴더를 만들지 못할 때
+     */
+    @Bean
+    io.github.schware.archive.history.DocumentHistory documentHistory(DocumentFileStore store)
+            throws java.io.IOException {
+        java.nio.file.Path home = java.nio.file.Files.createTempDirectory("archive-git-home");
+        var git = new io.github.schware.archive.history.GitRunner("git", store.root(),
+                java.time.Duration.ofSeconds(10), home);
+        var history = new io.github.schware.archive.history.DocumentHistory(git, store.root());
+        try {
+            history.ensureRepository();
+            log.info("git history ready repository={}", store.root());
+        } catch (RuntimeException e) {
+            log.error("GIT_DIRTY git history unavailable reason={}", e.getMessage());
+        }
+        return history;
+    }
+
+    /**
      * @return Front Matter 읽기·쓰기
      */
     @Bean

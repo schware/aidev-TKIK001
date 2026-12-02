@@ -23,3 +23,5 @@
 - 검색은 제목·요약·Tag Full-text(ngram)다. 서버가 검색어를 단어로 나눠 명령 글자를 지우고 단어마다 `+"단어"`로 바꾼다. 2글자 미만 단어는 빼고, 100자·5단어 상한. 검색어는 log에 남기지 않는다 (TKIK001-D025).
 - 저장 실패 상태(`INDEX_DIRTY`, `RECONCILE_REQUIRED`, `GIT_DIRTY`)는 따로 저장하지 않는다. 응답을 `index_dirty`·`reconcile_required`로 구분하고 ERROR log를 남기며, Re-index로 고친다. 관리 상태는 볼 때 계산한다 (TKIK001-D026).
 - 같은 문서의 쓰기는 JVM 안의 문서별 잠금 + DB 버전 검사로 하나만 성공한다. 전체 작업(Re-index)은 유지보수 잠금을 쓴다. backend는 한 인스턴스만 실행한다 (TKIK001-D026, D014).
+- Git은 서버 안의 변경 이력으로만 쓴다(`contents/`). 원격 저장소·push·백업 Timer는 없고 문서를 외부에 올리지 않는다. 디스크 고장 위험은 받아들인다 (TKIK001-D027).
+- 저장마다 앱이 컨테이너의 `git` 명령을 `ProcessBuilder`(셸 없음, 인자 배열, 시간 제한, 설정 격리)로 실행해 관리 경로만 고정 메시지(`<동작> <UUID>`)로 commit한다. commit 실패는 저장 실패가 아니다 (TKIK001-D028, D026).

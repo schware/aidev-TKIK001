@@ -98,7 +98,7 @@ description: "생각이 발전하는 과정을 담은 Markdown 문서를 소유�
 | 원자적 파일 저장, 안전한 Front Matter 파싱, 렌더링의 XSS 방어 | STO-01, DOC-06, SEC-05 |
 | 파일 원본을 검증한 뒤 인덱스를 교체하는 Re-index | IDX-01~06 |
 | 수정·보관·공개 범위 변경 인가와 동시 수정 방지 | AUTHZ-02, STO-07 |
-| Git 로컬 이력 및 비공개 원격 저장소 백업, 상태 확인과 수동 복구 Runbook | OPS-04, OPS-05 |
+| Git 로컬 변경 이력(원격 없음, [TKIK001-D027](../../records/07.decision/TKIK001-D027.md)), 상태 확인과 수동 복구 Runbook | OPS-05, OPS-07 |
 | 비로그인 접근 거부, IDOR, 비공개 문서 누출, CSRF, XSS, 경로 조작을 포함한 자동화 테스트 | T-01~T-17 (T-04 삭제), T-35 |
 | 최소 운영 가시성: 서비스 상태, 인덱스 불일치, Git 작업 실패, 마지막 성공 백업 시각 | OPS-07 |
 
@@ -258,7 +258,7 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 
 - **STO-07** 같은 UUID의 쓰기는 문서별 잠금과 DB 낙관적 버전 검사를 사용한다. 잠금은 단일 인스턴스 JVM 안의 잠금이며 Re-index의 전역 잠금(STO-08)과 함께 쓴다.
 - **STO-08** Re-index는 앱의 파일 변경과 동시에 실행되지 않도록 전역 유지보수 잠금을 사용한다.
-- **STO-09** 앱 Commit과 백업 Push는 `/srv/data/aidev-tkik001/run/archive-git.lock`을 공유한다. 저장소 내부에 락 파일을 만들지 않는다.
+- **STO-09** Git을 건드리는 것은 앱 하나뿐이다. 앱 안에서 commit을 직렬화하고, 서버와 공유하는 잠금 파일은 두지 않는다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
 - **STO-10** 다중 인스턴스, 수동 파일 편집, 임의 Git 명령 실행은 지원하지 않는다. 운영 Runbook의 절차를 따른다.
 
 ### 7.4 Re-index
@@ -287,7 +287,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 - **SEC-03** HttpOnly·SameSite 쿠키, CSRF 방어(세션 쿠키 + CSRF 헤더), CSP를 적용한다. CSP는 Next.js 화면 서버가 낸다. `Secure` 쿠키와 HSTS는 HTTPS를 적용하는 2027년으로 미루고, `Secure` 여부는 설정값으로 둔다([TKIK001-D004](../../records/07.decision/TKIK001-D004.md)). 값은 [Tech §7](./ai-thinking-archive-v0.9.1-metrics-tech.md#7-운영-기술-기준)에 있다.
 - **SEC-04** OAuth callback 및 허용 origin은 배포 주소와 일치시킨다. 허용되지 않은 리디렉션을 금지한다.
 - **SEC-05** Markdown 렌더링 결과의 HTML 정제와 URL 검증(Next.js, ARC-09), 화면 출력 escape, Safe YAML(Spring Boot), 입력 상한, 경로 정규화, 심볼릭 링크 차단을 적용한다.
-- **SEC-06** Git은 비공개 원격 저장소만 사용한다. 자격 증명은 저장소와 이미지에 포함하지 않고 권한 제한된 환경 파일 또는 배포 비밀 저장소에서 주입한다. 어떤 원격을 쓸지는 OPEN-05(b)에서 정한다.
+- **SEC-06** Git 원격 저장소를 두지 않는다. 문서를 외부(GitHub, 클라우드)에 올리지 않는다. 원격 자격 증명이 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
 - **SEC-07** OS·DB·Git 운영자는 소유자 본인이다. 운영자 권한은 애플리케이션 권한 경계를 우회할 수 있다(ARC-06).
 - **SEC-08** 공개되어도 되는 데이터만 넣는다. HTTP 운영(D004)과 공개 문서(D005)를 전제로 한 데이터 등급이다(독립 AI 검토 B-1, Sun&Moon 2026-12-01). 규제·개인정보·자격 증명·기밀 정보를 위한 보존·삭제·감사 보장은 제공하지 않는다. 보관 기간은 OPEN-05(c)에서 정한다.
 
@@ -298,8 +298,8 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 - **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다. 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 D11 전에 정한다.
 - **OPS-02** 앱 시작 시 DB 준비 완료를 확인하고 연결 실패를 재시도한다. 컨테이너 시작 순서만으로 준비 완료를 가정하지 않는다.
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
-- **OPS-04** 백업 서비스는 공용 락(STO-09) 획득 후 미커밋 변경을 검증·커밋한 뒤 Push한다. Push 성공 시각과 실패 이유를 관리 상태에서 확인할 수 있어야 한다.
-- **OPS-05** 복구 훈련은 앱/DB 컨테이너 재기동, DB 인덱스 재생성, 파일 손상 복원, 새 서버 Git clone 및 Re-index, 백업 재시도를 포함한다. 절차는 [Impl-Ops §7 Runbook](./ai-thinking-archive-v0.9.1-impl-ops.md#7-백업복구-runbook)에 있다.
+- **OPS-04** (해당 없음) 원격 백업(Push)과 백업 Timer는 두지 않는다. Git은 서버 안의 변경 이력이다. 디스크 고장 시 원본을 잃을 수 있는 위험을 받아들인다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
+- **OPS-05** 복구 훈련은 앱/DB 컨테이너 재기동, DB 인덱스 재생성, 파일 손상 복원, Re-index를 포함한다. 절차는 [Impl-Ops §7 Runbook](./ai-thinking-archive-v0.9.1-impl-ops.md#7-백업복구-runbook)에 있다. (원격 없음, [TKIK001-D027](../../records/07.decision/TKIK001-D027.md))
 - **OPS-06** 계정·역할 변경 후와 최소 하루 한 번, 권한 DB를 별도 접근 제한 위치에 암호화 백업하고 성공 여부를 확인한다. Git 원격 백업은 Markdown 파일의 백업이지 계정·역할·감사 기록·비밀 설정의 백업이 아니다. 비밀 설정 복구 절차도 별도로 둔다.
 - **OPS-07** 관리 상태에 서비스 상태, 마지막 성공 Push, 실패 사유, 미커밋 변경(`GIT_DIRTY`), 인덱스 불일치(Re-index 보고서)를 표시한다. 상태를 따로 쌓지 않고 볼 때 계산한다. `INDEX_DIRTY`·`RECONCILE_REQUIRED`는 ERROR log로 남는다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)). 개인 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다.
 
@@ -360,7 +360,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | OPEN-02 | **해당 없음** — Synthesis를 MVP에서 뺐다(D006). | — |
 | OPEN-03 | **해당 없음** — Smart Paste를 MVP에서 뺐다(D006). | — |
 | OPEN-04 | **해결** — Spring Boot 4.2 + Java 25 LTS([TKIK001-D008](../../records/07.decision/TKIK001-D008.md)). | Tech §1, D1 |
-| OPEN-05 | 사내 승인을 받을 수 없으므로(F-01) 무엇으로 대신하는가? (a) 접속 경로·TLS·OAuth callback — 해결: [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)·[D004](../../records/07.decision/TKIK001-D004.md) (b) 비공개 Git 원격 — **미결** (c) 데이터 등급과 보관 기간 — 등급은 공개 가능(SEC-08), **보관 기간은 미결** (d) 가입자 신원 확인 — 해당 없음(D006) (e) 운영자 접근 권한 승인자 — 소유자 본인(SEC-07) (f) 사용자 — 소유자 1명(ASM-01). 운영 서버는 [TKIK001-D002](../../records/07.decision/TKIK001-D002.md)에서 lenovo-debian으로 정함 | SEC-06, SEC-08, DONE-09, D11 |
+| OPEN-05 | 사내 승인을 받을 수 없으므로(F-01) 무엇으로 대신하는가? (a) 접속 경로·TLS·OAuth callback — 해결: [TKIK001-D003](../../records/07.decision/TKIK001-D003.md)·[D004](../../records/07.decision/TKIK001-D004.md) (b) 비공개 Git 원격 — **해결: 원격 없음**([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)) (c) 데이터 등급과 보관 기간 — 등급은 공개 가능(SEC-08), **보관 기간은 미결** (d) 가입자 신원 확인 — 해당 없음(D006) (e) 운영자 접근 권한 승인자 — 소유자 본인(SEC-07) (f) 사용자 — 소유자 1명(ASM-01). 운영 서버는 [TKIK001-D002](../../records/07.decision/TKIK001-D002.md)에서 lenovo-debian으로 정함 | SEC-06, SEC-08, DONE-09, D11 |
 | OPEN-06 | **해결** — 개발 dell-debian(VS Code Remote), 운영 lenovo-debian([TKIK001-D002](../../records/07.decision/TKIK001-D002.md)). | OPS-01, STO-01, STO-09, T-13 |
 | OPEN-07 | **해당 없음** — 승인 처리 시간(K-02)과 팀 공유 가치(K-05)는 승인·팀 기능을 빼서 측정할 대상이 없다(D006). | — |
 | OPEN-08 | **해결** — 보관 문서 복원은 소유자가 CLI Runbook으로 한다. 화면은 없다(D006). | AUTHZ-01 |
@@ -460,6 +460,8 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-30 | OPEN-10(b)(c) 해결: 비로그인 공개 목록·Tag·검색, AUTHZ-01 접근 행렬·SRCH-01 갱신 | [TKIK001-D024](../../records/07.decision/TKIK001-D024.md) (Sun&Moon, 2026-12-02) |
 | C-31 | 검색어를 단어별 필수 구로 바꾸는 규칙 (Tech §3.2) | [TKIK001-D025](../../records/07.decision/TKIK001-D025.md) (Sun&Moon, 2026-12-02) |
 | C-32 | STO-02·OPS-07을 개인 규모로 줄임(상태 별도 저장 없음, 응답 구분 + log + Re-index), STO-07 잠금 구조 | [TKIK001-D026](../../records/07.decision/TKIK001-D026.md) (Sun&Moon, 2026-12-02) |
+| C-33 | OPEN-05(b) 해결(원격 없음), OPS-04 해당 없음, SEC-06·STO-09·OPS-05 단순화 | [TKIK001-D027](../../records/07.decision/TKIK001-D027.md) (Sun&Moon, 2026-12-02) |
+| C-34 | Git commit은 컨테이너의 `git` 명령 + `ProcessBuilder`(OPS-03) | [TKIK001-D028](../../records/07.decision/TKIK001-D028.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

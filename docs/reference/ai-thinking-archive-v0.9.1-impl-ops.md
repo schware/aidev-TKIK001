@@ -51,7 +51,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 |---|---|---|---|
 | D6 (12/9) | Tag 모아보기·Tag 검색·제목/요약 검색 API와 화면, 공개 문서 페이지 | SRCH-01~03 | 비로그인 응답에 비공개 문서 흔적 없음 (T-10) — 범위는 OPEN-10 |
 | D7 (12/10) | File-first 실패 처리, 문서별 잠금, 버전 충돌 검출 | STO-02, STO-07 | `INDEX_DIRTY`와 `GIT_DIRTY`가 서로 다른 상태로 표시됨 (T-18, T-19, T-22) |
-| D8 (12/11) | 공용 `flock`, 관리된 경로만 Git commit, 백업 User Timer | STO-09, OPS-03, OPS-04 | 동시 commit/push, 실패 로그, 재시도 (T-16, T-34) |
+| D8 (12/11) | 저장마다 Git commit(관리 경로만, 고정 메시지), `git` 명령 안전 실행, commit 실패 처리·`GIT_DIRTY` 상태 API. 원격·Push·Timer 없음([TKIK001-D027](../../records/07.decision/TKIK001-D027.md), [TKIK001-D028](../../records/07.decision/TKIK001-D028.md)) | STO-01, OPS-03, OPS-07 | commit 실패가 저장 성공에 가려지지 않음, 명령 주입·타임아웃 방어 (T-16, T-19) |
 | D9 (12/14) | Re-index, 문서 감사 이벤트, 계정 DB 백업·복구, 관리 상태 | IDX-01~06, DATA-03, OPS-06, OPS-07, AUTH-05 | 잘못된 입력/실패 시 인덱스 유지, 계정 백업 복원 (T-23~T-27) |
 | D10 (12/15) | 보안 회귀 테스트와 코드 검토 | SEC-02~05, DOC-04~06, ARC-08 | 권한·IDOR·XSS·YAML·경로·Git·전달 헤더 테스트 전부 통과 (T-05, T-07, T-08, T-13~T-17, T-35) |
 
@@ -148,7 +148,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 요구사항: OPS-03, OPS-04, STO-09 · 테스트: T-34
 
 1. 서비스 계정에서 백업 User Service를 실행한다.
-2. `/srv/data/aidev-tkik001/run/archive-git.lock` 락 획득 여부를 확인한다.
+2. (해당 없음, 원격·공용 잠금 없음 — TKIK001-D027) `GET /api/admin/history`로 미커밋 변경 수와 마지막 실패를 확인한다.
 3. 앱 관리 경로의 변경만 검증·stage/commit한 뒤 비공개 원격으로 Push한다.
 4. 종료 코드, Push 시각, 원격 상태를 확인한다. Push만 성공하고 미커밋 파일이 남은 상태를 성공으로 처리하지 않는다.
 

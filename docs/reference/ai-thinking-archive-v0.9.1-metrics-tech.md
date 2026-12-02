@@ -203,7 +203,7 @@ CREATE TABLE audit_events (
 | ID | 검증 내용 | 요구사항 | 증거 |
 |---|---|---|---|
 | T-18 | (변경) 파일 확정 후 DB 실패 시 원본이 보존되고, 응답이 `index_dirty`로 구분되며, ERROR log에 `INDEX_DIRTY`가 남는다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)). | STO-01, STO-02, OPS-07 | EV-03 |
-| T-19 | Git commit/push 실패가 저장 성공으로 가려지지 않고 `GIT_DIRTY`와 복구 절차가 노출된다. 판단은 Git 미커밋 변경으로 한다(D026, 방법은 D8). | STO-02, OPS-07 | EV-03 |
+| T-19 | (변경) Git commit 실패가 저장 성공으로 가려지지 않고(ERROR log `GIT_DIRTY`), 미커밋 변경 수와 복구 절차(남은 변경 commit)가 관리 상태 API에 보인다. push는 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)). | STO-02, OPS-07 | EV-03 |
 | T-20 | (변경) 공개 범위 변경(`private` ↔ `public`)에서 DB 갱신과 원복이 모두 실패하면 `RECONCILE_REQUIRED`가 된다. | STO-04 | EV-03 |
 | T-21 | 보관에서 DB 실패 시 파일이 원위치로 복원되고, 복원도 실패하면 운영 장애로 기록된다. | STO-05 | EV-03 |
 | T-22 | 같은 문서의 동시 수정에서 버전 충돌이 검출된다. | STO-07 | EV-03 |
@@ -223,7 +223,7 @@ CREATE TABLE audit_events (
 | T-31 | (변경) 등록하지 않은 IP에서 전용 포트 접근이 차단된다. 등록 IP에서도 Spring Boot·MySQL 포트에는 직접 접근할 수 없다(`127.0.0.1` 바인딩). 재부팅 후 서비스가 자동 기동된다. | SEC-01, OPS-01 | EV-05 |
 | T-32 | 새 서버에서 원격 Git clone 후 Re-index로 복원된다. | OPS-05 | EV-06 |
 | T-33 | (변경) 앱/DB 재기동 시 Spring Boot가 DB 준비를 기다리고, Next.js가 API 준비 전 실패를 성공으로 가장하지 않는다. | OPS-02, OPS-05 | EV-05 |
-| T-34 | 백업 Push 실패 후 재시도가 성공하고, 공용 락이 앱 Commit과 백업을 직렬화하며, 실패 사유가 관리 상태에 보인다. | OPS-04, STO-09, OPS-07 | EV-05 |
+| T-34 | (해당 없음) 원격 Push·백업 Timer가 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)). 앱 안 commit 직렬화는 `DocumentHistory`가 한다. | — | — |
 | T-35 | (추가) Next.js가 `/api/*`를 Spring Boot로 전달하고, 같은 주소에서 세션 쿠키와 CSRF 헤더가 동작한다. 신뢰하지 않는 `Forwarded` 헤더를 무시한다. | ARC-08, SEC-03, SEC-04 | EV-01 |
 
 ## 5. 성능 및 사용 측정 방법
@@ -264,7 +264,7 @@ KPI는 기능 테스트를 대체하지 않는다. 실제 사용량이 적다는
 - 세션 쿠키는 `HttpOnly`, `SameSite`를 적용한다. `Secure`는 설정값으로 두고, HTTP 운영 중에는 끄고 HTTPS를 적용할 때(2027년 목표) 켠다(SEC-03, TKIK001-D004). CSRF는 세션 쿠키 + CSRF 헤더 방식이다(TKIK001-D007).
 - CSP는 Next.js가 낸다. 기준 정책은 `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com`이다. Next.js가 인라인 스크립트를 쓰면 nonce 방식으로 맞추고, `'unsafe-inline'`은 쓰지 않는다(SEC-03).
 - 컨테이너는 Docker Compose로 실행하고, 컨테이너 안의 앱은 root가 아닌 사용자로 실행한다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). DB 준비 확인은 Compose의 `healthcheck`와 `depends_on: condition: service_healthy`로 하되, 앱의 DB 연결 재시도는 따로 구현한다(OPS-01, OPS-02). 백업 Timer 방식은 D009 미해결 질문 4다.
-- Git 백업은 `/srv/data/aidev-tkik001/run/archive-git.lock`을 사용하며 Push 직전에 관리 대상 변경의 commit 여부를 확인한다(STO-09, OPS-04).
+- Git은 서버 안의 변경 이력이다. 원격·Push·공용 잠금 파일은 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)). 앱이 `git` 명령으로 저장마다 commit한다([TKIK001-D028](../../records/07.decision/TKIK001-D028.md)).
 - 관리 상태에는 마지막 성공 Push, 실패 사유, `GIT_DIRTY`, `INDEX_DIRTY`, `RECONCILE_REQUIRED`, Re-index 불일치 보고서를 표시한다. 비공개 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다(OPS-07).
 
 ## 8. 관련 문서
