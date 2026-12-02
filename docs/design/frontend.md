@@ -2,7 +2,7 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17
 - 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11)
 
 ## 하는 일
@@ -16,6 +16,7 @@
 | 경로 | 하는 일 |
 |---|---|
 | `/documents` | 내 문서 목록, 검색창, Tag 모아보기(누르면 그 Tag만). 로그인 안 했으면 로그인 안내 |
+| `/admin` | 관리 상태: 서비스, 색인 수, Git(미커밋·마지막 commit·실패, 남은 변경 commit 버튼), Re-index 버튼(확인 창)과 보고서 (D029) |
 | `/p`, `/p?tag=`, `/p?q=` | 공개 문서 목록·Tag 모아보기·검색 (로그인 없음, D024). 검색창은 일반 GET 폼 |
 | `/documents/new` | 새 문서 (유형별 폼, D017) |
 | `/documents/{uuid}` | 상세(렌더링), 편집·공개·공개 해제·보관 버튼, 공개 주소 |
@@ -51,6 +52,7 @@
 | `src/components/Markdown.tsx` | **렌더링·정제 컴포넌트 하나.** 내 문서·공개·미리보기가 같이 쓴다 (D021) |
 | `src/components/TagCloud.tsx` | Tag 모아보기 (링크 방식 `/p`, 버튼 방식 `/documents`) |
 | `src/app/p/page.tsx` | 공개 목록 (서버에서 공개 목록·Tag API를 부른다) |
+| `src/app/admin/page.tsx` | 관리 상태 화면 |
 | `src/lib/search.ts` | 검색 안내 문장, 1글자 검색어 미리 안내 (D025) |
 | `src/components/DocumentMeta.tsx` | 제목·유형·Tag·요약 (글자 그대로, escape) |
 | `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 미리보기, 409 안내 |

@@ -268,7 +268,7 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 - **IDX-03** 전체 파일을 사전 검증한다: 파일 크기, 필수 필드, UUID·경로 중복, 경로와 `scope`/소유자 일치, Tag·시간·유형 형식, 소유자 ID 형식.
 - **IDX-04** 파일의 `owner_id`가 소유자 ID와 다르면 사전 검증 실패로 처리한다. 사용자 레코드를 새로 만들지 않고, 소유자의 역할도 변경하지 않는다.
 - **IDX-05** 파일 검증과 DB 대조가 모두 통과한 경우에만 문서 인덱스를 트랜잭션으로 교체한다. 검증/적재 실패 시 이전 인덱스를 유지한다.
-- **IDX-06** 파일은 없고 DB에만 있는 문서가 발견되면 교체를 중단하고 이전 인덱스를 유지한다. 불일치 보고서를 남기며, 운영자가 원본을 확인하고 명시적으로 정리하기 전까지 해당 항목을 자동 삭제하지 않는다.
+- **IDX-06** 파일은 없고 DB에만 있는 문서는 색인에서 지우고(파일 기준 교체) 보고서에 UUID·경로를 남긴다. 실수로 지운 파일은 Git 이력에서 되살린다. Re-index는 소유자가 관리 화면에서 실행할 때만 돈다([TKIK001-D029](../../records/07.decision/TKIK001-D029.md)).
 
 ## 8. 검색 및 Tag
 
@@ -300,7 +300,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
 - **OPS-04** (해당 없음) 원격 백업(Push)과 백업 Timer는 두지 않는다. Git은 서버 안의 변경 이력이다. 디스크 고장 시 원본을 잃을 수 있는 위험을 받아들인다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
 - **OPS-05** 복구 훈련은 앱/DB 컨테이너 재기동, DB 인덱스 재생성, 파일 손상 복원, Re-index를 포함한다. 절차는 [Impl-Ops §7 Runbook](./ai-thinking-archive-v0.9.1-impl-ops.md#7-백업복구-runbook)에 있다. (원격 없음, [TKIK001-D027](../../records/07.decision/TKIK001-D027.md))
-- **OPS-06** 계정·역할 변경 후와 최소 하루 한 번, 권한 DB를 별도 접근 제한 위치에 암호화 백업하고 성공 여부를 확인한다. Git 원격 백업은 Markdown 파일의 백업이지 계정·역할·감사 기록·비밀 설정의 백업이 아니다. 비밀 설정 복구 절차도 별도로 둔다.
+- **OPS-06** (해당 없음) 계정 DB는 백업하지 않는다. 문서 색인은 Re-index로, 소유자 계정은 빈 테이블에서 bootstrap(AUTH-05)으로, 감사 기록은 Git 이력으로 다시 얻는다. 비밀 설정(`.env`) 복구 절차는 Runbook에 둔다([TKIK001-D029](../../records/07.decision/TKIK001-D029.md)).
 - **OPS-07** 관리 상태에 서비스 상태, 마지막 성공 Push, 실패 사유, 미커밋 변경(`GIT_DIRTY`), 인덱스 불일치(Re-index 보고서)를 표시한다. 상태를 따로 쌓지 않고 볼 때 계산한다. `INDEX_DIRTY`·`RECONCILE_REQUIRED`는 ERROR log로 남는다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)). 개인 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다.
 
 ## 11. v0.9.1 완료 기준
@@ -462,6 +462,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-32 | STO-02·OPS-07을 개인 규모로 줄임(상태 별도 저장 없음, 응답 구분 + log + Re-index), STO-07 잠금 구조 | [TKIK001-D026](../../records/07.decision/TKIK001-D026.md) (Sun&Moon, 2026-12-02) |
 | C-33 | OPEN-05(b) 해결(원격 없음), OPS-04 해당 없음, SEC-06·STO-09·OPS-05 단순화 | [TKIK001-D027](../../records/07.decision/TKIK001-D027.md) (Sun&Moon, 2026-12-02) |
 | C-34 | Git commit은 컨테이너의 `git` 명령 + `ProcessBuilder`(OPS-03) | [TKIK001-D028](../../records/07.decision/TKIK001-D028.md) (Sun&Moon, 2026-12-02) |
+| C-35 | IDX-06 파일 기준 교체, Re-index 수동 실행, OPS-06 해당 없음(계정 DB 백업 없음) | [TKIK001-D029](../../records/07.decision/TKIK001-D029.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

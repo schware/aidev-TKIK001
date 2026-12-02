@@ -119,6 +119,40 @@ public class Document {
         this.updatedAt = updatedAt;
     }
 
+    /**
+     * 파일에서 읽은 값으로 인덱스 행을 맞춘다 (Re-index, IDX-05). 소유자는 바꾸지 않는다(IDX-04).
+     *
+     * @param filePath  파일 상대 경로
+     * @param scope     공개 범위
+     * @param title     제목
+     * @param type      유형
+     * @param summary   요약. 없으면 null
+     * @param keywords  Tag (DB 표기). 없으면 null
+     * @param createdAt 만든 시각 (UTC)
+     * @param updatedAt 고친 시각 (UTC)
+     * @return 바뀐 값이 있으면 true
+     */
+    public boolean restoreFrom(String filePath, DocumentScope scope, String title, DocumentType type, String summary,
+                               String keywords, Instant createdAt, Instant updatedAt) {
+        boolean changed = !java.util.Objects.equals(this.filePath, filePath) || this.scope != scope
+                || !java.util.Objects.equals(this.title, title) || this.type != type
+                || !java.util.Objects.equals(this.summary, summary)
+                || !java.util.Objects.equals(this.keywords, keywords)
+                || !java.util.Objects.equals(this.createdAt, createdAt)
+                || !java.util.Objects.equals(this.updatedAt, updatedAt);
+        if (changed) {
+            this.filePath = filePath;
+            this.scope = scope;
+            this.title = title;
+            this.type = type;
+            this.summary = summary;
+            this.keywords = keywords;
+            this.createdAt = createdAt;
+            this.updatedAt = updatedAt;
+        }
+        return changed;
+    }
+
     public void edit(String title, DocumentType type, String summary, String keywords, Instant updatedAt) {
         this.title = title;
         this.type = type;
