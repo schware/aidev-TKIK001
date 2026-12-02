@@ -78,7 +78,7 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 
 ## nginx (TKIK001-D031)
 
-브라우저 → nginx(IP 허용, 로그인 경로 IP별 제한, 전달 헤더 덮어쓰기) → Next.js → `/api/*` → Spring Boot.
+브라우저 → nginx(IP 허용, 로그인 경로 IP별 제한, 전달 헤더 정리) → Next.js → `/api/*` → Spring Boot.
 
 - 설정: `docker/nginx/nginx.conf`. 무엇을 왜 하는지는 파일 주석과 Tech §7에 있다.
 - **IP 허용 목록:** `deny all`이 기본이고 `allow.conf`만 연다. 파일이 없으면 nginx가 기동하지 않는다(모두 막힘). 처음 한 번 만든다.
@@ -93,7 +93,8 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 - **운영(lenovo-debian):** 외부 접속은 iptables DNAT로 들어와 실제 접속 IP가 보인다고 가정한다(확인 안 함). D11에서 접근 로그로 확인한다. gateway 주소로 보이면 허용 목록이 의미가 없으므로 배포를 멈춘다.
 - **IP가 바뀌면:** Impl-Ops §7 "IP 허용 목록 갱신·nginx 다시 읽기" (`nginx -t` → `nginx -s reload`).
 - **로그인 제한:** `/api/auth/oauth2/authorization/`, `/api/auth/login/`에 IP당 1분 20번(`burst=5`, 한꺼번에 6번), 넘으면 429. 앱에도 전체 기준 1분 30번 제한이 따로 있다(`docs/design/backend.md`).
-- **접근 로그:** `IP [시각] "메서드 경로" 상태 크기 시간`. 쿼리 문자열(검색어)은 남기지 않는다.
+- **로그:** 접근 로그는 `IP [시각] "메서드 경로" 상태 크기 시간`. 앱 로그와 nginx 접근 로그에는 쿼리 문자열(검색어)을 남기지 않는다. nginx 오류 로그에는 오류가 난 요청의 요청 줄(쿼리 포함)이 남는다(rate limit 초과, 502·504 등).
+- **전달 헤더:** nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더(`X-Forwarded-Host`, `X-Forwarded-Port`, `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Server`, `X-Forwarded-Ssl`, `X-Original-URL`, `x-middleware-subrequest`)는 비운다. 그 밖의 헤더는 그대로 넘어간다. `Host`는 클라이언트 값 그대로다(TKIK001-D031 정정 절).
 
 ## Log
 

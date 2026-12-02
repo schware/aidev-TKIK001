@@ -319,7 +319,7 @@ docker compose stop backend               # 멈춤
 - `ddl-auto: validate`: 스키마는 Flyway만 바꾸고, Hibernate는 엔티티와 테이블이 맞는지만 본다. 다르면 기동이 실패한다.
 - DB 세션과 Hibernate 시간대는 UTC(DOC-07).
 - Flyway는 DB 연결을 12번(5초 간격) 재시도하고, 끝내 실패하면 기동을 멈춘다(OPS-02).
-- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). Next.js는 받은 `X-Forwarded-*`를 그대로 넘긴다. 앞단 nginx가 클라이언트 값을 버리고 접속 IP로 덮어쓰지만(D031), 앱은 그 값도 믿지 않는다. `ForwardedHeadersTest`(T-35)가 확인한다.
+- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). Next.js는 받은 `X-Forwarded-*`를 그대로 넘긴다. 앞단 nginx가 `X-Forwarded-For`·`X-Forwarded-Proto`·`X-Real-IP`를 접속 정보로 다시 쓰고 위험한 전달 헤더 8개를 비우지만(D031 정정 절), 그 밖의 헤더는 그대로 넘어온다. 앱은 전달 헤더를 믿지 않는다. `ForwardedHeadersTest`(T-35)가 확인한다.
 - `app.auth.login-rate-limit-per-minute`(기본 30): 로그인 경로 전체 한도(D030).
 - 컨테이너는 uid 10001(`app`)로 실행한다(D009 위험 완화).
 
