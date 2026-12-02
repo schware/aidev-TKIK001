@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17)
 
 ## 하는 일
 
@@ -31,6 +31,8 @@
 | `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개, 본문 포함). 다른 소유자 문서·없음은 404 | `ADMIN` |
 | `PUT /api/documents/{uuid}` | 문서 수정. `version`이 다르면 409 | `ADMIN` + CSRF |
 | `POST /api/documents/{uuid}/archive` | 문서 보관. 204 | `ADMIN` + CSRF |
+| `GET /api/admin/status` | 관리 상태: 버전, 스키마, 내 문서 색인 수, Git 상태, 마지막 Re-index 보고서 (볼 때 계산) | `ADMIN` |
+| `POST /api/admin/reindex` | Re-index 실행, 보고서 반환 (D029) | `ADMIN` + CSRF |
 | `GET /api/admin/history` | Git 상태: 미커밋 변경 수(`GIT_DIRTY`), 마지막 commit, 마지막 실패 (D026, D027) | `ADMIN` |
 | `POST /api/admin/history/commit` | 남은 변경을 지금 commit (복구 절차, T-19) | `ADMIN` + CSRF |
 | `POST /api/tools/sql-tables` | `{"sql":"..."}` → `{"tables":[...],"parsed":true}`. 테이블 이름 후보만, 저장 없음 (D020) | `ADMIN` + CSRF |
@@ -74,6 +76,8 @@
 | `history/GitRunner` | `git` 명령 실행: 셸 없음, 인자 배열, `-C` 저장소 고정, 환경 변수 비우고 설정 격리, 시간 제한 10초, 출력 64 KiB까지 (D028, OPS-03) |
 | `history/DocumentHistory` | 시작 시 저장소 준비, 저장마다 commit(관리 경로만, 고정 메시지), 상태 계산 (D027) |
 | `history/HistoryController` | `/api/admin/history` 상태·복구 |
+| `document/ReindexService`, `ReindexReport` | Re-index: 검사 → 파일 기준 교체 → 보고서 (D029) |
+| `document/AdminController` | `/api/admin/status`, `/api/admin/reindex` |
 | `document/DocumentLocks` | 문서별 잠금(같은 UUID는 하나씩, 다른 문서는 동시에)과 유지보수 잠금(Re-index용, STO-08). 단일 인스턴스 전제 |
 | `document/IndexDirtyException`, `ReconcileRequiredException` | 저장 실패 구분 (D026) |
 | `document/DocumentService` | File-first 저장 순서, 문서 잠금, 보관과 되돌리기, 본문 읽기 |
@@ -178,6 +182,20 @@
   git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik001/contents log --oneline
   git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik001/contents log -p -- public/
   ```
+
+### Re-index (IDX-01~06, D026, D029)
+
+소유자가 관리 화면(`/admin`)의 버튼을 누를 때만 실행한다. 자동·정기 실행은 없다.
+
+1. `DocumentLocks.withMaintenance()` — 그동안 문서 저장은 기다린다(IDX-01, STO-08).
+2. `contents/private/`, `contents/public/` 아래 `.md`만 읽는다. `.tmp-*`는 건너뛰고, symlink가 있으면 검사 실패. `.git`, `.archive`는 보지 않는다(IDX-02).
+3. 모든 파일을 먼저 검사한다(IDX-03, IDX-04): 경로 모양, Front Matter(D019), 파일 이름과 `uuid` 일치, UUID 중복, `owner_id` = 로그인한 소유자, 경로와 `scope`·소유자 일치(`public/` ↔ `public`, `private/{id}/` ↔ `private`), 다른 소유자의 행에 같은 UUID가 없음. 하나라도 실패하면 **아무것도 바꾸지 않고** `FAILED` 보고서(IDX-05).
+4. 모두 통과하면 한 트랜잭션으로 소유자의 색인을 파일에 맞춘다: 없는 행 추가, 다른 값 갱신(제목·유형·요약·Tag·범위·경로·시각), **파일이 없는 행은 삭제**하고 보고서 `removed`에 남김(D029, IDX-06 변경). 사용자 행은 만들거나 바꾸지 않는다.
+5. 보고서: 상태, 시각, 읽은 파일 수, 추가·수정 수, 지운 항목(UUID·경로), 실패 항목(경로·UUID·사유). 제목·본문 없음. 마지막 보고서는 메모리에만(재기동하면 사라짐).
+
+- `INDEX_DIRTY`(파일은 새 내용, 색인은 옛 내용)는 Re-index의 "수정"으로 고쳐진다.
+- 지운 항목의 파일을 되살리려면 Git 이력에서 경로를 찾는다: `git -c safe.directory=... -C /srv/data/aidev-tkik001/contents log --all -- <경로>` 후 `git show <commit>^:<경로>`(소유자 10001 권한 필요).
+- 감사 이벤트는 Re-index로 쌓지 않는다(DATA-03의 문서 동작이 아니다).
 
 ### 보관 (STO-05, STO-06)
 
@@ -314,6 +332,7 @@ docker compose stop backend               # 멈춤
 | migration | `DbMigrate` 줄: `Successfully applied N migration` 또는 `No migration necessary` |
 | 요청 | `method=GET path=/api/system/ping status=200 durationMs=12` (5xx는 ERROR). Spring Security보다 먼저 돌아서 로그인·로그아웃·401·403도 남는다 |
 | bootstrap | `bootstrap admin created (users table was empty)` / ACTIVE ADMIN이 없으면 WARN `no ACTIVE ADMIN user exists` |
+| Re-index | `reindex finished status=OK scanned=.. added=.. updated=.. removed=.. errors=..`, 지운 행 WARN `reindex removed index row without file uuid=... path=...` |
 | Git 이력 | 시작 `git history initialized repository=...`(처음 한 번) / `git history ready`, 실패 ERROR `GIT_DIRTY git commit failed ...`, `GIT_DIRTY git history unavailable ...` |
 | 로그인 | 성공 `login accepted githubId=... role=ADMIN`, 거부 WARN `login rejected reason=not_owner` 등 |
 | 세션 차단 | WARN `session rejected: account missing or not ACTIVE path=...` |

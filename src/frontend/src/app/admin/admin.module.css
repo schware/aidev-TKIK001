@@ -1,0 +1,39 @@
+.section {
+  margin: 1.5rem 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.8rem;
+}
+
+.grid dt {
+  color: var(--muted);
+}
+
+.grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.warn {
+  color: var(--danger);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.report {
+  margin-top: 1rem;
+}
+
+.report code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}

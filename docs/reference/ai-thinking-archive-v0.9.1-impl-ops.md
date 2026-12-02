@@ -52,7 +52,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | D6 (12/9) | Tag 모아보기·Tag 검색·제목/요약 검색 API와 화면, 공개 문서 페이지 | SRCH-01~03 | 비로그인 응답에 비공개 문서 흔적 없음 (T-10) — 범위는 OPEN-10 |
 | D7 (12/10) | File-first 실패 처리, 문서별 잠금, 버전 충돌 검출 | STO-02, STO-07 | `INDEX_DIRTY`와 `GIT_DIRTY`가 서로 다른 상태로 표시됨 (T-18, T-19, T-22) |
 | D8 (12/11) | 저장마다 Git commit(관리 경로만, 고정 메시지), `git` 명령 안전 실행, commit 실패 처리·`GIT_DIRTY` 상태 API. 원격·Push·Timer 없음([TKIK001-D027](../../records/07.decision/TKIK001-D027.md), [TKIK001-D028](../../records/07.decision/TKIK001-D028.md)) | STO-01, OPS-03, OPS-07 | commit 실패가 저장 성공에 가려지지 않음, 명령 주입·타임아웃 방어 (T-16, T-19) |
-| D9 (12/14) | Re-index, 문서 감사 이벤트, 계정 DB 백업·복구, 관리 상태 | IDX-01~06, DATA-03, OPS-06, OPS-07, AUTH-05 | 잘못된 입력/실패 시 인덱스 유지, 계정 백업 복원 (T-23~T-27) |
+| D9 (12/14) | Re-index(소유자 버튼, 파일 기준 교체), 관리 상태 화면, 감사 이벤트 확인. 계정 DB 백업 없음([TKIK001-D029](../../records/07.decision/TKIK001-D029.md)) | IDX-01~06, DATA-03, OPS-07, AUTH-05 | 잘못된 입력/실패 시 인덱스 유지, 파일 없는 색인 정리, 소유자 계정 불변 (T-23~T-26) |
 | D10 (12/15) | 보안 회귀 테스트와 코드 검토 | SEC-02~05, DOC-04~06, ARC-08 | 권한·IDOR·XSS·YAML·경로·Git·전달 헤더 테스트 전부 통과 (T-05, T-07, T-08, T-13~T-17, T-35) |
 
 **Week 2 Exit Gate:** 모든 읽기·검색 경로에 owner/scope 필터가 적용되어야 한다(SRCH-01). Re-index는 문서의 소유자·범위를 복원하되 소유자 계정을 바꾸지 않아야 한다(IDX-04).
@@ -163,12 +163,15 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 
 ### 계정 DB 유실
 
-요구사항: AUTH-05, OPS-06, DATA-05 · 테스트: T-26, T-27
+요구사항: AUTH-05, DATA-05 · 테스트: T-06, T-26 · 결정: [TKIK001-D029](../../records/07.decision/TKIK001-D029.md)
 
-1. Re-index로 계정 상태를 추정하지 않는다.
-2. 접근 제한된 암호화 DB 백업에서 사용자·역할·감사 데이터를 복원한다.
-3. 백업이 없거나 사용자 행은 있지만 `ACTIVE` ADMIN이 없으면, 테이블을 비우거나 임의로 활성화하지 않는다. 서비스를 정지하고 DB 스냅샷을 만든 뒤 제한된 오프라인 복구 명령으로 설정된 `BOOTSTRAP_ADMIN_GITHUB_ID`만 복원한다. 작업자·시각·결과를 운영 기록에 남긴다.
-4. 복원한 소유자 계정 상태를 확인하기 전까지 로그인을 열지 않는다. 공개 문서 읽기도 확인 후 연다.
+계정 DB는 백업하지 않는다(OPS-06 해당 없음). DB를 통째로 잃으면 다음으로 다시 얻는다.
+
+1. 사용자 테이블이 비어 있으면 앱이 시작할 때 `BOOTSTRAP_ADMIN_GITHUB_ID`로 소유자(ADMIN, ACTIVE)를 만든다(AUTH-05).
+2. 소유자로 로그인해 관리 화면(`/admin`)에서 Re-index를 실행한다. md 파일로 문서 색인을 다시 만든다.
+3. 감사 기록(누가 언제 만들고 공개하고 보관했나)은 서버 Git 이력으로 본다: `git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik001/contents log --format='%cI %s'`.
+4. 사용자 행은 있지만 `ACTIVE` ADMIN이 없으면 앱은 자동 승격하지 않는다(T-26). 서비스를 멈추고, DB에 직접 접속해 설정된 소유자 행만 확인한 뒤 고친다: `UPDATE users SET status='ACTIVE' WHERE github_id=<BOOTSTRAP_ADMIN_GITHUB_ID> AND role='ADMIN';` 다른 행은 건드리지 않는다.
+5. 비밀 설정(`.env`의 OAuth Secret, DB 비밀번호)은 저장소에 없다. 잃으면 GitHub OAuth App에서 Secret을 다시 만들고 DB 비밀번호를 새로 정한다.
 
 ### 보관 문서 복원
 

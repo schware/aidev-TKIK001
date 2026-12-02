@@ -127,3 +127,41 @@ export const archiveDocument = (uuid: string) =>
 /** 쿼리의 테이블 이름 후보 (TKIK001-D020). 저장하지 않는다. */
 export const sqlTables = (sql: string) =>
   request<{ tables: string[]; parsed: boolean }>("POST", "/api/tools/sql-tables", { sql });
+
+/** Re-index 보고서 (Spring Boot `ReindexReport`, TKIK001-D029). 제목·본문은 없다. */
+export type ReindexReport = {
+  status: "OK" | "FAILED";
+  startedAt: string;
+  finishedAt: string;
+  scanned: number;
+  added: number;
+  updated: number;
+  removed: { uuid: string; path: string }[];
+  errors: { path: string; uuid: string | null; reason: string }[];
+};
+
+/** Git 이력 상태 (Spring Boot `DocumentHistory.Status`, TKIK001-D026·D027) */
+export type GitStatus = {
+  available: boolean;
+  uncommittedFiles: number;
+  lastCommitAt: string | null;
+  lastFailure: string | null;
+  lastFailureAt: string | null;
+};
+
+/** 관리 상태 (Spring Boot `AdminController.Status`, OPS-07). 볼 때 계산한다. */
+export type AdminStatus = {
+  version: string;
+  schemaVersion: string;
+  serverTime: string;
+  indexedDocuments: number;
+  git: GitStatus;
+  lastReindex: ReindexReport | null;
+};
+
+/** 관리 상태 */
+export const getAdminStatus = () => request<AdminStatus>("GET", "/api/admin/status");
+/** Re-index 실행 (TKIK001-D029: 소유자가 누를 때만). 실행 중 문서 저장은 기다린다. */
+export const runReindex = () => request<ReindexReport>("POST", "/api/admin/reindex");
+/** Git에 남은 변경을 지금 commit (복구 절차, T-19) */
+export const commitPending = () => request<GitStatus>("POST", "/api/admin/history/commit");

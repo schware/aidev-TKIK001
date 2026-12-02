@@ -57,4 +57,21 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
      * @return {@code created_at}, {@code id} 오름차순
      */
     List<Document> findByScopeOrderByCreatedAtAscIdAsc(DocumentScope scope);
+
+    /**
+     * 소유자의 모든 인덱스 행 (Re-index 대조용).
+     *
+     * @param ownerGithubId 소유자
+     * @return 행 목록
+     */
+    List<Document> findByOwnerGithubId(Long ownerGithubId);
+
+    /**
+     * 다른 소유자의 행으로 이 UUID가 있는지 본다 (Re-index 검사, IDX-04).
+     *
+     * @param uuid          문서 UUID
+     * @param ownerGithubId 소유자
+     * @return 다른 소유자의 행이 있으면 true
+     */
+    boolean existsByUuidAndOwnerGithubIdNot(String uuid, Long ownerGithubId);
 }
