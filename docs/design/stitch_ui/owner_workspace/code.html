@@ -1,0 +1,568 @@
+<!DOCTYPE html><html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>소유자 문서 목록·검색 — AI Thinking Archive v0.9.1</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDCC3',
+        'light-on-secondary-container': '#4D2600',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#1A1B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E8E7F3',
+        'light-surface-container-highest': '#E2E1ED',
+        'light-on-surface': '#1A1B23',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col max-w-[1440px] mx-auto bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top App Header (Shared Owner Shell) -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-8 h-8 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+        </div>
+        <div class="flex items-baseline gap-gutter-sm">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">AI Thinking Archive</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">v0.9.1</span>
+        </div>
+      </div>
+
+      <nav aria-label="주 메뉴" class="flex items-center gap-gutter-sm">
+        <a href="../owner-workspace/OwnerWorkspace.html" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container text-light-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">내 문서</span>
+        </a>
+        <a href="../public-archive/PublicArchive.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">공개 아카이브</span>
+        </a>
+        <a href="../admin-status/AdminStatus.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">관리 상태</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="ACTIVE ADMIN" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">sunmoon</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">소유자</span>
+        </div>
+
+        <!-- COMPONENT: button-with-icon -->
+        <a href="../document-editor/DocumentEditor.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">새 문서 작성</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[240px_380px_1fr] min-h-0">
+
+      <!-- Left Sidebar: Scope, Type, Tag Filters -->
+      <aside class="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+        <section class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">공개 범위 (Scope)</h2>
+          <div class="flex flex-col gap-gutter-xs" role="group" aria-label="공개 범위 필터">
+            <button type="button" data-scope-filter="all" class="scope-btn flex items-center justify-between px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-primary">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md">전체 문서</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">6</span>
+            </button>
+            <button type="button" data-scope-filter="private" class="scope-btn flex items-center justify-between px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md">비공개 (private)</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">4</span>
+            </button>
+            <button type="button" data-scope-filter="public" class="scope-btn flex items-center justify-between px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">public</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md">공개 (public)</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">2</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">문서 유형 (Type)</h2>
+          <div class="flex flex-wrap gap-gutter-xs" role="group" aria-label="문서 유형 필터">
+            <button type="button" data-type-filter="all" class="type-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">전체</span>
+            </button>
+            <button type="button" data-type-filter="decision" class="type-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">decision</span>
+            </button>
+            <button type="button" data-type-filter="design" class="type-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">design</span>
+            </button>
+            <button type="button" data-type-filter="thought" class="type-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">thought</span>
+            </button>
+            <button type="button" data-type-filter="query" class="type-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">query</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-outline uppercase">Tag 모아보기</h2>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <button type="button" data-tag-filter="architecture" class="tag-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">#architecture (3)</span>
+            </button>
+            <button type="button" data-tag-filter="markdown" class="tag-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">#markdown (2)</span>
+            </button>
+            <button type="button" data-tag-filter="mysql" class="tag-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">#mysql (2)</span>
+            </button>
+            <button type="button" data-tag-filter="security" class="tag-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">#security (2)</span>
+            </button>
+            <button type="button" data-tag-filter="nginx" class="tag-chip px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">#nginx (1)</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="mt-auto pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">보관함 (.archive)</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">CLI 전용</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            외부 AI 자동 전송 없음 · 파일 원본 우선 저장
+          </p>
+        </div>
+      </aside>
+
+      <!-- Middle Rail: Search + Document List -->
+      <section class="border-r border-light-outline-variant bg-light-surface flex flex-col">
+        <div class="p-gutter-md border-b border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <!-- COMPONENT: input-field-search -->
+          <label data-component-id="input-field-search" data-component-type="input-field" data-component-variant="search" class="relative flex items-center w-full">
+            <span class="sr-only">문서 검색</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="doc-search-input" type="search" placeholder="제목, 요약, Tag 검색 (본문 제외)..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+          <div class="flex items-center justify-between">
+            <span id="result-count" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">표시 중 6건</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">ngram IN BOOLEAN MODE</span>
+          </div>
+        </div>
+
+        <div id="doc-list" class="flex-1 p-gutter-md flex flex-col gap-gutter-sm">
+          <!-- Doc 1 (Active) -->
+          <button type="button" data-doc-id="doc-1" data-scope="public" data-type="decision" data-tags="architecture,markdown" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary uppercase">decision</span>
+              <span data-component-id="badge-scope-public" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">public</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">Next.js 화면 서버 분리 및 세션 쿠키 인증 결정</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">Spring Boot API는 127.0.0.1에 두고 Next.js가 Markdown 렌더링과 HTML 정제를 전담한다.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#architecture #markdown</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-01</span>
+            </div>
+          </button>
+
+          <!-- Doc 2 -->
+          <button type="button" data-doc-id="doc-2" data-scope="private" data-type="design" data-tags="architecture,security" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary uppercase">design</span>
+              <span data-component-id="badge-scope-private" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-high text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">lock</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">비공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">File-first 원자적 저장과 INDEX_DIRTY 실패 복구 흐름</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">ATOMIC_MOVE 확정 후 DB 인덱스 실패 시 파일을 보존하고 Re-index로 복구하는 설계.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#architecture #security</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-01</span>
+            </div>
+          </button>
+
+          <!-- Doc 3 -->
+          <button type="button" data-doc-id="doc-3" data-scope="private" data-type="query" data-tags="mysql,security" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent uppercase">query</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-high text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">lock</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">비공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">권한 필터 포함 MySQL ngram 통합 검색 쿼리</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">비로그인 요청에는 scope=&#39;PUBLIC&#39;을 쿼리 단계에서 강제하고 Tag 밑줄 이스케이프를 검증한다.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#mysql #security</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-02</span>
+            </div>
+          </button>
+
+          <!-- Doc 4 -->
+          <button type="button" data-doc-id="doc-4" data-scope="public" data-type="thought" data-tags="markdown" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant uppercase">thought</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">public</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Obsidian류 개인 아카이브 구축 목적</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">AI와 함께 발전시킨 생각의 기록을 파일 원본으로 소유하고 고른 글만 공개하는 경험 정리.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#markdown</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-11-30</span>
+            </div>
+          </button>
+
+          <!-- Doc 5 -->
+          <button type="button" data-doc-id="doc-5" data-scope="private" data-type="decision" data-tags="nginx,architecture" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary uppercase">decision</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-high text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">lock</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">비공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">nginx IP 허용 목록과 Forwarded 헤더 덮어쓰기 정책</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">클라이언트가 보낸 X-Forwarded-For를 버리고 실제 접속 IP로 덮어써 rate limit 우회를 막는다.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#nginx #architecture</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-01</span>
+            </div>
+          </button>
+
+          <!-- Doc 6 -->
+          <button type="button" data-doc-id="doc-6" data-scope="private" data-type="design" data-tags="mysql" class="doc-item text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-sm w-full">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary uppercase">design</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-high text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">lock</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">비공개</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">Re-index 사전 검증과 전역 유지보수 잠금 계약</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">owner_id 불일치 또는 구버전 scope: team 발견 시 기존 MySQL 인덱스를 보존한다.</p>
+            <div class="flex items-center justify-between w-full pt-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">#mysql</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-11-29</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Detail Inspector & Markdown Preview -->
+      <main class="bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- Document Action Header -->
+        <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-sm max-w-2xl">
+            <div class="flex items-center gap-gutter-sm">
+              <span id="detail-type" data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm bg-light-surface-container text-light-primary uppercase">decision</span>
+              <span id="detail-scope-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">public</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">공개 (public)</span>
+              </span>
+              <span id="detail-updated" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">2026-12-01T10:00:00Z</span>
+            </div>
+            <h1 id="detail-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+              Next.js 화면 서버 분리 및 세션 쿠키 인증 결정
+            </h1>
+            <p id="detail-summary" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Spring Boot API는 127.0.0.1에 두고 Next.js가 Markdown 렌더링과 HTML 정제를 전담한다.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <a href="../document-editor/DocumentEditor.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">편집하기</span>
+            </a>
+            <button id="toggle-publish-btn" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">공개 해제</span>
+            </button>
+            <button type="button" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-light-on-error transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">archive</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">보관</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Front Matter Metadata Strip -->
+        <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline uppercase">UUID / 파일 경로</span>
+            <span id="detail-uuid" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">public/20261201-90d0f8c5-a3d5-4eec-94f9-c15a42f84c17.md</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline uppercase">공개 URL (/p/slug-id)</span>
+            <a id="detail-public-url" href="../public-archive/PublicArchive.html" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary hover:underline">/p/nextjs-screen-server-d007-90d0f8c5</a>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline uppercase">Keywords (Tag)</span>
+            <div id="detail-tags" class="flex flex-wrap gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">#architecture</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">#markdown</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rendered Markdown Body (Next.js Sanitized) -->
+        <article id="detail-body" class="max-w-prose flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">1. 결정 배경 (TKIK001-D007)</h2>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
+            브라우저가 바라보는 진입점을 Next.js 화면 서버 하나로 단일화하고, 모든 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">/api/*</code> 요청을 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">127.0.0.1</code>의 Spring Boot로 프록시한다.
+          </p>
+          <ul class="list-disc pl-gutter-lg flex flex-col gap-gutter-xs text-body-md text-light-on-surface">
+            <li>권한 판단은 Spring Boot 서버 측에서만 수행한다 (AUTHZ-02).</li>
+            <li>Markdown → HTML 변환과 XSS 정제는 Next.js에서만 담당한다 (ARC-09).</li>
+            <li>세션 쿠키는 <code class="font-mono text-mono-md">HttpOnly</code> + <code class="font-mono text-mono-md">SameSite</code>로 유지하며, 매 요청마다 계정 상태를 재검증한다.</li>
+          </ul>
+          <pre class="p-gutter-md rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-md overflow-x-auto"><code>Browser ── HTTP ── nginx (IP allow list)
+                      └─ Next.js (127.0.0.1) ── /api/* ── Spring Boot (127.0.0.1)</code></pre>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- Explicit Publish/Unpublish Confirmation Modal -->
+  <dialog id="publish-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="modal-title" aria-describedby="modal-desc" class="p-0 rounded-md bg-light-surface-container-lowest border border-light-outline-variant max-w-md w-full backdrop:bg-light-on-surface/40">
+    <div class="p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">공개 상태를 변경할까요?</h2>
+          <p id="modal-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            공개 해제를 실행하면 파일이 private/{githubId}/ 디렉터리로 이동하며 비로그인 방문자에게는 404로 응답합니다.
+          </p>
+        </div>
+        <button id="close-modal-btn" type="button" aria-label="Close dialog" class="p-1 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <button id="cancel-modal-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">취소</span>
+        </button>
+        <button id="confirm-modal-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">확인 및 이동</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('doc-search-input');
+      const items = Array.from(document.querySelectorAll('.doc-item'));
+      const resultCount = document.getElementById('result-count');
+      const scopeBtns = Array.from(document.querySelectorAll('.scope-btn'));
+      const typeChips = Array.from(document.querySelectorAll('.type-chip'));
+      const tagChips = Array.from(document.querySelectorAll('.tag-chip'));
+
+      let activeScope = 'all';
+      let activeType = 'all';
+      let activeTag = '';
+
+      function filterDocs() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        let visible = 0;
+        items.forEach(item => {
+          const scope = item.dataset.scope;
+          const type = item.dataset.type;
+          const tags = item.dataset.tags || '';
+          const text = item.textContent.toLowerCase();
+
+          const matchScope = activeScope === 'all' || scope === activeScope;
+          const matchType = activeType === 'all' || type === activeType;
+          const matchTag = !activeTag || tags.includes(activeTag);
+          const matchQuery = !q || text.includes(q);
+
+          const show = matchScope && matchType && matchTag && matchQuery;
+          item.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+        resultCount.textContent = '표시 중 ' + visible + '건';
+      }
+
+      scopeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeScope = btn.dataset.scopeFilter;
+          scopeBtns.forEach(b => {
+            const isAct = b === btn;
+            b.classList.toggle('bg-light-surface-container', isAct);
+            b.classList.toggle('text-light-primary', isAct);
+            b.classList.toggle('text-light-on-surface-variant', !isAct);
+          });
+          filterDocs();
+        });
+      });
+
+      typeChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          activeType = chip.dataset.typeFilter;
+          typeChips.forEach(c => {
+            const isAct = c === chip;
+            c.classList.toggle('bg-light-primary', isAct);
+            c.classList.toggle('text-light-on-primary', isAct);
+            c.classList.toggle('bg-light-surface-container-lowest', !isAct);
+            c.classList.toggle('text-light-on-surface-variant', !isAct);
+          });
+          filterDocs();
+        });
+      });
+
+      tagChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const tag = chip.dataset.tagFilter;
+          activeTag = activeTag === tag ? '' : tag;
+          tagChips.forEach(c => {
+            const isAct = c.dataset.tagFilter === activeTag;
+            c.classList.toggle('border-light-primary', isAct);
+            c.classList.toggle('text-light-primary', isAct);
+          });
+          filterDocs();
+        });
+      });
+
+      searchInput.addEventListener('input', filterDocs);
+
+      items.forEach(item => {
+        item.addEventListener('click', () => {
+          items.forEach(i => {
+            i.classList.remove('border-light-primary');
+            i.classList.add('border-light-outline-variant');
+          });
+          item.classList.remove('border-light-outline-variant');
+          item.classList.add('border-light-primary');
+          const title = item.querySelector('h3').textContent;
+          const summary = item.querySelector('p').textContent;
+          document.getElementById('detail-title').textContent = title;
+          document.getElementById('detail-summary').textContent = summary;
+          document.getElementById('detail-type').textContent = item.dataset.type;
+        });
+      });
+
+      const modal = document.getElementById('publish-modal');
+      document.getElementById('toggle-publish-btn').addEventListener('click', () => modal.showModal());
+      document.getElementById('close-modal-btn').addEventListener('click', () => modal.close());
+      document.getElementById('cancel-modal-btn').addEventListener('click', () => modal.close());
+      document.getElementById('confirm-modal-btn').addEventListener('click', () => modal.close());
+    })();
+  </script>
+
+
+</body></html>

@@ -2,27 +2,27 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11)
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25)
 
 ## 하는 일
 
 브라우저가 보는 유일한 주소다(ARC-08). 화면을 그리고, `/api/*` 요청은 Spring Boot(backend)로 넘긴다. 권한 판단은 하지 않고 API가 준 결과만 보여 준다. Markdown을 HTML로 그리고 정제하는 일은 여기서만 한다(ARC-09, D021).
 
-지금(D5)은 첫 화면, 로그인·로그아웃, 내 문서 목록·상세·새 문서·편집, 공개·공개 해제·보관, 비로그인 공개 페이지(`/p/...`)가 있다.
+화면 모양은 Sun&Moon의 Cobalt Archive 시안(`docs/design/stitch_ui/`, 초기 명세 기준)을 따른다(#25). 시안은 Tailwind CDN·Google 글꼴·Material 아이콘을 외부에서 불러오지만, 여기서는 CSS Modules와 직접 그린 SVG로 옮겼다(D022, CSP D030). 시안 중 지금 API·결정에 없는 것(감사 이벤트 표, INDEX_DIRTY 개수, 파일 경로, 저장 응답의 Git 결과)은 넣지 않았다.
 
 ## 입력과 출력
 
 | 경로 | 하는 일 |
 |---|---|
-| `/documents` | 내 문서 목록, 검색창, Tag 모아보기(누르면 그 Tag만). 로그인 안 했으면 로그인 안내 |
-| `/admin` | 관리 상태: 서비스, 색인 수, Git(미커밋·마지막 commit·실패, 남은 변경 commit 버튼), Re-index 버튼(확인 창)과 보고서 (D029) |
-| `/p`, `/p?tag=`, `/p?q=` | 공개 문서 목록·Tag 모아보기·검색 (로그인 없음, D024). 검색창은 일반 GET 폼 |
-| `/documents/new` | 새 문서 (유형별 폼, D017) |
-| `/documents/{uuid}` | 상세(렌더링), 편집·공개·공개 해제·보관 버튼, 공개 주소 |
-| `/documents/{uuid}/edit` | 편집 |
-| `/p/{slug}-{id}` | 공개 문서 (로그인 없음). 정식 주소가 아니면 301, 없거나 비공개면 404 (D016) |
-| `/` | 첫 화면. "API 연결됨 — archive-api …"와 로그인 상태(로그인 링크 또는 "로그인됨 — 이름 (ADMIN)" + 로그아웃 버튼)를 보여 준다. `?login=denied`이면 거부 안내 |
+| (모든 화면) | 머리글 막대: 로고·이름(홈), 메뉴(내 문서·관리 상태는 소유자만, 공개 아카이브), 로그인 버튼 또는 로그인명·"새 문서 작성"·첫 글자 동그라미(로그아웃). `?login=denied`이면 거부 안내 |
+| `/` | 홈. 비로그인: 소개 문장, 최근 공개 문서 5건, 공개 Tag. 소유자: 내 최근 문서 10건, 새 문서 버튼, Git 미커밋이 있으면 경고 띠 (#25) |
+| `/documents` | 세 칸 작업 화면: 왼쪽 거르기(공개 범위·유형·Tag) / 가운데 검색과 목록 / 오른쪽 고른 문서 미리보기와 동작. 1100px보다 좁으면 미리보기 칸 없이 문서 화면으로 간다 |
+| `/documents/new`, `/documents/{uuid}/edit` | 위 막대(돌아가기, 공개 범위, 본문 크기/1 MiB, 저장하기, 문서 공개하기), Front Matter 띠, 원문|미리보기 좌우(좁으면 탭) |
+| `/documents/{uuid}` | 문서 화면: 미리보기 칸과 같은 `DocumentPanel` |
+| `/admin` | 관리 상태: 카드 4개(서비스, 문서 색인, Git, 마지막 Re-index), Re-index 버튼(확인 창)과 보고서 (D029) |
+| `/p`, `/p?tag=`, `/p?q=` | 공개 아카이브: 왼쪽 공개 Tag, 가운데 검색과 목록 (로그인 없음, D024). 검색창은 일반 GET 폼 |
+| `/p/{slug}-{id}` | 공개 문서: 왼쪽 공개 Tag·공개 문서 목록, 가운데 760px 읽기 화면. 정식 주소가 아니면 301, 없거나 비공개면 404 (D016) |
 | `/api/*` | `next.config.ts`의 rewrites로 `http://backend:8080/api/*`에 넘긴다 |
 | 그 밖 (`/actuator/*` 등) | 넘기지 않는다. Next.js에 없는 경로라 404 |
 
@@ -42,11 +42,20 @@
 | 위치 | 내용 |
 |---|---|
 | `next.config.ts` | `/api/*` rewrites, standalone, `X-Powered-By` 끔, 모든 화면에 CSP·`nosniff`·`Referrer-Policy` (`CONTENT_SECURITY_POLICY`, D030). 보안 헤더는 nginx가 아니라 여기서만 낸다(D031 결론 6). `src/proxy.ts`가 만든 404에도 붙는다(2026-12-02 curl 확인) |
-| `src/app/layout.tsx` | 공통 틀, `lang="ko"` |
-| `src/app/page.tsx` | 첫 화면 |
-| `src/app/api-status.tsx` | ping을 부르는 client component |
-| `src/app/auth-status.tsx` | `/api/auth/me`로 로그인 상태 표시, 로그인 링크, 로그아웃(`X-XSRF-TOKEN` 헤더) |
-| `src/app/documents/**/page.tsx` | 목록·새 문서. 상세·편집은 Suspense로 감싼 껍데기 |
+| `src/app/layout.tsx` | 공통 틀, `lang="ko"`, 머리글(주소를 읽어 Suspense 안), 제목 틀 `%s · AI Thinking Archive` |
+| `src/app/page.tsx`, `home.module.css` | 홈 (로그인 여부로 두 갈래). 개수·소개 문장은 `src/lib/home.ts` |
+| `src/components/SiteHeader.tsx` | 머리글 막대 |
+| `src/lib/session.ts` | 로그인 상태(`/api/auth/me`)를 한 번 불러 여러 화면이 같이 쓴다(`useSession`), 로그아웃 |
+| `src/lib/login.ts` | 로그인 시작 경로 상수 (서버 화면에서도 쓰려고 hook 없는 파일에 둔다) |
+| `src/lib/time.ts`, `src/components/ui/Time.tsx` | 시각 표시: 목록은 상대 시각("3시간 전", 마우스를 올리면 정확한 시각), 문서 화면은 정확한 시각(#25). 브라우저 지역 시각으로 그린다 |
+| `src/components/ui/parts.tsx`, `ui.module.css` | 공통 부품: 유형·공개 범위 표시, Tag 칩, 상자, 빈 화면 안내, 안내 띠, 제목 줄, 로그인 필요 안내, 버튼 클래스 |
+| `src/components/ui/Icon.tsx` | 직접 그린 SVG 아이콘과 로고 마크(가지 모양). 아이콘 패키지 없음 |
+| `src/components/ui/ConfirmDialog.tsx` | 공개·공개 해제·보관·Re-index 확인 창(`<dialog>`) |
+| `src/components/DocumentList.tsx` | 홈·공개 목록이 같이 쓰는 목록 |
+| `src/components/DocumentPanel.tsx` | 문서 하나(정보 띠, 본문, 동작 버튼). 작업 화면 미리보기와 문서 화면이 같이 쓴다 |
+| `src/app/documents/page.tsx`, `workspace.module.css` | 세 칸 작업 화면 |
+| `src/app/documents/**/page.tsx` | 새 문서. 상세·편집은 Suspense로 감싼 껍데기 |
+| `src/app/p/PublicRail.tsx`, `public.module.css` | 공개 화면 왼쪽 칸 |
 | `src/app/p/[key]/page.tsx` | 공개 문서 (서버에서 Spring Boot 공개 API를 부른다) |
 | `src/proxy.ts` | `/p/:key`만: 정식 주소가 아니면 301, 없거나 비공개면 404 (Next.js 16의 proxy = 옛 middleware) |
 | `src/components/Markdown.tsx` | **렌더링·정제 컴포넌트 하나.** 내 문서·공개·미리보기가 같이 쓴다 (D021) |
@@ -54,8 +63,7 @@
 | `src/app/p/page.tsx` | 공개 목록 (서버에서 공개 목록·Tag API를 부른다) |
 | `src/app/admin/page.tsx` | 관리 상태 화면 |
 | `src/lib/search.ts` | 검색 안내 문장, 1글자 검색어 미리 안내 (D025) |
-| `src/components/DocumentMeta.tsx` | 제목·유형·Tag·요약 (글자 그대로, escape) |
-| `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 미리보기, 409 안내 |
+| `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 원문|미리보기, 본문 크기, 저장·공개, 409 안내 |
 | `src/components/DocumentDetail.tsx`, `DocumentEdit.tsx` | 상세·편집 화면 본체 |
 | `src/lib/api.ts` | 브라우저용 API 함수, CSRF 헤더, `ApiError` |
 | `src/lib/backend.ts` | 서버용 공개 API 호출 (쿠키 없이) |
@@ -68,7 +76,7 @@
 - `skipHtml`: Markdown 안의 생 HTML(`<script>`, `<img onerror>`, `<iframe>` 등)은 그리지 않는다.
 - `rehype-sanitize`(GitHub 허용 목록) → `rehype-highlight` 순서. 반대면 정제가 색상 클래스를 지운다.
 - 주소: `safeUrl()`이 `http`, `https`, `mailto`, 상대 경로, `#`만 남긴다. `javascript:`, `data:`, `vbscript:`, `//다른-사이트`는 빈 주소가 된다.
-- 제목·Tag·요약은 `DocumentMeta`가 React 기본 escape로 글자 그대로 보여 준다.
+- 제목·Tag·요약은 React 기본 escape로 글자 그대로 보인다(`DocumentList`, `TagChips` 등, `Markdown.test.tsx`가 확인).
 - HTML 문자열과 `dangerouslySetInnerHTML`은 쓰지 않는다.
 - 코드 색은 `globals.css`의 `--hl-*` 변수와 `.hljs-*` 클래스.
 
@@ -79,8 +87,16 @@
 - Tag가 7개 이상이면 "N개를 지워 주세요" 안내 + 저장 버튼 막힘. 서버도 거부한다.
 - 저장 409 → "다른 곳에서 먼저 바뀌었습니다 … 다시 불러오기".
 - 저장 500 `index_dirty` → "파일은 저장됐지만 목록·검색에 아직 반영되지 않았습니다 …", `reconcile_required` → "되돌리기도 실패했습니다 … RECONCILE_REQUIRED를 확인" (D026, `apiErrorMessage()`).
-- 공개: `window.confirm` 확인 뒤 `POST .../publish {version, confirm:true}`. 공개 해제·보관도 확인 뒤.
-- 새 문서는 항상 비공개(서버가 정함). 공개 범위는 편집 화면에서 바꾸지 않는다.
+- 공개: 확인 창(`ConfirmDialog`) 뒤 `POST .../publish {version, confirm:true}`. 공개 해제·보관도 확인 창 뒤.
+- 편집 화면의 [문서 공개하기]는 저장한 문서이고 저장하지 않은 변경이 없을 때만 누를 수 있다(지금 저장된 버전을 공개한다).
+- 본문이 1 MiB를 넘으면 저장 버튼이 막힌다(DOC-06, 서버도 거부). 크기에는 Front Matter가 빠져 있어 실제 파일은 조금 더 크다.
+- 새 문서는 항상 비공개(서버가 정함).
+
+### 화면 모양 (#25, D022)
+
+- 색·크기는 `globals.css` 변수만 바꾸면 모든 화면에 반영된다. 밝은 색은 Cobalt Archive 시안, 어두운 색은 같은 계열로 따로 정했다(시안에 없음).
+- 글꼴은 시스템 글꼴이다. 시안 글꼴(Space Grotesk 등)은 한글이 없고 외부 파일이 필요해 쓰지 않았다.
+- 화면 폭 기준: 작업 화면 1100px(미리보기 칸), 머리글 760px(☰ 메뉴), 편집 1000px(좌우 → 탭), 공개 900px(왼쪽 칸이 아래로).
 
 ### 공개 페이지와 주소 (D016)
 
@@ -132,7 +148,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 - 표준 출력 → Docker json-file, 10MB × 3개(`docker-compose.yml`의 `x-logging`).
 - 보기: `docker compose logs frontend`
 - 시작: `▲ Next.js 16.4.6`, `✓ Ready`.
-- 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[api-status] ...`, `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
+- 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[session] me failed`, `[session] logout failed`, `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
 - 공개 페이지: `[proxy] public page status=301 id=...`, `[proxy] public page status=404`, `[proxy] public page backend error`. 제목·본문은 남기지 않는다.
 - **부족한 점:** Next.js production 서버는 화면 요청마다 log를 남기지 않는다. `/api/*`는 backend 요청 log에, 공개 페이지 301·404는 위 proxy log에 남지만, 그 밖의 화면 요청(`/documents` 등) 결과는 남지 않는다(code-standards §1). 이 화면들은 브라우저에서 API를 부르므로 결과는 backend log로 확인한다.
 
@@ -141,8 +157,10 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | 이런 요구 | 볼 곳 |
 |---|---|
 | API 주소나 넘기는 경로를 바꾸고 싶다 | `next.config.ts`의 `rewrites`, `docker-compose.yml`의 `BACKEND_URL` |
-| 첫 화면 내용 | `src/app/page.tsx` |
-| 로그인 표시·버튼 | `src/app/auth-status.tsx` |
+| 첫 화면 내용·개수·소개 문장 | `src/app/page.tsx`, `src/lib/home.ts` |
+| 로그인 표시·버튼, 메뉴 | `src/components/SiteHeader.tsx` |
+| 버튼·표시·Tag·상자 모양 | `src/components/ui/ui.module.css` |
+| 아이콘·로고 | `src/components/ui/Icon.tsx` |
 | 다른 POST 요청을 만들 때 CSRF 헤더 | `src/lib/api.ts`의 `request()`가 붙인다 |
 | CSP(허용 출처) | `next.config.ts`의 `CONTENT_SECURITY_POLICY` (D030. 외부 스크립트·폰트를 쓰려면 여기를 바꿔야 한다) |
 | 색·글꼴·간격 | `src/app/globals.css`의 변수 (D022) |

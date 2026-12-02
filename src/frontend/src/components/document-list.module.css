@@ -1,0 +1,95 @@
+/* 문서 목록 (#25) */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--border-muted);
+}
+
+.row:first-child {
+  border-top: none;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.icon {
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+
+.thought {
+  color: var(--type-thought);
+}
+
+.design {
+  color: var(--type-design);
+}
+
+.decision {
+  color: var(--type-decision);
+}
+
+.query {
+  color: var(--type-query);
+}
+
+.main {
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.title {
+  color: var(--foreground);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.title:hover {
+  color: var(--accent);
+}
+
+.summary {
+  display: -webkit-box;
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.tags {
+  margin-top: 0.35rem;
+}
+
+.when {
+  font-size: var(--text-xs);
+  padding-top: 0.2rem;
+}
+
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .when {
+    grid-column: 2;
+    padding-top: 0;
+  }
+}

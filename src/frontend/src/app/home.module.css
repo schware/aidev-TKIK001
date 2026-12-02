@@ -1,0 +1,39 @@
+/* 홈 화면 (#25) */
+.hero {
+  margin: 0.5rem 0 1.75rem;
+  padding: 1.75rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--background) 100%);
+}
+
+.heroTitle {
+  margin: 0 0 0.4rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.heroText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.ownerHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ownerTitle {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pad {
+  padding: 1rem 1rem 0;
+}

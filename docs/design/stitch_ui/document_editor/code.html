@@ -1,0 +1,285 @@
+<!DOCTYPE html><html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>문서 작성·편집 및 공개 — AI Thinking Archive v0.9.1</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDCC3',
+        'light-on-secondary-container': '#4D2600',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#1A1B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E8E7F3',
+        'light-surface-container-highest': '#E2E1ED',
+        'light-on-surface': '#1A1B23',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col max-w-[1440px] mx-auto bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Task Flow Header (Back + Scope + Save/Publish Actions) -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../owner-workspace/OwnerWorkspace.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">내 문서</span>
+        </a>
+        <div class="h-5 w-px bg-light-outline-variant" aria-hidden="true"></div>
+        <span data-component-id="badge-scope-private" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-high text-light-on-surface-variant border border-light-outline-variant">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">비공개 (기본값)</span>
+        </span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+          <span>ATOMIC_MOVE · Git 커밋 완료</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">12.4 KiB / 1 MiB</span>
+        <button id="save-btn" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">저장하기</span>
+        </button>
+        <button id="publish-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">문서 공개하기</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Front Matter Form Strip (DOC-03 ~ DOC-05) -->
+    <section class="bg-light-surface-container-low border-b border-light-outline-variant px-gutter-lg py-gutter-md grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+      <div class="lg:col-span-2 flex flex-col gap-gutter-xs">
+        <label for="doc-type" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">유형 (type)</label>
+        <select id="doc-type" class="w-full px-gutter-sm py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          <option value="query" selected>query (SQL)</option>
+          <option value="decision">decision</option>
+          <option value="design">design</option>
+          <option value="thought">thought</option>
+        </select>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
+        <label for="doc-title" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">제목 (1~200자)</label>
+        <input id="doc-title" type="text" value="권한 필터 포함 MySQL ngram 통합 검색 쿼리" class="w-full px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <label for="tag-input" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Keywords / Tag (최대 6개)</label>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">3 / 6 사용</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest border border-light-outline-variant">
+          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
+            <span>mysql</span>
+            <button type="button" aria-label="Remove mysql tag" class="text-light-outline hover:text-light-error">×</button>
+          </span>
+          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
+            <span>security</span>
+            <button type="button" aria-label="Remove security tag" class="text-light-outline hover:text-light-error">×</button>
+          </span>
+          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
+            <span>DOCUMENTS.SEARCH</span>
+            <button type="button" aria-label="Remove tag" class="text-light-outline hover:text-light-error">×</button>
+          </span>
+          <input id="tag-input" type="text" placeholder="Tag 추가 (Enter)..." class="flex-1 min-w-[120px] border-0 p-0 text-body-sm text-light-on-surface focus:ring-0 bg-transparent">
+        </div>
+      </div>
+
+      <div class="lg:col-span-12 flex flex-col gap-gutter-xs">
+        <label for="doc-summary" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">요약 (검색 인덱스 대상 · 최대 1,000자)</label>
+        <input id="doc-summary" type="text" value="비로그인 요청에는 scope=&#39;PUBLIC&#39;을 쿼리 단계에서 강제하고 Tag 밑줄(_) 이스케이프를 검증한다." class="w-full px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </div>
+    </section>
+
+    <!-- Split Markdown Editor & Next.js Sanitized Preview -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0">
+      <!-- Left: Raw Markdown Input -->
+      <section class="border-r border-light-outline-variant bg-light-surface-container-lowest flex flex-col">
+        <div class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant bg-light-surface flex items-center justify-between">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Markdown 원문 (본문은 DB에 저장되지 않음)</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline">private/12345678/20261202-4a8e...md</span>
+        </div>
+        <textarea id="md-editor" class="flex-1 w-full p-gutter-lg border-0 resize-none font-mono text-mono-md text-light-on-surface bg-light-surface-container-lowest focus:ring-0" rows="20">## 1. 권한 필터 적용 원칙 (SRCH-01)
+
+모든 목록·검색 쿼리는 결과를 받은 뒤 걸러내지 않고, SQL 조회 단계에서 소유자 또는 `PUBLIC` 조건을 강제한다.
+
+```sql
+SELECT id, uuid, title, type, summary, keywords, updated_at
+FROM documents
+WHERE scope = &#39;PUBLIC&#39;
+  AND MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)
+ORDER BY updated_at DESC
+LIMIT 20;
+```
+
+## 2. Tag Exact Match 이스케이프 (T-17)
+
+Tag에 `_`가 허용되므로 `\`, `%`, `_`를 `\`로 이스케이프하여 `ORDER_ITEM` 검색에 `ORDERXITEM`이 걸리지 않도록 한다.</textarea>
+      </section>
+
+      <!-- Right: Next.js Sanitized Preview -->
+      <section class="bg-light-surface flex flex-col">
+        <div class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Next.js 정제 미리보기 (ARC-09 · XSS 차단)</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">Sanitized HTML</span>
+        </div>
+        <div id="md-preview" class="flex-1 p-gutter-xl overflow-y-auto flex flex-col gap-gutter-md max-w-prose">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">1. 권한 필터 적용 원칙 (SRCH-01)</h2>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
+            모든 목록·검색 쿼리는 결과를 받은 뒤 걸러내지 않고, SQL 조회 단계에서 소유자 또는 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">PUBLIC</code> 조건을 강제한다.
+          </p>
+          <pre class="p-gutter-md rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-md overflow-x-auto"><code>SELECT id, uuid, title, type, summary, keywords, updated_at
+FROM documents
+WHERE scope = &#39;PUBLIC&#39;
+  AND MATCH(title, summary, keywords) AGAINST(:query IN BOOLEAN MODE)
+ORDER BY updated_at DESC
+LIMIT 20;</code></pre>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">2. Tag Exact Match 이스케이프 (T-17)</h2>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
+            Tag에 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">_</code>가 허용되므로 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">\</code>, <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">%</code>, <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">_</code>를 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">\</code>로 이스케이프하여 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">ORDER_ITEM</code> 검색에 <code class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container">ORDERXITEM</code>이 걸리지 않도록 한다.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Explicit Publish Confirmation Modal (STO-03) -->
+  <dialog id="editor-publish-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="ed-modal-title" aria-describedby="ed-modal-desc" class="p-0 rounded-md bg-light-surface-container-lowest border border-light-outline-variant max-w-md w-full backdrop:bg-light-on-surface/40">
+    <div class="p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="ed-modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">문서를 공개로 전환할까요?</h2>
+          <p id="ed-modal-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            공개된 문서는 로그인하지 않은 방문자도 읽을 수 있으며, 파일이 public/ 디렉터리로 이동합니다. 공개되어도 되는 내용만 포함되었는지 확인하세요 (SEC-08).
+          </p>
+        </div>
+        <button id="ed-close-btn" type="button" aria-label="Close dialog" class="p-1 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <button id="ed-cancel-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">취소</span>
+        </button>
+        <button id="ed-confirm-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-light-primary text-light-on-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">문서 공개하기</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('editor-publish-modal');
+      document.getElementById('publish-btn').addEventListener('click', () => modal.showModal());
+      document.getElementById('ed-close-btn').addEventListener('click', () => modal.close());
+      document.getElementById('ed-cancel-btn').addEventListener('click', () => modal.close());
+      document.getElementById('ed-confirm-btn').addEventListener('click', () => modal.close());
+    })();
+  </script>
+
+
+</body></html>

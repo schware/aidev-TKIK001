@@ -1,0 +1,246 @@
+/* 머리글 막대 (#25, Cobalt Archive 시안): 밝은 막대, 아래 가는 선, 위에 붙어 있음 */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+  color: var(--header-fg);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: var(--page-width);
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--header-fg);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  color: var(--header-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: background var(--ease), color var(--ease);
+}
+
+.navLink:hover {
+  text-decoration: none;
+  background: var(--surface);
+  color: var(--header-fg);
+}
+
+.navLink[aria-current="page"] {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--border-muted);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--text-xs);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--public);
+}
+
+.whoName {
+  font-family: var(--font-mono);
+}
+
+.whoRole {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.newButton,
+.login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--ease);
+}
+
+.newButton:hover,
+.login:hover {
+  text-decoration: none;
+  background: var(--primary-hover);
+}
+
+.menuButton {
+  display: none;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--header-fg);
+}
+
+/* 계정 메뉴: 첫 글자 동그라미를 누르면 펼친다. */
+.account {
+  position: relative;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.avatar::-webkit-details-marker {
+  display: none;
+}
+
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  min-width: 200px;
+  padding: 0.4rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px rgba(26, 27, 35, 0.12);
+}
+
+.dropdownHead {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.3rem 1rem 0.6rem;
+  border-bottom: 1px solid var(--border-muted);
+  font-size: var(--text-sm);
+}
+
+.dropdownHead span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.dropdownItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.notice {
+  max-width: var(--page-width);
+  margin: 0.75rem auto 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-subtle);
+  font-size: var(--text-sm);
+}
+
+/* 좁은 화면: 이름·로그인명 숨김, 메뉴는 ☰로 펼침 */
+@media (max-width: 960px) {
+  .who {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .menuButton {
+    display: inline-flex;
+  }
+
+  .brandName,
+  .newLabel {
+    display: none;
+  }
+
+  .nav {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 60px;
+    z-index: 19;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--header-bg);
+  }
+
+  .navOpen {
+    display: flex;
+  }
+}

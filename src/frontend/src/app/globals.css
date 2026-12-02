@@ -3,39 +3,96 @@
  * 화면별 모양은 각 화면의 *.module.css에 있다.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #1f2328;
-  --muted: #59636e;
-  --border: #d1d9e0;
-  --accent: #0969da;
-  --danger: #cf222e;
-  --public: #1a7f37;
-  --code-bg: #f6f8fa;
+  /* 색: Cobalt Archive 시안(docs/design/stitch_ui, Sun&Moon 2026-12-02)의 밝은 모드 */
+  --background: #faf8ff;
+  --card: #ffffff;
+  --foreground: #1a1b23;
+  --muted: #5d5f6e;
+  --border: #c4c5d7;
+  --border-muted: #e2e1ed;
+  --surface: #f3f2fe;
+  --surface-hover: #e8e7f3;
+  --accent: #0037b0;
+  --accent-subtle: #e3e8ff;
+  --highlight: #d97707;
+  --danger: #ba1a1a;
+  --danger-subtle: #ffdad6;
+  --warning: #b45309;
+  --warning-subtle: #fef3c7;
+  --public: #15803d;
+  --public-subtle: #dcfce7;
+  --primary: #0037b0;
+  --primary-hover: #1d4ed8;
+  --primary-fg: #ffffff;
+  --code-bg: #f3f2fe;
+
+  /* 머리글 막대 */
+  --header-bg: #ffffff;
+  --header-fg: #1a1b23;
+  --header-muted: #5d5f6e;
+
+  /* 문서 유형 색 (TKIK001-D017: thought, design, decision, query) */
+  --type-thought: #7c4dcc;
+  --type-design: #0037b0;
+  --type-decision: #904d00;
+  --type-query: #0f766e;
+
   --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "D2Coding", monospace;
-  --page-width: 860px;
+
+  /* 크기·모양 (시안: 4/8px 간격, 모서리 6·8·12px) */
+  --page-width: 1440px;
+  --prose-width: 760px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --gap: 1rem;
+  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+  --ease: 120ms ease-out;
 
   /* 코드 색상 (rehype-highlight / highlight.js 클래스, TKIK001-D021) */
-  --hl-keyword: #cf222e;
+  --hl-keyword: #ba1a1a;
   --hl-string: #0a3069;
-  --hl-number: #0550ae;
+  --hl-number: #0037b0;
   --hl-comment: #6e7781;
-  --hl-function: #8250df;
+  --hl-function: #7c4dcc;
 }
 
+/* 어두운 모드: 시안에는 밝은 색만 있어 같은 계열로 맞췄다(#25). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0d1117;
-    --foreground: #e6edf3;
-    --muted: #9198a1;
-    --border: #3d444d;
-    --accent: #4493f8;
-    --danger: #f85149;
-    --public: #3fb950;
-    --code-bg: #161b22;
-    --hl-keyword: #ff7b72;
+    --background: #121319;
+    --card: #181922;
+    --foreground: #e3e1ec;
+    --muted: #a9abbd;
+    --border: #3a3c4a;
+    --border-muted: #2a2c38;
+    --surface: #1b1c26;
+    --surface-hover: #252736;
+    --accent: #b6c4ff;
+    --accent-subtle: #1e2a55;
+    --highlight: #f5a524;
+    --danger: #ffb4ab;
+    --danger-subtle: #3b1414;
+    --warning: #f5b544;
+    --warning-subtle: #33260c;
+    --public: #4ade80;
+    --public-subtle: #12301e;
+    --primary: #2f5be0;
+    --primary-hover: #4069e8;
+    --primary-fg: #ffffff;
+    --code-bg: #1b1c26;
+    --header-bg: #181922;
+    --header-fg: #e3e1ec;
+    --header-muted: #a9abbd;
+    --type-thought: #c4a5ff;
+    --type-design: #b6c4ff;
+    --type-decision: #ffb77c;
+    --type-query: #5eead4;
+    --hl-keyword: #ff8b80;
     --hl-string: #a5d6ff;
-    --hl-number: #79c0ff;
+    --hl-number: #b6c4ff;
     --hl-comment: #8b949e;
     --hl-function: #d2a8ff;
   }
@@ -54,18 +111,31 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family: var(--font-sans);
+  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
+/* 화면 본문. 머리글 아래에 놓인다. */
 main {
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 1.5rem 1rem 4rem;
 }
 
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
 a {
   color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
 }
 
 button,
@@ -76,17 +146,54 @@ textarea {
   color: inherit;
 }
 
+/* 기본 버튼. 모양을 더 고르려면 components/ui/ui.module.css의 btn 클래스를 쓴다. */
 button {
-  padding: 0.35rem 0.9rem;
+  padding: 0.3rem 0.85rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--code-bg);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: background var(--ease), border-color var(--ease);
+  line-height: 1.4;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-hover);
 }
 
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 화면 읽기 프로그램에만 보이는 글 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 [role="alert"] {

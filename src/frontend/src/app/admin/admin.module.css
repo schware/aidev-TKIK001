@@ -1,39 +1,179 @@
-.section {
-  margin: 1.5rem 0;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+/* 관리 화면 (#25, Cobalt Archive 시안) */
+.page {
+  max-width: 1200px;
 }
 
-.grid {
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.cards {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.3rem 1rem;
-  margin: 0 0 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.grid dt {
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.pill {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ok {
+  background: var(--public-subtle);
+  color: var(--public);
+}
+
+.warn {
+  background: var(--warning-subtle);
+  color: var(--warning);
+}
+
+.bad {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.neutral {
+  background: var(--surface);
   color: var(--muted);
 }
 
-.grid dd {
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.warn {
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.small {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.danger {
+  margin: 0;
   color: var(--danger);
 }
 
-.note {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .report {
-  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
 }
 
-.report code {
+.reportHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.reportHead h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.tag {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.reportFacts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.reportFacts dt {
+  color: var(--muted);
+}
+
+.reportFacts dd {
+  margin: 0;
+}
+
+.reportBody h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: var(--text-sm);
+}
+
+.reportBody ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: var(--text-sm);
+}
+
+.reportBody code {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--text-xs);
 }
