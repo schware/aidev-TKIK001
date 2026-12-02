@@ -77,7 +77,7 @@ class FileDbValueConversionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Markdown", "a,b", "50%", "snake_case", "a/b", "has space", ""})
+    @ValueSource(strings = {"a,b", "50%", "a/b", "has space", "", ".hidden", "end.", "a..b", "V$SESSION", "#tmp", "[dbo]"})
     void keywordsRejectInvalidTag(String tag) {
         assertThatThrownBy(() -> Keywords.toDbValue(List.of(tag)))
                 .isInstanceOf(InvalidFileValueException.class);
@@ -91,6 +91,8 @@ class FileDbValueConversionTest {
                 .isInstanceOf(InvalidFileValueException.class);
         assertThatThrownBy(() -> Keywords.toDbValue(List.of("a", "a")))
                 .isInstanceOf(InvalidFileValueException.class);
+        assertThatThrownBy(() -> Keywords.toDbValue(List.of("Orders", "ORDERS")))
+                .isInstanceOf(InvalidFileValueException.class);
         assertThatThrownBy(() -> Keywords.toDbValue(Arrays.asList("a", null)))
                 .isInstanceOf(InvalidFileValueException.class);
     }
@@ -100,5 +102,41 @@ class FileDbValueConversionTest {
     void keywordsRejectBrokenDbValue(String dbValue) {
         assertThatThrownBy(() -> Keywords.fromDbValue(dbValue))
                 .isInstanceOf(InvalidFileValueException.class);
+    }
+
+    // ---- TKIK001-D017: Tag 규칙 변경 ----
+
+    @Test
+    void d017_keywordsKeepCaseAndAllowUnderscoreAndDot() {
+        List<String> tags = List.of("ORDER_ITEM", "SALES.CUSTOMER_MASTER", "dbo.Orders", "sql-tuning");
+        String db = Keywords.toDbValue(tags);
+        assertThat(db).isEqualTo(",ORDER_ITEM,SALES.CUSTOMER_MASTER,dbo.Orders,sql-tuning,");
+        assertThat(Keywords.fromDbValue(db)).containsExactlyElementsOf(tags);
+    }
+
+    @Test
+    void d017_normalizeTrimsJoinsSpacesAndDropsCaseInsensitiveDuplicates() {
+        assertThat(Keywords.normalize(Arrays.asList("  query  tuning ", "ORDER_ITEM", "order_item", "", null, "a--b")))
+                .containsExactly("query-tuning", "ORDER_ITEM", "a-b");
+        assertThat(Keywords.normalize(null)).isEmpty();
+    }
+
+    @Test
+    void d017_normalizeRejectsSevenTags() {
+        assertThatThrownBy(() -> Keywords.normalize(List.of("a", "b", "c", "d", "e", "f", "g")))
+                .isInstanceOf(InvalidFileValueException.class)
+                .hasMessageContaining("at most 6");
+    }
+
+    @Test
+    void d017_likePatternEscapesUnderscoreAndPercent() {
+        assertThat(Keywords.likePattern("ORDER_ITEM")).isEqualTo("%,ORDER\\_ITEM,%");
+        assertThat(Keywords.likePattern("a.b")).isEqualTo("%,a.b,%");
+    }
+
+    @Test
+    void d017_queryTypeConvertsBothWays() {
+        assertThat(DocumentType.fromFileValue("query")).isEqualTo(DocumentType.QUERY);
+        assertThat(DocumentType.QUERY.fileValue()).isEqualTo("query");
     }
 }

@@ -148,7 +148,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 요구사항: OPS-03, OPS-04, STO-09 · 테스트: T-34
 
 1. 서비스 계정에서 백업 User Service를 실행한다.
-2. `/srv/ai-thinking-archive/run/archive-git.lock` 락 획득 여부를 확인한다.
+2. `/srv/data/aidev-tkik001/run/archive-git.lock` 락 획득 여부를 확인한다.
 3. 앱 관리 경로의 변경만 검증·stage/commit한 뒤 비공개 원격으로 Push한다.
 4. 종료 코드, Push 시각, 원격 상태를 확인한다. Push만 성공하고 미커밋 파일이 남은 상태를 성공으로 처리하지 않는다.
 

@@ -1,0 +1,290 @@
+package io.github.schware.archive.document;
+
+import io.github.schware.archive.audit.AuditEvent;
+import io.github.schware.archive.audit.AuditEventRepository;
+import io.github.schware.archive.audit.AuditEventType;
+import io.github.schware.archive.audit.AuditTargetType;
+import io.github.schware.archive.common.value.InvalidFileValueException;
+import io.github.schware.archive.document.file.DocumentFileStore;
+import io.github.schware.archive.document.file.FrontMatter;
+import io.github.schware.archive.document.file.FrontMatterCodec;
+import io.github.schware.archive.document.file.StorageException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
+
+/**
+ * 소유자 문서의 생성·수정·보관·읽기 (STO-01, STO-05, STO-06, DOC-01~07, AUTHZ-02, TKIK001-D017, D018, D019).
+ *
+ * <p>순서 (File-first, STO-01):
+ * <ol>
+ *   <li>입력 검사·다듬기 (DOC-04, DOC-05)</li>
+ *   <li>서버 값(UUID, 소유자, 공개 범위, 만든 시각) 정하기 (DOC-03)</li>
+ *   <li>문서 잠금 → 임시 파일 쓰기 → 다시 읽어 검사 → 원자적 이동</li>
+ *   <li>DB 인덱스와 감사 이벤트를 한 트랜잭션으로 저장</li>
+ * </ol>
+ * Git commit(6단계)은 D8, 파일은 썼는데 DB가 실패한 경우의 상태 표시({@code INDEX_DIRTY})는 D7에서 한다.
+ * 지금은 그 경우 ERROR log를 남기고 500으로 응답한다.
+ *
+ * <p>모든 조회는 소유자 조건을 DB에 건다. 다른 소유자의 문서는 없는 문서와 같다(404).
+ */
+@Service
+public class DocumentService {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
+    private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC);
+    /** 문서 잠금 줄 수. UUID 해시로 나눈다. 같은 문서는 항상 같은 잠금을 쓴다(STO-01 3단계). */
+    private static final int LOCK_STRIPES = 64;
+
+    private final DocumentRepository documents;
+    private final AuditEventRepository audits;
+    private final DocumentFileStore store;
+    private final FrontMatterCodec codec;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+    private final ReentrantLock[] locks = new ReentrantLock[LOCK_STRIPES];
+
+    /**
+     * @param documents 문서 인덱스 저장소
+     * @param audits    감사 이벤트 저장소
+     * @param store     문서 파일 저장소
+     * @param codec     Front Matter 읽기·쓰기
+     * @param tx        DB 트랜잭션
+     * @param clock     시계 (UTC)
+     */
+    public DocumentService(DocumentRepository documents, AuditEventRepository audits, DocumentFileStore store,
+                           FrontMatterCodec codec, TransactionTemplate tx, Clock clock) {
+        this.documents = documents;
+        this.audits = audits;
+        this.store = store;
+        this.codec = codec;
+        this.tx = tx;
+        this.clock = clock;
+        for (int i = 0; i < LOCK_STRIPES; i++) {
+            locks[i] = new ReentrantLock();
+        }
+    }
+
+    /**
+     * 새 문서를 만든다. 공개 범위는 항상 비공개다(ARC-05).
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param input   입력
+     * @return 만든 문서 (본문 포함)
+     * @throws InvalidFileValueException 입력이 규칙에 맞지 않을 때 (400)
+     * @throws StorageException          파일을 쓰지 못했을 때 (500)
+     */
+    public DocumentView create(long ownerId, DocumentInput input) {
+        Clean in = clean(input);
+        String uuid = UUID.randomUUID().toString();
+        Instant now = now();
+        String path = "private/" + OwnerIds.toFileValue(ownerId) + "/" + FILE_DATE.format(now) + "-" + uuid + ".md";
+        FrontMatter fm = new FrontMatter(uuid, in.title, in.type.fileValue(), DocumentScope.PRIVATE.fileValue(),
+                OwnerIds.toFileValue(ownerId), in.summary, in.tags, now, now);
+        return withLock(uuid, () -> {
+            writeFile(path, fm, in.body);
+            Document saved = indexAfterFileWrite(uuid, () -> {
+                Document d = documents.saveAndFlush(new Document(uuid, path, ownerId, DocumentScope.PRIVATE,
+                        in.title, in.type, in.summary, Keywords.toDbValue(in.tags), now));
+                audits.save(new AuditEvent(AuditEventType.DOCUMENT_CREATED, ownerId, AuditTargetType.DOCUMENT, uuid, now));
+                return d;
+            });
+            log.info("document created uuid={} type={}", uuid, in.type.fileValue());
+            return DocumentView.of(saved, in.body);
+        });
+    }
+
+    /**
+     * 소유자 문서를 고친다. 제목·유형·요약·Tag·본문만 바뀐다(DOC-03).
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param uuid    문서 UUID
+     * @param input   입력. {@code version}은 마지막으로 읽은 버전이어야 한다(STO-07)
+     * @return 고친 문서 (본문 포함, 새 버전)
+     * @throws DocumentNotFoundException 없거나 다른 소유자의 문서 (404)
+     * @throws VersionConflictException  버전이 다를 때 (409)
+     * @throws InvalidFileValueException 입력이 규칙에 맞지 않을 때 (400)
+     * @throws StorageException          파일을 쓰지 못했을 때 (500)
+     */
+    public DocumentView update(long ownerId, String uuid, DocumentInput input) {
+        Clean in = clean(input);
+        if (input.version() == null) {
+            throw new InvalidFileValueException("version is required");
+        }
+        return withLock(uuid, () -> {
+            Document current = findOwned(ownerId, uuid);
+            if (!current.getVersion().equals(input.version())) {
+                throw new VersionConflictException(current.getVersion());
+            }
+            Instant now = now();
+            FrontMatter fm = new FrontMatter(uuid, in.title, in.type.fileValue(), current.getScope().fileValue(),
+                    OwnerIds.toFileValue(ownerId), in.summary, in.tags, current.getCreatedAt(), now);
+            writeFile(current.getFilePath(), fm, in.body);
+            Document saved = indexAfterFileWrite(uuid, () -> {
+                Document d = documents.findByUuidAndOwnerGithubId(uuid, ownerId)
+                        .orElseThrow(DocumentNotFoundException::new);
+                d.edit(in.title, in.type, in.summary, Keywords.toDbValue(in.tags), now);
+                Document flushed = documents.saveAndFlush(d);
+                audits.save(new AuditEvent(AuditEventType.DOCUMENT_UPDATED, ownerId, AuditTargetType.DOCUMENT, uuid, now));
+                return flushed;
+            });
+            log.info("document updated uuid={} version={}", uuid, saved.getVersion());
+            return DocumentView.of(saved, in.body);
+        });
+    }
+
+    /**
+     * 소유자 문서를 보관한다 (STO-05, STO-06).
+     *
+     * <p>파일을 {@code .archive/}로 먼저 옮기고 인덱스 행을 지운다. DB가 실패하면 파일을 원래 자리로 되돌린다.
+     * 되돌리기도 실패하면 운영 장애로 ERROR log를 남긴다(T-21).
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param uuid    문서 UUID
+     * @throws DocumentNotFoundException 없거나 다른 소유자의 문서 (404)
+     * @throws StorageException          파일을 옮기지 못했을 때 (500)
+     */
+    public void archive(long ownerId, String uuid) {
+        withLock(uuid, () -> {
+            Document current = findOwned(ownerId, uuid);
+            String from = current.getFilePath();
+            String to = DocumentFileStore.archivePathOf(from);
+            store.move(from, to);
+            try {
+                Instant now = now();
+                tx.executeWithoutResult(status -> {
+                    Document d = documents.findByUuidAndOwnerGithubId(uuid, ownerId)
+                            .orElseThrow(DocumentNotFoundException::new);
+                    documents.delete(d);
+                    documents.flush();
+                    audits.save(new AuditEvent(AuditEventType.DOCUMENT_ARCHIVED, ownerId, AuditTargetType.DOCUMENT, uuid, now));
+                });
+            } catch (RuntimeException dbFailure) {
+                try {
+                    store.move(to, from);
+                    log.warn("document archive rolled back: index update failed uuid={}", uuid);
+                } catch (RuntimeException restoreFailure) {
+                    log.error("OPERATION_FAILURE document archive rollback failed: file is in .archive but index "
+                            + "still lists it uuid={} archivedPath={}", uuid, to);
+                }
+                throw dbFailure;
+            }
+            log.info("document archived uuid={}", uuid);
+            return null;
+        });
+    }
+
+    /**
+     * 소유자 문서를 본문과 함께 읽는다.
+     *
+     * @param ownerId 로그인한 소유자 GitHub ID
+     * @param uuid    문서 UUID
+     * @return 문서
+     * @throws DocumentNotFoundException 없거나 다른 소유자의 문서 (404)
+     * @throws StorageException          파일을 읽지 못했을 때 (500)
+     */
+    public DocumentView read(long ownerId, String uuid) {
+        Document d = findOwned(ownerId, uuid);
+        return DocumentView.of(d, readBody(d));
+    }
+
+    /**
+     * 인덱스 행에 해당하는 파일의 본문을 읽는다. 공개 문서 읽기도 이 메서드를 쓴다.
+     *
+     * @param d 문서 인덱스 행
+     * @return 본문 (Front Matter 제외)
+     * @throws StorageException 파일이 없거나, 읽지 못하거나, 형식이 깨졌거나, UUID가 다를 때
+     */
+    String readBody(Document d) {
+        try {
+            FrontMatterCodec.Parsed parsed = codec.read(store.read(d.getFilePath()));
+            if (!parsed.frontMatter().uuid().equals(d.getUuid())) {
+                throw new StorageException("document file uuid does not match index");
+            }
+            return parsed.body();
+        } catch (InvalidFileValueException | StorageException e) {
+            log.error("document file unreadable uuid={} reason={}", d.getUuid(), e.getMessage());
+            throw e instanceof StorageException se ? se : new StorageException("document file is invalid", e);
+        }
+    }
+
+    private Document findOwned(long ownerId, String uuid) {
+        return documents.findByUuidAndOwnerGithubId(uuid, ownerId).orElseThrow(DocumentNotFoundException::new);
+    }
+
+    private void writeFile(String path, FrontMatter fm, String body) {
+        String content = codec.write(fm, body);
+        if (content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > DocumentRules.MAX_FILE_BYTES) {
+            throw new InvalidFileValueException("document exceeds " + DocumentRules.MAX_FILE_BYTES + " bytes");
+        }
+        store.write(path, content, written -> {
+            FrontMatterCodec.Parsed back = codec.read(written);
+            if (!back.frontMatter().equals(fm) || !back.body().equals(body)) {
+                throw new StorageException("document file did not round-trip");
+            }
+        });
+    }
+
+    private Document indexAfterFileWrite(String uuid, java.util.function.Supplier<Document> work) {
+        try {
+            return tx.execute(status -> work.get());
+        } catch (RuntimeException e) {
+            // 파일은 이미 바뀌었다. 상태 표시(INDEX_DIRTY)와 재처리는 D7(STO-02)에서 한다.
+            log.error("INDEX_DIRTY document file written but index update failed uuid={} error={}",
+                    uuid, e.getClass().getSimpleName());
+            throw e;
+        }
+    }
+
+    private <T> T withLock(String uuid, java.util.function.Supplier<T> work) {
+        ReentrantLock lock = locks[Math.floorMod(uuid.hashCode(), LOCK_STRIPES)];
+        lock.lock();
+        try {
+            return work.get();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    /** 입력을 다듬고 검사한다 (DOC-04, DOC-05). DTO와 Front Matter 재파싱이 같은 규칙을 쓴다(T-17). */
+    private static Clean clean(DocumentInput input) {
+        if (input == null) {
+            throw new InvalidFileValueException("request body is required");
+        }
+        String title = input.title() == null ? null : input.title().strip();
+        DocumentRules.checkTitle(title);
+        String summary = input.summary() == null ? null : input.summary().replace("\r\n", "\n").strip();
+        if (summary != null && summary.isEmpty()) {
+            summary = null;
+        }
+        DocumentRules.checkSummary(summary);
+        if (input.type() == null) {
+            throw new InvalidFileValueException("type is required");
+        }
+        DocumentType type = DocumentType.fromFileValue(input.type());
+        List<String> tags = Keywords.normalize(input.tags());
+        String body = input.body() == null ? "" : input.body().replace("\r\n", "\n");
+        return new Clean(title, type, summary, tags, body);
+    }
+
+    private record Clean(String title, DocumentType type, String summary, List<String> tags, String body) {
+        Clean {
+            Objects.requireNonNull(body);
+        }
+    }
+}

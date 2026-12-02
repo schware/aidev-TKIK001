@@ -6,6 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 
@@ -25,6 +29,17 @@ public class TestcontainersConfiguration {
     private static final MySQLContainer MYSQL = new MySQLContainer(DockerImageName.parse("mysql:8.4"))
             .withTmpFs(Map.of("/var/lib/mysql", "rw"))
             .withStartupTimeout(Duration.ofMinutes(5));
+
+    /** 테스트용 문서 루트 ({@code application-test.properties}의 ARCHIVE_CONTENTS_DIR와 같은 곳) */
+    public static final Path CONTENTS = Path.of(System.getProperty("java.io.tmpdir"), "archive-test-contents");
+
+    static {
+        try {
+            Files.createDirectories(CONTENTS);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     @Bean
     @ServiceConnection

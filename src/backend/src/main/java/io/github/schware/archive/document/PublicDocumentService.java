@@ -17,12 +17,15 @@ import java.util.Optional;
 public class PublicDocumentService {
 
     private final DocumentRepository documents;
+    private final DocumentService documentService;
 
     /**
-     * @param documents 문서 저장소
+     * @param documents       문서 저장소
+     * @param documentService 본문 읽기
      */
-    public PublicDocumentService(DocumentRepository documents) {
+    public PublicDocumentService(DocumentRepository documents, DocumentService documentService) {
         this.documents = documents;
+        this.documentService = documentService;
     }
 
     /**
@@ -33,6 +36,7 @@ public class PublicDocumentService {
      *
      * @param id 요청 경로의 id
      * @return 공개 문서 정보. 형식이 틀렸거나, 비공개이거나, 없으면 빈 값
+     * @throws io.github.schware.archive.document.file.StorageException 인덱스에는 있는데 파일을 읽지 못할 때 (500)
      */
     public Optional<PublicDocument> find(String id) {
         return PublicDocumentKeys.parse(id)
@@ -61,7 +65,7 @@ public class PublicDocumentService {
         String id = canonicalId(doc);
         String slug = PublicDocumentKeys.slugOf(doc.getTitle());
         return new PublicDocument(id, slug, PublicDocumentKeys.pagePath(slug, id),
-                doc.getTitle(), doc.getType().fileValue(), doc.getSummary(), doc.getKeywordList(),
+                doc.getTitle(), doc.getType().fileValue(), doc.getSummary(), doc.getKeywordList(), documentService.readBody(doc),
                 doc.getCreatedAt(), doc.getUpdatedAt());
     }
 }

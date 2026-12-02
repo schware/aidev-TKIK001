@@ -63,6 +63,7 @@ class DocumentAccessTest {
         jdbc.update("DELETE FROM audit_events");
         jdbc.update("DELETE FROM documents");
         jdbc.update("DELETE FROM users");
+        ContentsTestSupport.clean();
         insertUser(OWNER_ID, "ACTIVE");
         insertDoc(PRIVATE_UUID, OWNER_ID, "PRIVATE", PRIVATE_TITLE, ",secret-tag,", "2026-12-01 00:00:00");
         insertDoc(PUBLIC_UUID, OWNER_ID, "PUBLIC", "AI Thinking Notes v2", ",ai,notes,", "2026-12-02 00:00:00");
@@ -81,6 +82,9 @@ class DocumentAccessTest {
                         + "version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'THOUGHT', ?, ?, 0, ?, ?)",
                 uuid, dir + "/20261201-" + uuid + ".md", owner, scope, title, "summary of " + title, keywords,
                 createdAt, createdAt);
+        ContentsTestSupport.writeFile(dir + "/20261201-" + uuid + ".md", uuid, owner, scope.toLowerCase(), title,
+                "thought", Keywords.fromDbValue(keywords), java.time.Instant.parse(createdAt.replace(' ', 'T') + "Z"),
+                "body of " + title + "\n");
     }
 
     private static RequestPostProcessor session(long githubId) {
@@ -105,6 +109,8 @@ class DocumentAccessTest {
                 get("/api/search").param("q", "secret"),
                 get("/api/tags"),
                 post("/api/admin/reindex"),
+                post("/api/documents/" + PRIVATE_UUID + "/archive"),
+                post("/api/tools/sql-tables").contentType("application/json").content("{\"sql\":\"select 1\"}"),
                 // 공개 경로라도 GET이 아니거나 하위 경로면 열지 않는다
                 post("/api/public/documents/" + PUBLIC_UUID.substring(0, 8)),
                 delete("/api/public/documents/" + PUBLIC_UUID.substring(0, 8)),
@@ -137,6 +143,7 @@ class DocumentAccessTest {
                 .andExpect(jsonPath("$.path").value("/p/ai-thinking-notes-v2-bbbbbbbb"))
                 .andExpect(jsonPath("$.type").value("thought"))
                 .andExpect(jsonPath("$.tags[0]").value("ai"))
+                .andExpect(jsonPath("$.body").value("body of AI Thinking Notes v2\n"))
                 .andExpect(jsonPath("$.ownerGithubId").doesNotExist())
                 .andExpect(jsonPath("$.scope").doesNotExist())
                 .andExpect(jsonPath("$.filePath").doesNotExist())

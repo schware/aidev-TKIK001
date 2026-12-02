@@ -2,14 +2,14 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, 이슈 schware/aidev-TKIK001#1, #3, #5
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, 이슈 schware/aidev-TKIK001#1, #3, #5, #7
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7)
 
 ## 하는 일
 
-문서 메타데이터, 사용자, 감사 이벤트를 MySQL에 저장하고 `/api/*` API를 제공하는 Spring Boot 서버다. 브라우저는 Next.js를 거쳐 들어온다(ARC-08). 권한 판단은 여기서만 한다(AUTHZ-02). Markdown 렌더링은 하지 않는다(ARC-09).
+문서 Markdown 파일(원본)을 데이터 폴더에 쓰고, 문서 인덱스·사용자·감사 이벤트를 MySQL에 저장하며, `/api/*` API를 제공하는 Spring Boot 서버다. 브라우저는 Next.js를 거쳐 들어온다(ARC-08). 권한 판단은 여기서만 한다(AUTHZ-02). Markdown 렌더링은 하지 않는다(ARC-09).
 
-지금(D3)은 테이블, 엔티티, 파일↔DB 값 변환, 연결 확인 API, GitHub 로그인(소유자만)·세션·CSRF, 접근 행렬, 공개 문서 읽기 API(메타데이터만), 소유자 문서 상세 조회가 있다. 문서 본문·생성·수정·보관은 D4~D5에서 더한다.
+지금(D4)은 로그인(소유자만)·세션·CSRF, 접근 행렬, 문서 생성·수정·보관·상세(본문 포함), 공개 문서 읽기(본문 포함), 쿼리 테이블 이름 후보 API가 있다. 목록·공개 전환은 D5, 검색·Tag는 D6, 실패 상태(`INDEX_DIRTY`)·Git은 D7~D8에서 더한다.
 
 ## 입력과 출력
 
@@ -21,7 +21,11 @@
 | `GET /api/auth/login/oauth2/code/github` | GitHub callback. 성공 → `/`, 거부 → `/?login=denied` | 없음 |
 | `POST /api/auth/logout` | 로그아웃. 204 | CSRF 헤더 필요 |
 | `GET /api/public/documents/{id}` | 공개 문서 하나. `id`는 UUID 앞 8자리 또는 전체 UUID(소문자). 비공개·없음·형식 오류 모두 같은 404 `{"error":"not_found"}` (D016) | 없음 |
-| `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개). 다른 소유자 문서·없음은 404 | `ADMIN` |
+| `POST /api/documents` | 문서 생성. 항상 비공개. 201과 문서 | `ADMIN` + CSRF |
+| `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개, 본문 포함). 다른 소유자 문서·없음은 404 | `ADMIN` |
+| `PUT /api/documents/{uuid}` | 문서 수정. `version`이 다르면 409 | `ADMIN` + CSRF |
+| `POST /api/documents/{uuid}/archive` | 문서 보관. 204 | `ADMIN` + CSRF |
+| `POST /api/tools/sql-tables` | `{"sql":"..."}` → `{"tables":[...],"parsed":true}`. 테이블 이름 후보만, 저장 없음 (D020) | `ADMIN` + CSRF |
 | 그 밖의 `/api/**` | 로그인한 `ACTIVE` `ADMIN`만. 아니면 401 | 필요 |
 | `GET /actuator/health` | 컨테이너 healthcheck용. Next.js가 넘기지 않는 경로라 외부로 나가지 않는다 | 없음 |
 
@@ -54,7 +58,19 @@
 | `document/PublicDocumentKeys` | 공개 주소 계산: ASCII slug, 짧은 id, `/p/...` 경로, 요청 id 형식 검사 (D016) |
 | `document/PublicDocumentService` | 공개 문서 조회(`PUBLIC`만)와 정식 id 결정 |
 | `document/PublicDocumentController` | `GET /api/public/documents/{id}` |
-| `document/OwnerDocumentController` | `GET /api/documents/{uuid}` |
+| `document/OwnerDocumentController` | `/api/documents` 생성·상세·수정·보관 |
+| `document/DocumentService` | File-first 저장 순서, 문서 잠금, 보관과 되돌리기, 본문 읽기 |
+| `document/DocumentInput`, `DocumentView` | 요청(폼 값, YAML 없음)과 응답 |
+| `document/DocumentRules` | 제목·요약·크기 규칙 (DOC-04, DOC-06) |
+| `document/DocumentApiErrors` | 400·404·409·500 응답 모양 |
+| `document/file/DocumentFileStore` | 허용 루트 안에서만 읽기·쓰기·이동. 경로 모양 검사, symlink 거부, 원자적 쓰기 |
+| `document/file/FrontMatterCodec`, `FrontMatter` | Front Matter 만들기·읽기 (D019) |
+| `document/file/ContentsConfig` | 데이터 폴더 확인 (없으면 기동 실패) |
+| `query/SqlTableExtractor`, `SqlTablesController` | 쿼리 테이블 이름 후보 (D020) |
+| `audit/AuditEventRepository` | 감사 이벤트 저장 (추가만) |
+| `common/web/RequestSizeLimitFilter` | `/api` 요청 본문 2 MiB 제한, 넘으면 413 |
+| `common/ClockConfig` | UTC 시계 |
+| `db/migration/V2__add_query_document_type.sql` | 유형 `QUERY` (D017) |
 
 ### 로그인 흐름 (D013, D014)
 
@@ -101,17 +117,77 @@
 - 응답 필드: `id`, `slug`, `path`, `title`, `type`, `summary`, `tags`, `createdAt`, `updatedAt`. 소유자 ID, `scope`, 파일 경로는 넣지 않는다. 본문(`body`)은 D4에서 더한다.
 - id 형식은 소문자만 받는다. 대문자·다른 형식은 없는 문서와 같은 404다.
 
+### 문서 저장 (File-first, STO-01, D018)
+
+파일이 원본이고 DB는 인덱스다(ARC-01). 순서:
+
+1. 입력 검사·다듬기: 제목 1~200자, 요약 최대 1,000자(줄바꿈만 허용), 제어문자 거부, 유형, Tag 규칙(아래). 서버 소유 값(`uuid`, `scope`, `ownerId`, `createdAt`)은 JSON에 넣어도 무시한다(DOC-03).
+2. 서버 값 정하기: 새 UUID, 공개 범위 `private`(ARC-05), 시각은 UTC 초 단위.
+3. 문서 잠금(UUID 해시로 나눈 잠금 64개, JVM 안) → 같은 폴더에 임시 파일 `.tmp-*.md` 쓰기·`fsync` → 다시 읽어 Front Matter·본문이 같은지 확인 → `ATOMIC_MOVE`. 원자적 이동이 안 되면 오류(덮어쓰기로 바꾸지 않음).
+4. DB 인덱스 + 감사 이벤트(`DOCUMENT_CREATED`/`UPDATED`)를 한 트랜잭션으로.
+5. Git commit은 D8.
+
+- 파일 위치: `private/{githubId}/{yyyyMMdd}-{uuid}.md`. 날짜는 만든 날(UTC)이고 수정해도 바뀌지 않는다(DOC-02).
+- 3은 됐는데 4가 실패하면 ERROR `INDEX_DIRTY ...` log를 남기고 500. 상태 표시와 재처리는 D7.
+- 파일 1개(Front Matter 포함) 최대 1 MiB(DOC-06). 넘으면 400. 요청 본문은 2 MiB까지 받고 넘으면 413.
+- 경로 방어(SEC-05, T-13): 상대 경로는 `(private/{숫자}|public)/{8자리}-{uuid}.md`와 `.archive/` + 그 모양만 받는다. 정규화 뒤 루트 밖이면, 경로 어느 부분이 symlink면 거부한다. 시작할 때 루트가 없으면 기동 실패, 하위 폴더가 symlink여도 실패.
+- 파일은 UTF-8만 읽는다. CP949 등은 오류.
+
+### 보관 (STO-05, STO-06)
+
+1. 파일을 `.archive/` + 원래 경로로 옮긴다(예: `.archive/private/1001/20261204-<uuid>.md`).
+2. 인덱스 행 삭제 + 감사 이벤트 `DOCUMENT_ARCHIVED`.
+3. 2가 실패하면 파일을 원래 자리로 되돌리고 WARN `document archive rolled back`. 되돌리기도 실패하면 ERROR `OPERATION_FAILURE document archive rollback failed ... archivedPath=...` — 사람이 파일을 원래 자리로 옮겨야 한다.
+
+보관한 문서는 인덱스에 없으므로 상세·공개 API에서 404다. 복원은 CLI Runbook(OPEN-08, D9 이후).
+
+### Front Matter (D019)
+
+```yaml
+---
+uuid: "3f2a9c1b-..."
+title: "Order tuning"
+type: "query"
+scope: "private"
+owner_id: "1001"
+summary: "고친 이유"
+keywords:
+  - "ORDER_ITEM"
+  - "dbo.Orders"
+created_at: "2026-12-04T01:02:03Z"
+updated_at: "2026-12-04T01:02:03Z"
+---
+본문 Markdown
+```
+
+- 서버만 만든다. 값은 모두 큰따옴표 문자열(이스케이프 포함). `summary`는 없으면 줄을 쓰지 않는다. `keywords`가 없으면 `[]`.
+- 읽을 때: SnakeYAML Engine Failsafe 스키마(모든 값이 문자열, Java 객체 생성 없음). Alias·Anchor, 모르는 필드, 중복 키, 빠진 필수 필드, 규칙에 맞지 않는 값은 거부. CRLF 파일도 읽는다. 다시 읽은 값이 쓴 값과 같아야 저장이 끝난다.
+
+### Tag 규칙 (D017)
+
+- 최대 6개, 개당 50자. 한글·영문 대소문자·숫자·`-`·`_`·`.`. 대소문자 보존.
+- `.`로 시작·끝, `..` 포함은 거부. 같은 Tag인지는 대소문자 무시(먼저 나온 표기를 남김).
+- 다듬기: 앞뒤 공백 제거, 안쪽 공백 → `-`, 이어진 `-` → 하나, 빈 항목 버림. 7개 이상이면 400 `keywords allow at most 6 tags`(화면이 지우도록 안내, D5).
+- LIKE로 찾을 때는 `Keywords.likePattern()` + `ESCAPE '\\'`(D6).
+
+### 쿼리 테이블 이름 후보 (D020)
+
+- JSqlParser로 해석. 서브쿼리·`WITH`·쉼표 조인의 테이블을 뽑고 `WITH` 별칭·주석은 뺀다. 대괄호·따옴표·백틱은 벗긴다. MS-SQL `GO` 줄은 문장 구분으로 바꾼다.
+- Tag 규칙에 맞지 않는 이름(Oracle `V$SESSION`, MS-SQL `#tmp`)은 후보에서 뺀다. 결과는 대소문자 무시 이름순.
+- 해석 실패·3초 초과 → `{"tables":[],"parsed":false}`, WARN `sql table extraction failed reason=<예외 종류>`(쿼리 원문은 남기지 않음).
+- 확인한 문법(테스트): Oracle 힌트·`CONNECT BY`·`START WITH`·`SYSDATE`, MS-SQL `[dbo].[T]`·`TOP`·`WITH (NOLOCK)`·`GO`·`SELECT INTO #tmp`.
+
 ### 파일↔DB 값 변환 (DOC-08)
 
 | 항목 | 파일 | DB | 클래스 |
 |---|---|---|---|
 | 공개 범위 | `private`, `public` | `PRIVATE`, `PUBLIC` | `DocumentScope` |
-| 유형 | `thought`, `design`, `decision` | `THOUGHT`, `DESIGN`, `DECISION` | `DocumentType` |
+| 유형 | `thought`, `design`, `decision`, `query` | `THOUGHT`, `DESIGN`, `DECISION`, `QUERY` | `DocumentType` |
 | 소유자 | `owner_id` 문자열 | `owner_github_id` BIGINT | `OwnerIds` |
 | Tag | `keywords` 목록 | `",a,b,"` | `Keywords` |
 
 - 파일 값은 정확히 같은 표기만 받는다. 대문자, 앞뒤 공백, 옛 `team`은 `InvalidFileValueException`.
-- `Keywords`는 이미 정규화된 Tag만 받는다. 입력 정규화(소문자화, 공백→하이픈)는 D4(DOC-05)에서 저장 전에 한다.
+- `Keywords.toDbValue`/`fromDbValue`는 규칙에 맞는 Tag만 받는다. 입력 다듬기는 `Keywords.normalize`(위 Tag 규칙).
 - DB 쪽 enum은 `@Enumerated(EnumType.STRING)`으로 이름(대문자)을 그대로 저장한다.
 
 ## 실행 방법
@@ -148,6 +224,7 @@ docker compose stop backend               # 멈춤
 | `APP_BASE_URL` | 브라우저가 보는 Next.js 주소. 개발 `http://localhost:3000`. callback URL을 만든다(AUTH-08) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | 개발용 GitHub OAuth App — 비밀값, `.env` |
 | `BOOTSTRAP_ADMIN_GITHUB_ID` | 소유자 GitHub 숫자 ID. 로그인 허용 기준이자 bootstrap ID |
+| `ARCHIVE_CONTENTS_DIR` | 문서 원본 루트. 컨테이너 안 `/data/contents`(compose가 정함). 서버 쪽은 `.env`의 `ARCHIVE_DATA_DIR` + `/contents` (D018). 없으면 기동 실패 |
 | `SESSION_COOKIE_SECURE` | 기본 false (D004) |
 | `SESSION_TIMEOUT` | 기본 30m (D014) |
 
@@ -172,6 +249,15 @@ docker compose stop backend               # 멈춤
 | bootstrap | `bootstrap admin created (users table was empty)` / ACTIVE ADMIN이 없으면 WARN `no ACTIVE ADMIN user exists` |
 | 로그인 | 성공 `login accepted githubId=... role=ADMIN`, 거부 WARN `login rejected reason=not_owner` 등 |
 | 세션 차단 | WARN `session rejected: account missing or not ACTIVE path=...` |
+| 데이터 폴더 | 시작 시 `contents root ready dir=/data/contents` |
+| 문서 저장 | `document created uuid=... type=...`, `document updated uuid=... version=...`, `document archived uuid=...` |
+| 입력 거부 | INFO `document request rejected reason=...` (어떤 규칙인지. 제목·본문은 남기지 않음) |
+| 버전 충돌 | INFO `document version conflict currentVersion=...` |
+| **파일은 썼는데 DB 실패** | ERROR `INDEX_DIRTY document file written but index update failed uuid=...` |
+| **보관 되돌리기 실패** | ERROR `OPERATION_FAILURE document archive rollback failed ... archivedPath=...` |
+| 파일 읽기 실패 | ERROR `document file unreadable uuid=... reason=...`, `document storage error reason=...` |
+| 요청 너무 큼 | WARN `request body too large path=... contentLength=...` |
+| 쿼리 해석 실패 | WARN `sql table extraction failed reason=...` |
 | 공개 문서 없음 | INFO `public document not found` (비공개인지 없는지는 나누지 않는다. 요청 id는 요청 log의 path에 있다) |
 | 소유자 문서 없음 | INFO `owner document not found` |
 
@@ -189,12 +275,21 @@ docker compose stop backend               # 멈춤
 | 로그인 없이 열 API 추가 (예: 공개 목록, OPEN-10) | `SecurityConfig`의 `permitAll` 목록 + `DocumentAccessTest`의 T-01 차단 목록 |
 | 공개 주소 규칙(slug 길이 등) | `PublicDocumentKeys` + `PublicDocumentKeysTest` |
 | 공개 응답 필드 | `PublicDocument` (비공개 정보가 들어가지 않는지 T-07로 확인) |
+| 문서 입력 규칙(제목·요약 길이) | `DocumentRules` + `FrontMatterCodecTest`, `DocumentApiTest` |
+| Tag 규칙 | `Keywords` + `FileDbValueConversionTest` (D017을 바꾸는 결정이 먼저 필요) |
+| Front Matter 필드 추가 | `FrontMatter`, `FrontMatterCodec`(REQUIRED/OPTIONAL, write 순서) + Master §6.2 |
+| 문서 유형 추가 | `DocumentType` + 새 migration(CHECK) + 화면 유형별 폼(D5) |
+| 저장 경로 규칙 | `DocumentFileStore.ACTIVE_PATH` + `DocumentFileStoreTest` (T-13) |
+| 테이블 이름 후보 규칙·시간 제한 | `SqlTableExtractor` + `SqlTableExtractorTest` |
+| 요청 크기 상한 | `RequestSizeLimitFilter.MAX_BODY_BYTES` |
 | 로그인 허용 규칙 | `OwnerOnlyOAuth2UserService` |
 | 세션 시간 | `.env`의 `SESSION_TIMEOUT` |
 
 ## 의존하는 것
 
 - MySQL 8.4 (`docker-compose.yml`의 `mysql`, `docs/design/dev-environment.md`)
+- 데이터 폴더 `/srv/data/aidev-tkik001/contents` (bind mount, 소유자 uid 10001, D018)
+- 라이브러리: SnakeYAML Engine 3.2 (Apache 2.0, D019), JSqlParser 5.4 (Apache 2.0/LGPL 2.1 중 Apache 2.0, D020)
 - GitHub OAuth (`github.com/login/oauth/*`, `api.github.com/user`). 개발용 OAuth App은 callback `http://localhost:3000/api/auth/login/oauth2/code/github`
 - 이미지: `eclipse-temurin:25-jdk`(빌드), `eclipse-temurin:25-jre`(실행)
 - Maven Central (빌드 시 의존성 다운로드)
