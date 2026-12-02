@@ -1,7 +1,8 @@
 # 개발 환경 (dell-debian)
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
-- 관련: TKIK001-D002, D009, D010, D011, D012, 이슈 schware/aidev-TKIK001#1
+- 관련: TKIK001-D002, D009, D010, D011, D012, D018, 이슈 schware/aidev-TKIK001#1, #7
+- 갱신: 2026-12-02 문서 데이터 폴더 (D018, 이슈 #7)
 
 ## 하는 일
 
@@ -12,11 +13,19 @@ dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js)를 Doc
 | 서비스 | 이미지 | 열린 포트 | 데이터 |
 |---|---|---|---|
 | `mysql` | `mysql:8.4` | `127.0.0.1:${MYSQL_PORT}` (기본 3306) | named volume `tkik001_mysql-data` (D011) |
-| `backend` | `tkik001/archive-api:dev` (`src/backend/Dockerfile`) | `127.0.0.1:${BACKEND_PORT}` (기본 8080) | 없음. 설명: `docs/design/backend.md` |
+| `backend` | `tkik001/archive-api:dev` (`src/backend/Dockerfile`) | `127.0.0.1:${BACKEND_PORT}` (기본 8080) | bind mount `${ARCHIVE_DATA_DIR}/contents` → `/data/contents` (D018). 설명: `docs/design/backend.md` |
 | `frontend` | `tkik001/frontend:dev` (`src/frontend/Dockerfile`) | `127.0.0.1:${FRONTEND_PORT}` (기본 3000) | 없음. 설명: `docs/design/frontend.md` |
 
 시작 순서: `mysql`(healthy) → `backend`(healthy) → `frontend`. `docker compose up -d --wait`로 셋 다 healthy가 될 때까지 기다린다.
 
+- 문서 데이터 폴더 (D018): 서버 `/srv/data/aidev-tkik001/contents`(`.env`의 `ARCHIVE_DATA_DIR`, 기본값 같음). 코드 저장소 밖이다. 처음 한 번 만든다.
+
+  ```bash
+  sudo mkdir -p /srv/data/aidev-tkik001/contents/{private,public,.archive}
+  sudo chown -R 10001:10001 /srv/data/aidev-tkik001/contents
+  ```
+
+  소유자가 컨테이너 사용자(uid 10001)라서 서버 계정은 읽기만 한다. 폴더가 없으면 backend가 시작하지 않는다(`contents root does not exist`). 개발 DB와 달리 지우면 안 되는 원본이다.
 - Docker는 root 데몬이다(D010). 포트는 `127.0.0.1`에만 연다(D009, SEC-01).
 - MySQL 설정: `utf8mb4` / `utf8mb4_unicode_ci`, 서버 시간대 UTC(DOC-07).
 - 계정 두 개 (Tech §2.5):

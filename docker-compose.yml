@@ -66,7 +66,12 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?GITHUB_CLIENT_SECRET을 .env에 적어 주세요}
       BOOTSTRAP_ADMIN_GITHUB_ID: ${BOOTSTRAP_ADMIN_GITHUB_ID:?BOOTSTRAP_ADMIN_GITHUB_ID를 .env에 적어 주세요}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # 문서 Markdown 원본 (TKIK001-D018)
+      ARCHIVE_CONTENTS_DIR: /data/contents
       TZ: UTC
+    # 서버의 문서 폴더를 연결한다. 소유자는 컨테이너 사용자 uid 10001 (D018 결론 4).
+    volumes:
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/contents:/data/contents
     # 개발 중 직접 확인용. 브라우저는 Next.js를 거친다(ARC-08).
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"

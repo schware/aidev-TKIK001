@@ -264,7 +264,7 @@ KPI는 기능 테스트를 대체하지 않는다. 실제 사용량이 적다는
 - 세션 쿠키는 `HttpOnly`, `SameSite`를 적용한다. `Secure`는 설정값으로 두고, HTTP 운영 중에는 끄고 HTTPS를 적용할 때(2027년 목표) 켠다(SEC-03, TKIK001-D004). CSRF는 세션 쿠키 + CSRF 헤더 방식이다(TKIK001-D007).
 - CSP는 Next.js가 낸다. 기준 정책은 `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com`이다. Next.js가 인라인 스크립트를 쓰면 nonce 방식으로 맞추고, `'unsafe-inline'`은 쓰지 않는다(SEC-03).
 - 컨테이너는 Docker Compose로 실행하고, 컨테이너 안의 앱은 root가 아닌 사용자로 실행한다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). DB 준비 확인은 Compose의 `healthcheck`와 `depends_on: condition: service_healthy`로 하되, 앱의 DB 연결 재시도는 따로 구현한다(OPS-01, OPS-02). 백업 Timer 방식은 D009 미해결 질문 4다.
-- Git 백업은 `/srv/ai-thinking-archive/run/archive-git.lock`을 사용하며 Push 직전에 관리 대상 변경의 commit 여부를 확인한다(STO-09, OPS-04).
+- Git 백업은 `/srv/data/aidev-tkik001/run/archive-git.lock`을 사용하며 Push 직전에 관리 대상 변경의 commit 여부를 확인한다(STO-09, OPS-04).
 - 관리 상태에는 마지막 성공 Push, 실패 사유, `GIT_DIRTY`, `INDEX_DIRTY`, `RECONCILE_REQUIRED`, Re-index 불일치 보고서를 표시한다. 비공개 문서 제목이나 본문을 일반 운영 로그에 남기지 않는다(OPS-07).
 
 ## 8. 관련 문서

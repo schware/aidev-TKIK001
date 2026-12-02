@@ -180,17 +180,19 @@ External AI: user-mediated only; application never sends content to it
 
 ### 6.1 저장 경로
 
-- **DOC-01** 저장 경로는 다음과 같다.
+- **DOC-01** 저장 경로는 다음과 같다. 개발·운영 모두 같은 경로다([TKIK001-D018](../../records/07.decision/TKIK001-D018.md)).
 
 ```text
-/srv/ai-thinking-archive/
-├── contents/                 # Git root; private/와 public/만 앱 문서 경로
-│   ├── private/{githubId}/
-│   ├── public/
-│   └── .archive/              # 앱 목록 및 Re-index에서 제외
-├── run/archive-git.lock       # 앱 Git 작업과 백업 작업이 공유하는 단일 락 (STO-09)
-├── config/                    # Git 제외, 권한 0600
-└── scripts/                   # 검토된 백업/복구 스크립트
+/srv/
+├── projects/aidev-tkik001/     # 코드 저장소
+│   └── scripts/                # 검토된 백업/복구 스크립트 (Git 관리)
+└── data/aidev-tkik001/         # 데이터 (코드 저장소 밖)
+    ├── contents/               # Git root; private/와 public/만 앱 문서 경로. 소유자 uid 10001
+    │   ├── private/{githubId}/
+    │   ├── public/
+    │   └── .archive/           # 앱 목록 및 Re-index에서 제외
+    ├── run/archive-git.lock    # 앱 Git 작업과 백업 작업이 공유하는 단일 락 (STO-09)
+    └── config/                 # Git 제외, 권한 0600
 ```
 
 - **DOC-02** 각 문서의 파일명은 `{yyyyMMdd}-{full-uuid}.md`로 고정한다. UUID는 전체 36자리이며 제목·유형이 바뀌어도 파일명을 바꾸지 않는다. 디렉터리는 공유 범위가 바뀔 때만 바뀐다(STO-04). 상대 경로만 DB에 저장하고, 서버가 허용한 루트 하위 경로인지 검증한다.
@@ -256,7 +258,7 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 
 - **STO-07** 같은 UUID의 쓰기는 문서별 잠금과 DB 낙관적 버전 검사를 사용한다.
 - **STO-08** Re-index는 앱의 파일 변경과 동시에 실행되지 않도록 전역 유지보수 잠금을 사용한다.
-- **STO-09** 앱 Commit과 백업 Push는 `/srv/ai-thinking-archive/run/archive-git.lock`을 공유한다. 저장소 내부에 락 파일을 만들지 않는다.
+- **STO-09** 앱 Commit과 백업 Push는 `/srv/data/aidev-tkik001/run/archive-git.lock`을 공유한다. 저장소 내부에 락 파일을 만들지 않는다.
 - **STO-10** 다중 인스턴스, 수동 파일 편집, 임의 Git 명령 실행은 지원하지 않는다. 운영 Runbook의 절차를 따른다.
 
 ### 7.4 Re-index
@@ -323,7 +325,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | 원본 파일명 | 전체 UUID 사용. 8자리 축약 UUID는 폐기 | DOC-02 |
 | 보안 테스트 수 | 고정 숫자 대신 테스트 카탈로그(T)를 기준으로 함 | T-01~T-34 |
 | 보관 순서 | 파일 이동 선행, DB 제거 후 Git 이력. 보상 실패는 명시적 운영 오류 | STO-05 |
-| 락 경로 | `/srv/ai-thinking-archive/run/archive-git.lock` 하나만 사용 | STO-09 |
+| 락 경로 | `/srv/data/aidev-tkik001/run/archive-git.lock` 하나만 사용 | STO-09 |
 | 서비스 방식 | Docker + Docker Compose로 통일 (D009). 백업 Timer 방식은 D009 미해결 질문 4 | OPS-01 |
 | Tag | 한글/영문/숫자/하이픈/`_`/`.` 허용, 대소문자 보존([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)). 프롬프트도 같은 규칙 사용 | DOC-05 |
 | 원격 백업 | 비공개 저장소만 허용. Push만으로 미커밋 변경이 백업된 것으로 보지 않음 | SEC-06, OPS-04 |
@@ -454,6 +456,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-26 | D009 결정에 따라 OPS-01과 파생 문서(Tech §1·§7, Impl-Ops D11·§6·§7)의 Rootless Podman/Quadlet을 Docker + Docker Compose로 바꿈. dell-debian은 D010·D011 반영 | [TKIK001-D009](../../records/07.decision/TKIK001-D009.md)가 `decided`가 됨 (Sun&Moon, 2026-12-01) |
 | C-27 | OPEN-10(a) 해결: 공개 문서 주소 `/p/{slug}-{id}` | [TKIK001-D016](../../records/07.decision/TKIK001-D016.md) (Sun&Moon, 2026-12-02) |
 | C-28 | DOC-04에 유형 `query`, DOC-05 Tag에 `_`·`.` 허용·대소문자 보존·후보 방식, DOC-08·§12 표 갱신 | [TKIK001-D017](../../records/07.decision/TKIK001-D017.md) (Sun&Moon, 2026-12-02) |
+| C-29 | DOC-01 경로를 `/srv/data/aidev-tkik001`(데이터)와 `/srv/projects/aidev-tkik001`(코드)로 바꿈, `scripts/`는 코드 저장소로 | [TKIK001-D018](../../records/07.decision/TKIK001-D018.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 
