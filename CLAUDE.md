@@ -13,6 +13,7 @@
 3. `.framework/specification/07.decision/README.md`
 4. `current-state.md`
 5. 작업과 관련된 `records/`의 기록
+6. `docs/handoff.md` — 세션 인계 문서(지금 위치, 합의된 작업 방식, 남은 일). 낡았으면 같은 PR에서 고친다
 
 ## 반드시 지킬 것
 
