@@ -2,7 +2,7 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, 이슈 schware/aidev-TKIK001#1, #3, #9, #11
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13
 - 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11)
 
 ## 하는 일
@@ -76,6 +76,7 @@
 - "쿼리에서 테이블 이름 찾기": 본문의 ```` ```sql ```` 블록만 모아 `POST /api/tools/sql-tables` → 후보 버튼. 눌러야 Tag에 들어간다.
 - Tag가 7개 이상이면 "N개를 지워 주세요" 안내 + 저장 버튼 막힘. 서버도 거부한다.
 - 저장 409 → "다른 곳에서 먼저 바뀌었습니다 … 다시 불러오기".
+- 저장 500 `index_dirty` → "파일은 저장됐지만 목록·검색에 아직 반영되지 않았습니다 …", `reconcile_required` → "되돌리기도 실패했습니다 … RECONCILE_REQUIRED를 확인" (D026, `apiErrorMessage()`).
 - 공개: `window.confirm` 확인 뒤 `POST .../publish {version, confirm:true}`. 공개 해제·보관도 확인 뒤.
 - 새 문서는 항상 비공개(서버가 정함). 공개 범위는 편집 화면에서 바꾸지 않는다.
 
@@ -146,6 +147,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | SQL 색 | `globals.css`의 `--hl-*` / `.hljs-*` |
 | 유형별 본문 틀 | `src/lib/documents.ts`의 `BODY_TEMPLATES` |
 | 공개 확인 문장 | `src/lib/documents.ts`의 `PUBLISH_CONFIRM` |
+| 저장 실패 안내 문장 | `src/lib/documents.ts`의 `apiErrorMessage()` |
 | 검색 안내 문장 | `src/lib/search.ts` |
 | 공개 주소 301·404 | `src/proxy.ts`, `src/lib/public-key.ts` |
 | 공통 틀·언어·제목 | `src/app/layout.tsx` |

@@ -202,8 +202,8 @@ CREATE TABLE audit_events (
 
 | ID | 검증 내용 | 요구사항 | 증거 |
 |---|---|---|---|
-| T-18 | 파일 확정 후 DB 실패 시 원본이 보존되고 `INDEX_DIRTY`가 표시된다. | STO-01, STO-02, OPS-07 | EV-03 |
-| T-19 | Git commit/push 실패가 저장 성공으로 가려지지 않고 `GIT_DIRTY`와 복구 절차가 노출된다. | STO-02, OPS-07 | EV-03 |
+| T-18 | (변경) 파일 확정 후 DB 실패 시 원본이 보존되고, 응답이 `index_dirty`로 구분되며, ERROR log에 `INDEX_DIRTY`가 남는다([TKIK001-D026](../../records/07.decision/TKIK001-D026.md)). | STO-01, STO-02, OPS-07 | EV-03 |
+| T-19 | Git commit/push 실패가 저장 성공으로 가려지지 않고 `GIT_DIRTY`와 복구 절차가 노출된다. 판단은 Git 미커밋 변경으로 한다(D026, 방법은 D8). | STO-02, OPS-07 | EV-03 |
 | T-20 | (변경) 공개 범위 변경(`private` ↔ `public`)에서 DB 갱신과 원복이 모두 실패하면 `RECONCILE_REQUIRED`가 된다. | STO-04 | EV-03 |
 | T-21 | 보관에서 DB 실패 시 파일이 원위치로 복원되고, 복원도 실패하면 운영 장애로 기록된다. | STO-05 | EV-03 |
 | T-22 | 같은 문서의 동시 수정에서 버전 충돌이 검출된다. | STO-07 | EV-03 |

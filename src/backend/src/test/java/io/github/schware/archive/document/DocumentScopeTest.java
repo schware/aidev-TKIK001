@@ -201,7 +201,7 @@ class DocumentScopeTest {
         }).doThrow(new StorageException("disk gone")).when(store).move(anyString(), anyString());
 
         assertThatThrownBy(() -> service.changeScope(OWNER_ID, UUID, DocumentScope.PUBLIC, 0L))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ReconcileRequiredException.class);
 
         assertThat(output).contains("RECONCILE_REQUIRED document scope change failed").contains(UUID);
         assertThat(output).doesNotContain("SELECT 1");

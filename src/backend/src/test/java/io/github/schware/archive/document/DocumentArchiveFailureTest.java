@@ -92,7 +92,7 @@ class DocumentArchiveFailureTest {
         }).doThrow(new io.github.schware.archive.document.file.StorageException("disk gone"))
                 .when(store).move(anyString(), anyString());
 
-        assertThatThrownBy(() -> service.archive(OWNER_ID, UUID)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> service.archive(OWNER_ID, UUID)).isInstanceOf(ReconcileRequiredException.class);
 
         assertThat(ContentsTestSupport.exists(".archive/" + PATH)).isTrue();
         assertThat(output).contains("OPERATION_FAILURE document archive rollback failed").contains(UUID);
