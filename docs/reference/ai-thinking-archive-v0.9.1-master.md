@@ -296,7 +296,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 
 ## 10. 운영 및 복구
 
-- **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 nginx, Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다(nginx는 [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 D11 전에 정한다.
+- **OPS-01** 런타임은 Docker + Docker Compose다([TKIK001-D009](../../records/07.decision/TKIK001-D009.md)). 컨테이너는 nginx, Next.js, Spring Boot, MySQL이며 Compose 파일 하나로 관리한다(nginx는 [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 컨테이너 안의 앱은 root가 아닌 사용자로 실행하고, 포트는 `127.0.0.1`에만 연다(외부 전용 포트는 SEC-01). 재부팅 후 자동 기동은 Docker 데몬과 `restart` 정책으로 한다. MySQL과 앱의 비밀값은 Git 저장소 외부에 둔다. 백업 Timer(OPS-04)와 권한 DB 백업(OPS-06)을 systemd Timer로 둘지 컨테이너로 둘지는 D009 미해결 질문 4다. 개발 서버 dell-debian의 Docker 방식과 MySQL 데이터 위치는 [TKIK001-D010](../../records/07.decision/TKIK001-D010.md)·[TKIK001-D011](../../records/07.decision/TKIK001-D011.md)이고, 운영 서버 lenovo-debian은 [TKIK001-D032](../../records/07.decision/TKIK001-D032.md)(root 데몬, MySQL named volume, GitHub에서 받아 서버에서 빌드, 운영 경로 `/srv/projects/tkik001`·`/srv/data/tkik001`)다.
 - **OPS-02** 앱 시작 시 DB 준비 완료를 확인하고 연결 실패를 재시도한다. 컨테이너 시작 순서만으로 준비 완료를 가정하지 않는다.
 - **OPS-03** 앱 Commit 및 백업 스크립트는 고정된 허용 경로만 처리하며 `ProcessBuilder` 인자 배열을 사용하고 타임아웃·종료 코드·표준 오류를 기록한다.
 - **OPS-04** (해당 없음) 원격 백업(Push)과 백업 Timer는 두지 않는다. Git은 서버 안의 변경 이력이다. 디스크 고장 시 원본을 잃을 수 있는 위험을 받아들인다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)).
@@ -467,6 +467,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-36 | SEC-02 로그인 rate limit(전체 1분 30번), SEC-03 실용 CSP, 독립 검토는 새 세션에서 main 전체 | [TKIK001-D030](../../records/07.decision/TKIK001-D030.md) (Sun&Moon, 2026-12-02) |
 | C-37 | Next.js 앞 nginx(§4 그림, ARC-08, SEC-01, SEC-02): IP 허용 목록·IP별 로그인 rate limit·전달 헤더 덮어쓰기 | [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) (Sun&Moon, 2026-12-02) |
 | C-38 | 로그·전달 헤더 문구를 실제 동작에 맞춤: nginx 오류 로그에는 요청 줄(쿼리 포함)이 남음, nginx는 앱이 쓰는 전달 헤더 3개를 다시 쓰고 위험한 전달 헤더 8개를 비움, `Host`는 클라이언트 값 그대로 | [TKIK001-D025](../../records/07.decision/TKIK001-D025.md)·[TKIK001-D031](../../records/07.decision/TKIK001-D031.md) 정정 절 (Sun&Moon, 2026-12-02, 이슈 #26) |
+| C-39 | 운영(lenovo-debian) 배포 방식과 운영 경로(OPS-01) | [TKIK001-D032](../../records/07.decision/TKIK001-D032.md) (Sun&Moon, 2026-12-03) |
 
 ## 16. 관련 문서
 

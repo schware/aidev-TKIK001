@@ -26,7 +26,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | 외부 접속: DuckDNS 도메인 + 전용 포트 + IP 허용 목록, HTTP | SEC-01, AUTH-08 | TKIK001-D003·D004로 정함. Reverse Proxy(nginx)·IP 허용 목록 위치(nginx)·갱신 절차(Runbook)는 [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) |
 | 화면 구조: Next.js 화면 서버, 세션 쿠키, Next.js 렌더링 | ARC-08, ARC-09 | TKIK001-D007로 정함 |
 | Spring Boot 4.2 + Java 25 LTS | — | TKIK001-D008로 정함. D1에 spring.io에서 재확인 |
-| 개발·테스트 환경: 개발 dell-debian, 운영 lenovo-debian | OPS-01, STO-01, STO-09 | TKIK001-D002로 정함 |
+| 개발·테스트 환경: 개발 dell-debian, 운영 lenovo-debian | OPS-01, STO-01, STO-09 | TKIK001-D002로 정함. 운영 설치 방식·경로는 [TKIK001-D032](../../records/07.decision/TKIK001-D032.md), 절차는 `docs/deploy/lenovo-debian.md` |
 | 데이터 등급: 공개되어도 되는 데이터 | SEC-08 | 정함. 보관 기간은 OPEN-05(c) (D11 전) |
 | 비공개 Git 원격과 자격 증명 보관 방법 | SEC-06 | OPEN-05(b) (D8 전) |
 | 공개 목록 페이지, 비로그인 Tag·검색 — 해결: 둘 다 연다 ([TKIK001-D024](../../records/07.decision/TKIK001-D024.md)). URL 형식은 [TKIK001-D016](../../records/07.decision/TKIK001-D016.md) | AUTHZ-01, SRCH-01 | OPEN-10 해결 |
@@ -61,7 +61,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 
 | 일 | 작업 | 요구사항 | 완료 조건 (테스트·증거) |
 |---|---|---|---|
-| D11 (12/16) | Docker Compose 배포(nginx, Next.js, Spring Boot, MySQL), DB 준비 확인(`healthcheck`), nginx IP 허용 목록 설정([TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 운영 서버에서 nginx 접근 로그의 IP가 실제 접속 IP인지 확인한다(Docker gateway 주소면 허용 목록이 무의미하다). 전에 lenovo-debian의 Docker 방식·MySQL 데이터 위치를 정한다(D010·D011 미해결 질문) | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Next.js·Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
+| D11 (12/16) | Docker Compose 배포(nginx, Next.js, Spring Boot, MySQL), DB 준비 확인(`healthcheck`), nginx IP 허용 목록 설정([TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 운영 서버에서 nginx 접근 로그의 IP가 실제 접속 IP인지 확인한다(Docker gateway 주소면 허용 목록이 무의미하다). lenovo-debian 설치 방식·경로는 [TKIK001-D032](../../records/07.decision/TKIK001-D032.md), 절차는 `docs/deploy/lenovo-debian.md` | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Next.js·Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
 | D12 (12/17) | 사용 1일차: 실제 문서로 권한과 화면 검증, 문서 1건 공개 후 비로그인 브라우저로 확인 | DONE-03 | [Product §7](./ai-thinking-archive-v0.9.1-spec.md#수용-기준) Acceptance 시나리오 통과, EV-10 기록 시작 |
 | D13 (12/18) | 사용 2일차, 격리 환경에서 계정 DB 백업 복원 훈련 | OPS-05, OPS-06 | 소유자 계정·역할 보존, 검증 전 로그인 차단 (T-27) |
 | D14 (12/21) | 사용 3일차, 검색 측정 | SRCH-04 | 고정 검색 데이터셋 결과 기록 (T-29, EV-07) |
