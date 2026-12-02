@@ -3,10 +3,11 @@
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 관련: TKIK001-D002, D009, D010, D011, D012, D018, 이슈 schware/aidev-TKIK001#1, #7
 - 갱신: 2026-12-02 문서 데이터 폴더 (D018, 이슈 #7)
+- 갱신: 2026-12-02 nginx 리버스 프록시 (TKIK001-D031, 이슈 #23)
 
 ## 하는 일
 
-dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js)를 Docker Compose 파일 하나로 띄운다.
+dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js, nginx)를 Docker Compose 파일 하나로 띄운다.
 
 ## 구성
 
@@ -14,9 +15,10 @@ dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js)를 Doc
 |---|---|---|---|
 | `mysql` | `mysql:8.4` | `127.0.0.1:${MYSQL_PORT}` (기본 3306) | named volume `tkik001_mysql-data` (D011) |
 | `backend` | `tkik001/archive-api:dev` (`src/backend/Dockerfile`) | `127.0.0.1:${BACKEND_PORT}` (기본 8080) | bind mount `${ARCHIVE_DATA_DIR}/contents` → `/data/contents` (D018). 설명: `docs/design/backend.md` |
-| `frontend` | `tkik001/frontend:dev` (`src/frontend/Dockerfile`) | `127.0.0.1:${FRONTEND_PORT}` (기본 3000) | 없음. 설명: `docs/design/frontend.md` |
+| `frontend` | `tkik001/frontend:dev` (`src/frontend/Dockerfile`) | `127.0.0.1:${NEXT_PORT}` (기본 3001, 서버 안 직접 확인용) | 없음. 설명: `docs/design/frontend.md` |
+| `nginx` | `nginx:1.30-alpine` | `${PUBLIC_BIND}:${PUBLIC_PORT}` (기본 `127.0.0.1:3000`). **브라우저가 보는 유일한 주소** | bind mount `docker/nginx/nginx.conf`, `${ARCHIVE_DATA_DIR}/config/nginx` → `/etc/nginx/allow` (읽기 전용) |
 
-시작 순서: `mysql`(healthy) → `backend`(healthy) → `frontend`. `docker compose up -d --wait`로 셋 다 healthy가 될 때까지 기다린다.
+시작 순서: `mysql`(healthy) → `backend`(healthy) → `frontend`(healthy) → `nginx`. `docker compose up -d --wait`로 모두 healthy가 될 때까지 기다린다.
 
 - 문서 데이터 폴더 (D018): 서버 `/srv/data/aidev-tkik001/contents`(`.env`의 `ARCHIVE_DATA_DIR`, 기본값 같음). 코드 저장소 밖이다. 처음 한 번 만든다.
 
@@ -26,7 +28,7 @@ dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js)를 Doc
   ```
 
   소유자가 컨테이너 사용자(uid 10001)라서 서버 계정은 읽기만 한다. 폴더가 없으면 backend가 시작하지 않는다(`contents root does not exist`). 개발 DB와 달리 지우면 안 되는 원본이다.
-- Docker는 root 데몬이다(D010). 포트는 `127.0.0.1`에만 연다(D009, SEC-01).
+- Docker는 root 데몬이다(D010). 포트는 `127.0.0.1`에만 연다(D009, SEC-01). 운영에서 외부에 여는 것은 nginx 하나다(TKIK001-D031).
 - MySQL 설정: `utf8mb4` / `utf8mb4_unicode_ci`, 서버 시간대 UTC(DOC-07).
 - 계정 두 개 (Tech §2.5):
   - `MYSQL_MIGRATION_USER`: Flyway가 쓴다. `archive` DB의 모든 권한.
@@ -44,7 +46,9 @@ Java는 서버에 설치하지 않는다. Gradle 빌드·테스트는 컨테이�
 | `MYSQL_ROOT_PASSWORD` | `.env` | root 비밀번호 |
 | `MYSQL_MIGRATION_USER`, `MYSQL_MIGRATION_PASSWORD` | `.env` | Flyway 계정 |
 | `MYSQL_APP_USER`, `MYSQL_APP_PASSWORD` | `.env` | 앱 계정 |
-| `BACKEND_PORT`, `FRONTEND_PORT` | `.env` | 호스트 포트 (`127.0.0.1`) |
+| `BACKEND_PORT`, `NEXT_PORT` | `.env` | 호스트 포트 (`127.0.0.1`, 직접 확인용). 예전 `FRONTEND_PORT`는 쓰지 않는다 |
+| `PUBLIC_BIND`, `PUBLIC_PORT` | `.env` | nginx가 여는 주소·포트. 개발 `127.0.0.1`·`3000`, 운영 `0.0.0.0`·전용 포트 |
+| IP 허용 목록 | `${ARCHIVE_DATA_DIR}/config/nginx/allow.conf` (저장소 밖) | `allow <IP>;` 줄. 예시 `docker/nginx/allow.conf.example` |
 | `APP_BASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BOOTSTRAP_ADMIN_GITHUB_ID`, `SESSION_COOKIE_SECURE` | `.env` | GitHub 로그인. 설명은 `docs/design/backend.md` |
 
 - `.env`는 저장소 루트에 두고 Git에 넣지 않는다(`.gitignore`). 형식은 `.env.example`을 본다. 파일 권한은 `600`.
@@ -72,6 +76,25 @@ DB 접속 (컨테이너 안에서):
 docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 ```
 
+## nginx (TKIK001-D031)
+
+브라우저 → nginx(IP 허용, 로그인 경로 IP별 제한, 전달 헤더 덮어쓰기) → Next.js → `/api/*` → Spring Boot.
+
+- 설정: `docker/nginx/nginx.conf`. 무엇을 왜 하는지는 파일 주석과 Tech §7에 있다.
+- **IP 허용 목록:** `deny all`이 기본이고 `allow.conf`만 연다. 파일이 없으면 nginx가 기동하지 않는다(모두 막힘). 처음 한 번 만든다.
+
+  ```bash
+  sudo mkdir -p /srv/data/aidev-tkik001/config/nginx
+  sudo cp docker/nginx/allow.conf.example /srv/data/aidev-tkik001/config/nginx/allow.conf
+  sudo editor /srv/data/aidev-tkik001/config/nginx/allow.conf
+  ```
+
+- **개발 서버에서 넣을 주소:** 서버 안(VS Code 포트 전달 포함)에서 `127.0.0.1:3000`으로 들어오면 nginx에는 Docker 망의 gateway 주소로 보인다(dell-debian에서 `172.21.0.1`, 2026-12-02 확인). Docker가 loopback 접속을 `docker-proxy`로 넘기기 때문이다. 값은 `docker compose logs nginx`의 403 줄(`client: ...`)에서 확인한다. 개발 망을 다시 만들면 바뀔 수 있다.
+- **운영(lenovo-debian):** 외부 접속은 iptables DNAT로 들어와 실제 접속 IP가 보인다고 가정한다(확인 안 함). D11에서 접근 로그로 확인한다. gateway 주소로 보이면 허용 목록이 의미가 없으므로 배포를 멈춘다.
+- **IP가 바뀌면:** Impl-Ops §7 "IP 허용 목록 갱신·nginx 다시 읽기" (`nginx -t` → `nginx -s reload`).
+- **로그인 제한:** `/api/auth/oauth2/authorization/`, `/api/auth/login/`에 IP당 1분 20번(`burst=5`, 한꺼번에 6번), 넘으면 429. 앱에도 전체 기준 1분 30번 제한이 따로 있다(`docs/design/backend.md`).
+- **접근 로그:** `IP [시각] "메서드 경로" 상태 크기 시간`. 쿼리 문자열(검색어)은 남기지 않는다.
+
 ## Log
 
 - `docker compose logs <서비스>`로 본다. MySQL 앱 계정 생성은 `[initdb]`로 시작하는 줄로 확인한다.
@@ -81,7 +104,9 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 
 | 이런 요구 | 볼 곳 |
 |---|---|
-| 포트를 바꾸고 싶다 | `.env`의 `MYSQL_PORT` |
+| 포트를 바꾸고 싶다 | `.env`의 `MYSQL_PORT`, `PUBLIC_PORT` |
+| 허용 IP를 바꾸고 싶다 | `config/nginx/allow.conf` → `nginx -t` → `nginx -s reload` |
+| 로그인 제한 횟수를 바꾸고 싶다 | `docker/nginx/nginx.conf`의 `limit_req_zone`·`burst`, 앱은 `app.auth.login-rate-limit-per-minute` |
 | MySQL 설정을 더하고 싶다 | `docker-compose.yml`의 `mysql.command` |
 | 계정 권한을 바꾸고 싶다 | `docker/mysql/initdb/01-app-user.sh`. 바꾼 뒤 DB를 초기화해야 적용된다 |
 

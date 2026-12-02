@@ -23,7 +23,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | 항목 | 요구사항 | 상태 |
 |---|---|---|
 | GitHub OAuth 앱과 callback URL, 소유자의 `BOOTSTRAP_ADMIN_GITHUB_ID` | AUTH-02, AUTH-05, AUTH-08 | callback URL은 DuckDNS 도메인 + 전용 포트, HTTP (TKIK001-D003·D004) |
-| 외부 접속: DuckDNS 도메인 + 전용 포트 + IP 허용 목록, HTTP | SEC-01, AUTH-08 | TKIK001-D003·D004로 정함. IP 허용 목록 위치·갱신 절차·Reverse Proxy 여부는 D003 미해결 질문 (D11 전) |
+| 외부 접속: DuckDNS 도메인 + 전용 포트 + IP 허용 목록, HTTP | SEC-01, AUTH-08 | TKIK001-D003·D004로 정함. Reverse Proxy(nginx)·IP 허용 목록 위치(nginx)·갱신 절차(Runbook)는 [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) |
 | 화면 구조: Next.js 화면 서버, 세션 쿠키, Next.js 렌더링 | ARC-08, ARC-09 | TKIK001-D007로 정함 |
 | Spring Boot 4.2 + Java 25 LTS | — | TKIK001-D008로 정함. D1에 spring.io에서 재확인 |
 | 개발·테스트 환경: 개발 dell-debian, 운영 lenovo-debian | OPS-01, STO-01, STO-09 | TKIK001-D002로 정함 |
@@ -61,7 +61,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 
 | 일 | 작업 | 요구사항 | 완료 조건 (테스트·증거) |
 |---|---|---|---|
-| D11 (12/16) | Docker Compose 배포(Next.js, Spring Boot, MySQL), DB 준비 확인(`healthcheck`), IP 허용 목록 설정. 전에 lenovo-debian의 Docker 방식·MySQL 데이터 위치를 정한다(D010·D011 미해결 질문) | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
+| D11 (12/16) | Docker Compose 배포(nginx, Next.js, Spring Boot, MySQL), DB 준비 확인(`healthcheck`), nginx IP 허용 목록 설정([TKIK001-D031](../../records/07.decision/TKIK001-D031.md)). 운영 서버에서 nginx 접근 로그의 IP가 실제 접속 IP인지 확인한다(Docker gateway 주소면 허용 목록이 무의미하다). 전에 lenovo-debian의 Docker 방식·MySQL 데이터 위치를 정한다(D010·D011 미해결 질문) | OPS-01, OPS-02, SEC-01 | 재기동 후 정상, 미등록 IP 차단, Next.js·Spring Boot·MySQL 직접 접근 불가 (T-31, T-33) |
 | D12 (12/17) | 사용 1일차: 실제 문서로 권한과 화면 검증, 문서 1건 공개 후 비로그인 브라우저로 확인 | DONE-03 | [Product §7](./ai-thinking-archive-v0.9.1-spec.md#수용-기준) Acceptance 시나리오 통과, EV-10 기록 시작 |
 | D13 (12/18) | 사용 2일차, 격리 환경에서 계정 DB 백업 복원 훈련 | OPS-05, OPS-06 | 소유자 계정·역할 보존, 검증 전 로그인 차단 (T-27) |
 | D14 (12/21) | 사용 3일차, 검색 측정 | SRCH-04 | 고정 검색 데이터셋 결과 기록 (T-29, EV-07) |
@@ -127,12 +127,12 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | [ ] | GitHub OAuth callback이 배포 주소와 일치하고, 소유자가 아닌 계정의 로그인이 거부된다. | AUTH-02, AUTH-08 | T-02 |
 | [ ] | `BOOTSTRAP_ADMIN_GITHUB_ID`로 소유자를 지정했고 자동 승격이 없다. bootstrap 설정은 기존 행의 상태/역할을 덮어쓰지 않는다. | AUTH-05 | T-06 |
 | [ ] | 비로그인 요청은 공개 문서 읽기만 할 수 있고, 비공개 문서 UUID에는 404가 난다. | AUTHZ-01~03 | T-01, T-07, T-09, T-11 |
-| [ ] | 로그인 endpoint에 rate limit이 적용되었다. | SEC-02 | T-08 |
+| [ ] | 로그인 endpoint에 rate limit이 적용되었다(nginx IP별 + 앱 전체 기준, 인코딩 경로 포함). | SEC-02 | T-08 |
 | [ ] | OAuth 비밀값, DB 비밀번호, Git 자격 증명이 Git·이미지·로그에 없다. | SEC-06 | 수동 확인 |
 | [ ] | Git 원격 저장소가 비공개다. | SEC-06 | OPEN-05(b) |
 | [ ] | Docker Compose(Next.js, Spring Boot, MySQL)가 `restart` 정책으로 재부팅 후 자동 기동되고, 컨테이너 안 앱이 root가 아닌 사용자로 실행된다. `docker` 그룹에는 꼭 필요한 계정만 있다. 백업 Timer는 D009 미해결 질문 4에서 정한 방식으로 설치·실행되었다. | OPS-01 | T-31 |
-| [ ] | 전용 포트는 등록 IP만 허용하고 Next.js로 이어진다. Spring Boot·MySQL은 `127.0.0.1`에만 바인딩된다. | SEC-01 | T-31 |
-| [ ] | Next.js가 `/api/*`를 Spring Boot로 넘기고, Spring Boot는 신뢰하지 않는 전달 헤더를 무시한다. | ARC-08, SEC-04 | T-35 |
+| [ ] | 전용 포트는 nginx만 받고 등록 IP만 허용한다(`PUBLIC_BIND=0.0.0.0`, 허용 파일 `config/nginx/allow.conf`). Next.js·Spring Boot·MySQL은 `127.0.0.1`에만 바인딩된다. nginx 접근 로그의 IP가 실제 접속 IP다. | SEC-01 | T-31 |
+| [ ] | nginx가 클라이언트의 전달 헤더를 덮어쓰고, Next.js가 `/api/*`를 Spring Boot로 넘기며, Spring Boot는 전달 헤더를 믿지 않는다. | ARC-08, SEC-04 | T-35 |
 | [ ] | DB 컨테이너 healthy 상태 전 앱이 무한 재시작하거나 성공으로 가장하지 않는다. | OPS-02 | T-33 |
 | [ ] | 파일·DB·Git 실패를 각각 확인하는 테스트를 통과했다. | STO-02 | T-18, T-19 |
 | [ ] | 비공개 문서가 비로그인 요청의 목록·검색·Tag·UUID URL에서 보이지 않는다. | AUTHZ-02, SRCH-01, SRCH-02 | T-09, T-10 |
@@ -201,6 +201,19 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 4. 보호된 DB 백업을 복원해 소유자 계정을 먼저 확인한다. 백업이 없으면 bootstrap 절차로 소유자만 만든다.
 5. Re-index 전체 검증을 수행한 뒤 권한 경계, 로그인, 공개 문서 읽기를 확인한다.
 6. 백업 Push 재개 전 저장소 원격·브랜치·계정 권한을 재검증한다. IP 허용 목록을 다시 적용한다.
+
+### IP 허용 목록 갱신·nginx 다시 읽기
+
+요구사항: SEC-01 · 결정: [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) · 테스트: T-31
+
+사용자의 IP가 바뀌었을 때. 서버에 접속할 수 있어야 한다.
+
+1. `sudo editor /srv/data/aidev-tkik001/config/nginx/allow.conf` — `allow <IP>;` 줄을 고친다(예시: `docker/nginx/allow.conf.example`). 실제 IP는 저장소에 적지 않는다.
+2. `docker compose exec nginx nginx -t` — 설정 검사. 실패하면 3을 하지 말고 파일을 고친다(지금 설정은 그대로 동작 중).
+3. `docker compose exec nginx nginx -s reload` — 접속을 끊지 않고 새 목록을 읽는다.
+4. 새 IP에서 화면이 열리는지, `docker compose logs --since 5m nginx`에 그 IP가 200으로 남는지 본다. 등록하지 않은 IP는 403이다.
+
+nginx 설정(`docker/nginx/nginx.conf`)을 바꾼 뒤에도 2·3을 한다. nginx 컨테이너 자체를 다시 만들 때는 `docker compose up -d nginx`.
 
 ## 8. 테스트 증거 및 릴리스 판정
 

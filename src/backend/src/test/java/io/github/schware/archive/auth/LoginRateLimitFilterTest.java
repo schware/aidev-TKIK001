@@ -6,6 +6,8 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -36,8 +38,18 @@ class LoginRateLimitFilterTest {
     };
     final LoginRateLimitFilter filter = new LoginRateLimitFilter(3, clock);
 
-    private int call(String uri, String forwardedFor) throws Exception {
+    /**
+     * 서블릿 컨테이너처럼 요청을 만든다: {@code requestURI}는 원문, {@code servletPath}는 디코딩한 값.
+     * (Tomcat에서 실제로 그렇게 되는지는 D031 증거의 curl 확인으로 본다.)
+     */
+    private static MockHttpServletRequest request(String uri) {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", uri);
+        req.setServletPath(URLDecoder.decode(uri, StandardCharsets.UTF_8));
+        return req;
+    }
+
+    private int call(String uri, String forwardedFor) throws Exception {
+        MockHttpServletRequest req = request(uri);
         if (forwardedFor != null) {
             req.addHeader("X-Forwarded-For", forwardedFor);
         }
@@ -68,7 +80,7 @@ class LoginRateLimitFilterTest {
             call("/api/auth/oauth2/authorization/github", null);
         }
         now.addAndGet(20_000);
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/auth/oauth2/authorization/github");
+        MockHttpServletRequest req = request("/api/auth/oauth2/authorization/github");
         MockHttpServletResponse res = new MockHttpServletResponse();
         filter.doFilter(req, res, new MockFilterChain());
         assertThat(res.getStatus()).isEqualTo(429);
@@ -77,6 +89,15 @@ class LoginRateLimitFilterTest {
 
         now.addAndGet(40_000);
         assertThat(call("/api/auth/oauth2/authorization/github", null)).isEqualTo(200);
+    }
+
+    /** #21 W-1: 글자를 %-인코딩한 로그인 경로도 같은 제한에 들어간다. */
+    @Test
+    void t08_encodedLoginPathDoesNotBypass() throws Exception {
+        assertThat(call("/api/%61uth/oauth2/authorization/github", null)).isEqualTo(200);
+        assertThat(call("/api/auth/oauth2/%61uthorization/github", null)).isEqualTo(200);
+        assertThat(call("/api/auth/%6Cogin/oauth2/code/github", null)).isEqualTo(200);
+        assertThat(call("/api/%61uth/oauth2/authorization/github", null)).isEqualTo(429);
     }
 
     @Test

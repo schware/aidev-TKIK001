@@ -27,6 +27,8 @@
 - 저장마다 앱이 컨테이너의 `git` 명령을 `ProcessBuilder`(셸 없음, 인자 배열, 시간 제한, 설정 격리)로 실행해 관리 경로만 고정 메시지(`<동작> <UUID>`)로 commit한다. commit 실패는 저장 실패가 아니다 (TKIK001-D028, D026).
 - Re-index는 소유자가 관리 화면(`/admin`)에서 누를 때만 실행한다. 유지보수 잠금 안에서 모든 파일을 먼저 검사하고, 통과하면 파일 기준으로 색인을 교체한다(파일 없는 행은 지우고 보고서에 남김). 실패하면 색인을 바꾸지 않는다 (TKIK001-D029).
 - 계정 DB는 백업하지 않는다. 색인은 Re-index, 소유자 계정은 bootstrap, 감사 기록은 Git 이력으로 다시 얻는다 (TKIK001-D029).
-- 로그인 시작·callback 경로는 전체 기준 1분 30번으로 제한한다(429). Next.js를 거치면 접속 IP를 믿을 수 없어 IP별이 아니다. IP별 제한은 리버스 프록시를 정하는 D11 전에 다시 본다 (TKIK001-D030).
+- 로그인 시작·callback 경로는 두 겹으로 제한한다(429): nginx가 IP당 1분 20번(`limit_req`, burst 5), 앱 필터가 전체 기준 1분 30번. 앱 필터는 원문 URI가 아니라 디코딩·정규화된 경로로 비교한다 (TKIK001-D030, D031).
+- 브라우저와 Next.js 사이에 nginx를 둔다. 외부 전용 포트는 nginx만 열고 Next.js·Spring Boot·MySQL은 `127.0.0.1`에만 연다. IP 허용 목록은 nginx `allow`/`deny all`이고, 저장소 밖 `/srv/data/aidev-tkik001/config/nginx/allow.conf`에 둔다. IP가 바뀌면 Runbook대로 손으로 고치고 `nginx -t` → `nginx -s reload` 한다 (TKIK001-D031).
+- nginx는 클라이언트가 보낸 전달 헤더(`X-Forwarded-*`, `X-Real-IP`, `Forwarded`)를 버리고 접속 IP로 덮어쓴다. 앱은 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`). 보안 헤더(CSP 등)는 nginx가 아니라 Next.js가 낸다 (TKIK001-D031).
 - Next.js는 모든 화면에 실용 CSP(외부 스크립트·iframe·플러그인·외부 폼 차단, 인라인 스크립트·외부 https 이미지 허용)와 `nosniff`, `Referrer-Policy`를 낸다 (TKIK001-D030).
 - `high` 위험 변경의 독립 AI 검토는 작성 세션이 아닌 새 세션에서 받는다. 검토 안내서는 `docs/reviews/`에 둔다 (TKIK001-D030, 00.common §12.3).

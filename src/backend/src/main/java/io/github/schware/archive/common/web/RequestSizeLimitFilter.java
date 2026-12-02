@@ -35,7 +35,8 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/");
+        // 원문 URI가 아니라 디코딩·정규화된 경로로 비교한다(#21 W-1).
+        return !RequestPaths.pathWithinApplication(request).startsWith("/api/");
     }
 
     @Override

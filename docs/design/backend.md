@@ -3,7 +3,7 @@
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
 - 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17, #19
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19)
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19), 2026-12-02 nginx 앞단·필터 경로 정규화 (TKIK001-D031, 이슈 #23)
 
 ## 하는 일
 
@@ -60,7 +60,7 @@
 | `auth/SecurityConfig` | 접근 규칙, OAuth2 로그인 경로, CSRF, 로그아웃, 401 처리 |
 | `auth/OwnerOnlyOAuth2UserService` | GitHub 사용자 정보에서 숫자 `id`를 꺼내 소유자만 통과 (AUTH-01, AUTH-02) |
 | `auth/BootstrapAdminInitializer` | 시작할 때 사용자 테이블이 비어 있으면 소유자 ADMIN 생성 (AUTH-05) |
-| `auth/LoginRateLimitFilter` | 로그인 시작·callback 전체 1분 N번(기본 30) 제한, 넘으면 429 + `Retry-After` (D030). IP별 아님 |
+| `auth/LoginRateLimitFilter` | 로그인 시작·callback 전체 1분 N번(기본 30) 제한, 넘으면 429 + `Retry-After` (D030). IP별 아님 — IP별 제한은 앞단 nginx가 한다(D031). 경로는 `RequestPaths`로 비교 |
 | `auth/AccountStatusFilter` | 로그인한 요청마다 DB에서 `ACTIVE` 확인. 아니면 세션을 끊고 401 (AUTH-04) |
 | `auth/AuthController` | `/api/auth/me` |
 | `auth/AuthProperties` | `app.auth.base-url`, `app.auth.bootstrap-admin-github-id`. 없으면 시작 실패 |
@@ -90,7 +90,8 @@
 | `document/file/ContentsConfig` | 데이터 폴더 확인 (없으면 기동 실패) |
 | `query/SqlTableExtractor`, `SqlTablesController` | 쿼리 테이블 이름 후보 (D020) |
 | `audit/AuditEventRepository` | 감사 이벤트 저장 (추가만) |
-| `common/web/RequestSizeLimitFilter` | `/api` 요청 본문 2 MiB 제한, 넘으면 413 |
+| `common/web/RequestSizeLimitFilter` | `/api` 요청 본문 2 MiB 제한, 넘으면 413. 경로는 `RequestPaths`로 비교 |
+| `common/web/RequestPaths` | 필터가 비교할 경로: 원문 `getRequestURI()`가 아니라 컨테이너가 디코딩·정규화한 `servletPath + pathInfo`. `/api/%61uth/...` 같은 인코딩 경로로 필터를 피하지 못하게 한다(#21 W-1) |
 | `common/ClockConfig` | UTC 시계 |
 | `db/migration/V2__add_query_document_type.sql` | 유형 `QUERY` (D017) |
 
@@ -318,7 +319,7 @@ docker compose stop backend               # 멈춤
 - `ddl-auto: validate`: 스키마는 Flyway만 바꾸고, Hibernate는 엔티티와 테이블이 맞는지만 본다. 다르면 기동이 실패한다.
 - DB 세션과 Hibernate 시간대는 UTC(DOC-07).
 - Flyway는 DB 연결을 12번(5초 간격) 재시도하고, 끝내 실패하면 기동을 멈춘다(OPS-02).
-- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). Next.js는 클라이언트의 `X-Forwarded-*`를 그대로 넘기므로 이 설정이 필요하다. `ForwardedHeadersTest`(T-35)가 확인한다.
+- `server.forward-headers-strategy: none`: 전달 헤더를 신뢰하지 않는다(SEC-04). Next.js는 받은 `X-Forwarded-*`를 그대로 넘긴다. 앞단 nginx가 클라이언트 값을 버리고 접속 IP로 덮어쓰지만(D031), 앱은 그 값도 믿지 않는다. `ForwardedHeadersTest`(T-35)가 확인한다.
 - `app.auth.login-rate-limit-per-minute`(기본 30): 로그인 경로 전체 한도(D030).
 - 컨테이너는 uid 10001(`app`)로 실행한다(D009 위험 완화).
 
