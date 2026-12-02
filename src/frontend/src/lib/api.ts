@@ -90,8 +90,24 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-/** 내 문서 목록 (보관 제외) */
-export const listDocuments = () => request<DocumentSummary[]>("GET", "/api/documents");
+/** Tag별 문서 수 (Tag 모아보기) */
+export type TagCount = { tag: string; count: number };
+
+/**
+ * 내 문서 목록 (보관 제외). Tag·검색어로 좁힐 수 있다(TKIK001-D025). 검색어 규칙에 맞지 않으면 ApiError 400.
+ *
+ * @param filter.tag Tag 하나 (전체 일치)
+ * @param filter.q   검색어 (제목·요약·Tag, 2글자 이상 단어, 모든 단어 포함)
+ */
+export const listDocuments = (filter: { tag?: string; q?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (filter.tag) params.set("tag", filter.tag);
+  if (filter.q) params.set("q", filter.q);
+  const qs = params.toString();
+  return request<DocumentSummary[]>("GET", `/api/documents${qs ? `?${qs}` : ""}`);
+};
+/** 내 문서의 Tag별 문서 수 */
+export const listOwnerTags = () => request<TagCount[]>("GET", "/api/documents/tags");
 /** 내 문서 하나 (본문 포함) */
 export const getDocument = (uuid: string) => request<DocumentView>("GET", `/api/documents/${encodeURIComponent(uuid)}`);
 /** 새 문서. 항상 비공개로 만들어진다(ARC-05). */

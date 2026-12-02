@@ -114,7 +114,10 @@ class DocumentAccessTest {
                 // 공개 경로라도 GET이 아니거나 하위 경로면 열지 않는다
                 post("/api/public/documents/" + PUBLIC_UUID.substring(0, 8)),
                 delete("/api/public/documents/" + PUBLIC_UUID.substring(0, 8)),
-                get("/api/public/documents"),
+                // 목록 GET은 D024로 열렸다. 쓰기는 여전히 막힌다
+                post("/api/public/documents"),
+                post("/api/public/tags"),
+                get("/api/documents/tags"),
                 get("/api/public/documents/" + PUBLIC_UUID.substring(0, 8) + "/raw"));
         for (MockHttpServletRequestBuilder req : blocked) {
             // CSRF 토큰을 붙여도 로그인 확인에서 막혀야 한다(401)

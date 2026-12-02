@@ -18,14 +18,52 @@ public class PublicDocumentService {
 
     private final DocumentRepository documents;
     private final DocumentService documentService;
+    private final DocumentSearchRepository search;
 
     /**
      * @param documents       문서 저장소
      * @param documentService 본문 읽기
+     * @param search          Tag·검색 쿼리
      */
-    public PublicDocumentService(DocumentRepository documents, DocumentService documentService) {
+    public PublicDocumentService(DocumentRepository documents, DocumentService documentService,
+                                 DocumentSearchRepository search) {
         this.documents = documents;
         this.documentService = documentService;
+        this.search = search;
+    }
+
+    /**
+     * 공개 문서 목록 (비로그인, TKIK001-D024). Tag·검색어로 좁힐 수 있다. 본문은 주지 않는다.
+     *
+     * @param tag Tag 하나. null·빈 값이면 조건 없음
+     * @param q   검색어. null·빈 값이면 조건 없음
+     * @return 고친 시각이 늦은 순서, 최대 1,000개. 비공개 문서는 쿼리 조건에서 빠진다(T-10)
+     * @throws io.github.schware.archive.common.value.InvalidFileValueException Tag·검색어가 규칙에 맞지 않을 때 (400)
+     */
+    public List<PublicListItem> list(String tag, String q) {
+        String t = DocumentService.cleanTag(tag);
+        String query = SearchQuery.toBooleanQuery(q);
+        List<Document> docs = documentService.loadInOrder(search.findPublicIds(t, query));
+        java.util.Map<String, Long> firstByPrefix = new java.util.HashMap<>();
+        for (Document d : documents.findByScopeOrderByCreatedAtAscIdAsc(DocumentScope.PUBLIC)) {
+            firstByPrefix.putIfAbsent(PublicDocumentKeys.shortIdOf(d.getUuid()), d.getId());
+        }
+        return docs.stream().map(d -> {
+            String shortId = PublicDocumentKeys.shortIdOf(d.getUuid());
+            String id = d.getId().equals(firstByPrefix.get(shortId)) ? shortId : d.getUuid();
+            String slug = PublicDocumentKeys.slugOf(d.getTitle());
+            return new PublicListItem(id, PublicDocumentKeys.pagePath(slug, id), d.getTitle(), d.getType().fileValue(),
+                    d.getSummary(), d.getKeywordList(), d.getCreatedAt(), d.getUpdatedAt());
+        }).toList();
+    }
+
+    /**
+     * 공개 문서의 Tag별 문서 수 (비로그인 Tag 모아보기, TKIK001-D024). 비공개 문서의 Tag는 세지 않는다.
+     *
+     * @return 많은 순
+     */
+    public List<TagCounts.TagCount> tags() {
+        return TagCounts.count(search.publicKeywords());
     }
 
     /**

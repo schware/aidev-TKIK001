@@ -12,7 +12,7 @@ export default function Home() {
       <ApiStatus />
       <AuthStatus />
       <p>
-        <Link href="/documents">내 문서</Link>
+        <Link href="/documents">내 문서</Link> · <Link href="/p">공개 문서</Link>
       </p>
     </main>
   );

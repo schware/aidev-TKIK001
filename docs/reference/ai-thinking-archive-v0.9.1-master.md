@@ -164,7 +164,7 @@ External AI: user-mediated only; application never sends content to it
 | 작업 | 비로그인 방문자 | 소유자 (ADMIN) |
 |---|---|---|
 | 공개 문서 읽기 | 허용 | 허용 |
-| 공개 문서 목록, Tag 모아보기, 검색 | 미결 (OPEN-10) | 허용 |
+| 공개 문서 목록, Tag 모아보기, 검색 | 허용 (공개 문서만, [TKIK001-D024](../../records/07.decision/TKIK001-D024.md)) | 허용 |
 | 비공개 문서 조회/검색/Tag 필터 | 거부 | 허용 |
 | 문서 생성/수정/보관 | 거부 | 허용 |
 | 문서 공개/공개 해제 | 거부 | 허용 |
@@ -274,7 +274,7 @@ DDL은 [Tech §2](./ai-thinking-archive-v0.9.1-metrics-tech.md#2-저장-모델-�
 
 Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연결 방식이다([TKIK001-D006](../../records/07.decision/TKIK001-D006.md)).
 
-- **SRCH-01** 모든 쿼리는 권한 조건을 DB 조회 단계에 적용한다. 소유자 요청은 활성 문서 전체, 비로그인 요청은 `public` 문서만 포함한다. 결과를 받은 뒤 걸러 내지 않는다. 비로그인 요청에 목록·Tag·검색을 열지는 OPEN-10에서 정한다.
+- **SRCH-01** 모든 쿼리는 권한 조건을 DB 조회 단계에 적용한다. 소유자 요청은 활성 문서 전체, 비로그인 요청은 `public` 문서만 포함한다. 결과를 받은 뒤 걸러 내지 않는다. 비로그인 요청에도 공개 문서의 목록·Tag·검색을 연다([TKIK001-D024](../../records/07.decision/TKIK001-D024.md)). 검색어는 서버가 단어로 나눠 모두 포함하는 검색식으로 바꾼다([TKIK001-D025](../../records/07.decision/TKIK001-D025.md)).
 - **SRCH-02** Tag Exact Match는 정규화된 전체 Tag 단위로 일치시킨다. 비로그인 요청의 Tag 목록·개수에서 비공개 문서의 존재를 유추할 수 없어야 한다.
 - **SRCH-03** Full-text 검색은 제목·요약·Tag만 대상으로 한다. 본문은 검색하지 않는다.
 - **SRCH-04** 검색 품질은 버전 관리되는 고정 문서셋, 쿼리 20개, 쿼리별 기대 문서 ID 하나로 측정한다. Top-5 안에 기대 문서가 있는 쿼리 비율이 80% 이상(최소 16/20)이어야 한다. 권한 경계 테스트와 검색 품질 테스트를 분리한다.
@@ -365,7 +365,7 @@ Tag로 문서를 연결하고 Tag로 검색하는 것이 이 제품의 첫 연�
 | OPEN-07 | **해당 없음** — 승인 처리 시간(K-02)과 팀 공유 가치(K-05)는 승인·팀 기능을 빼서 측정할 대상이 없다(D006). | — |
 | OPEN-08 | **해결** — 보관 문서 복원은 소유자가 CLI Runbook으로 한다. 화면은 없다(D006). | AUTHZ-01 |
 | OPEN-09 | **해결** — 화면은 React + TypeScript([TKIK001-D001](../../records/07.decision/TKIK001-D001.md)), Next.js 화면 서버 분리·세션 쿠키·Next.js 렌더링([TKIK001-D007](../../records/07.decision/TKIK001-D007.md)). 파생 문서도 고쳤다(2026-12-01). | Tech §1, §4, §7, D1~D10 |
-| OPEN-10 | 공개 문서 세부([TKIK001-D005](../../records/07.decision/TKIK001-D005.md) 미해결 질문): (a) 공개 문서 URL 형식 — **해결**: `/p/{slug}-{id}`([TKIK001-D016](../../records/07.decision/TKIK001-D016.md)) (b) 공개 문서 목록 페이지를 둘지 (c) 비로그인 방문자도 Tag 모아보기·검색을 쓸 수 있는지 | AUTHZ-01, SRCH-01, SRCH-02 |
+| OPEN-10 | 공개 문서 세부([TKIK001-D005](../../records/07.decision/TKIK001-D005.md) 미해결 질문): (a) 공개 문서 URL 형식 — **해결**: `/p/{slug}-{id}`([TKIK001-D016](../../records/07.decision/TKIK001-D016.md)) (b) 공개 문서 목록 페이지를 둘지 (c) 비로그인 방문자도 Tag 모아보기·검색을 쓸 수 있는지 — (b)(c) **해결**: 둘 다 연다([TKIK001-D024](../../records/07.decision/TKIK001-D024.md)) | AUTHZ-01, SRCH-01, SRCH-02 |
 
 ## 14. 추적 표
 
@@ -457,6 +457,8 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-27 | OPEN-10(a) 해결: 공개 문서 주소 `/p/{slug}-{id}` | [TKIK001-D016](../../records/07.decision/TKIK001-D016.md) (Sun&Moon, 2026-12-02) |
 | C-28 | DOC-04에 유형 `query`, DOC-05 Tag에 `_`·`.` 허용·대소문자 보존·후보 방식, DOC-08·§12 표 갱신 | [TKIK001-D017](../../records/07.decision/TKIK001-D017.md) (Sun&Moon, 2026-12-02) |
 | C-29 | DOC-01 경로를 `/srv/data/aidev-tkik001`(데이터)와 `/srv/projects/aidev-tkik001`(코드)로 바꿈, `scripts/`는 코드 저장소로 | [TKIK001-D018](../../records/07.decision/TKIK001-D018.md) (Sun&Moon, 2026-12-02) |
+| C-30 | OPEN-10(b)(c) 해결: 비로그인 공개 목록·Tag·검색, AUTHZ-01 접근 행렬·SRCH-01 갱신 | [TKIK001-D024](../../records/07.decision/TKIK001-D024.md) (Sun&Moon, 2026-12-02) |
+| C-31 | 검색어를 단어별 필수 구로 바꾸는 규칙 (Tech §3.2) | [TKIK001-D025](../../records/07.decision/TKIK001-D025.md) (Sun&Moon, 2026-12-02) |
 
 ## 16. 관련 문서
 

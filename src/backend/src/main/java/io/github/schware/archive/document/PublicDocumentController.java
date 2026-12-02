@@ -6,7 +6,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 import java.util.Map;
 
@@ -31,6 +34,19 @@ public class PublicDocumentController {
      */
     public PublicDocumentController(PublicDocumentService service) {
         this.service = service;
+    }
+
+    /**
+     * 공개 문서 목록 (TKIK001-D024). 본문 없음. Tag·검색어로 좁힐 수 있다.
+     *
+     * @param tag Tag 하나. 없으면 조건 없음
+     * @param q   검색어 (TKIK001-D025). 없으면 조건 없음
+     * @return 공개 문서만. 검색어·Tag가 규칙에 맞지 않으면 400
+     */
+    @GetMapping
+    public List<PublicListItem> list(@RequestParam(required = false) String tag,
+                                     @RequestParam(required = false) String q) {
+        return service.list(tag, q);
     }
 
     /**

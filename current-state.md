@@ -19,3 +19,5 @@
 - Markdown 렌더링·정제는 Next.js의 react-markdown + remark-gfm + rehype-sanitize + rehype-highlight로만 한다. 생 HTML은 그리지 않고, 렌더링 컴포넌트 하나를 모든 화면이 같이 쓴다 (TKIK001-D021).
 - 화면 스타일은 공통 CSS 변수와 CSS Modules로 직접 쓴다. UI 라이브러리·CSS 프레임워크는 쓰지 않는다 (TKIK001-D022).
 - Next.js 테스트는 Vitest + Testing Library + jsdom으로 컨테이너 안에서 돌린다 (TKIK001-D023).
+- 비로그인 방문자에게 공개 문서 목록(`/p`)·Tag 모아보기·검색을 연다. 비로그인 API는 GET만, 모든 쿼리에 `scope = 'PUBLIC'`을 DB 조회 단계에 건다. 비공개 문서의 개수·Tag가 드러나지 않게 한다 (TKIK001-D024).
+- 검색은 제목·요약·Tag Full-text(ngram)다. 서버가 검색어를 단어로 나눠 명령 글자를 지우고 단어마다 `+"단어"`로 바꾼다. 2글자 미만 단어는 빼고, 100자·5단어 상한. 검색어는 log에 남기지 않는다 (TKIK001-D025).

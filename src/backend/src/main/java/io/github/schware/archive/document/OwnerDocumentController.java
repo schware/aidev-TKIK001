@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -40,14 +41,29 @@ public class OwnerDocumentController {
     }
 
     /**
-     * 소유자의 활성 문서 목록 (본문 없음). 보관한 문서는 나오지 않는다(STO-06).
+     * 소유자의 활성 문서 목록 (본문 없음). 보관한 문서는 나오지 않는다(STO-06). Tag·검색어로 좁힐 수 있다(TKIK001-D025).
      *
+     * @param tag            Tag 하나 (전체 일치). 없으면 조건 없음
+     * @param q              검색어 (제목·요약·Tag). 없으면 조건 없음
      * @param authentication 현재 로그인
      * @return 고친 시각이 늦은 순서, 최대 1,000개
      */
     @GetMapping
-    public List<DocumentSummary> list(Authentication authentication) {
-        return service.list(ownerId(authentication));
+    public List<DocumentSummary> list(@RequestParam(required = false) String tag,
+                                      @RequestParam(required = false) String q,
+                                      Authentication authentication) {
+        return service.search(ownerId(authentication), tag, q);
+    }
+
+    /**
+     * 내 문서의 Tag별 문서 수 (Tag 모아보기, SRCH-02).
+     *
+     * @param authentication 현재 로그인
+     * @return 많은 순
+     */
+    @GetMapping("/tags")
+    public List<TagCounts.TagCount> tags(Authentication authentication) {
+        return service.tags(ownerId(authentication));
     }
 
     /**
