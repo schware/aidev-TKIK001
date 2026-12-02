@@ -224,7 +224,7 @@ CREATE TABLE audit_events (
 | T-32 | 새 서버에서 원격 Git clone 후 Re-index로 복원된다. | OPS-05 | EV-06 |
 | T-33 | (변경) 앱/DB 재기동 시 Spring Boot가 DB 준비를 기다리고, Next.js가 API 준비 전 실패를 성공으로 가장하지 않는다. | OPS-02, OPS-05 | EV-05 |
 | T-34 | (해당 없음) 원격 Push·백업 Timer가 없다([TKIK001-D027](../../records/07.decision/TKIK001-D027.md)). 앱 안 commit 직렬화는 `DocumentHistory`가 한다. | — | — |
-| T-35 | (추가) Next.js가 `/api/*`를 Spring Boot로 전달하고, 같은 주소에서 세션 쿠키와 CSRF 헤더가 동작한다. 신뢰하지 않는 `Forwarded` 헤더를 무시한다. nginx는 클라이언트가 보낸 `X-Forwarded-*`·`Forwarded`를 버리고 접속 IP로 덮어쓴다(TKIK001-D031). | ARC-08, SEC-03, SEC-04 | EV-01 |
+| T-35 | (추가) Next.js가 `/api/*`를 Spring Boot로 전달하고, 같은 주소에서 세션 쿠키와 CSRF 헤더가 동작한다. 신뢰하지 않는 `Forwarded` 헤더를 무시한다. nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`·`X-Forwarded-Proto`·`X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더 8개(`X-Forwarded-Host`·`X-Forwarded-Port`·`Forwarded`·`X-Forwarded-Prefix`·`X-Forwarded-Server`·`X-Forwarded-Ssl`·`X-Original-URL`·`x-middleware-subrequest`)는 비운다(TKIK001-D031 정정). | ARC-08, SEC-03, SEC-04 | EV-01 |
 
 ## 5. 성능 및 사용 측정 방법
 
@@ -259,8 +259,8 @@ KPI는 기능 테스트를 대체하지 않는다. 실제 사용량이 적다는
 ## 7. 운영 기술 기준
 
 - 외부 전용 포트는 nginx(`docker/nginx/nginx.conf`)만 받고 Next.js 화면 서버로 넘긴다. Next.js·Spring Boot·MySQL은 `127.0.0.1`에만 바인딩한다(SEC-01, ARC-08, [TKIK001-D031](../../records/07.decision/TKIK001-D031.md)).
-- nginx: IP 허용 목록은 `allow`/`deny all`(저장소 밖 `config/nginx/allow.conf`를 `include`, 파일이 없으면 기동하지 않음). 로그인 시작·callback에 `limit_req`(키 `$binary_remote_addr`, `rate=20r/m`, `burst=5 nodelay`, 429). `client_max_body_size 2m`, `server_tokens off`, `proxy_buffering off`(Next.js streaming). 접근 로그는 IP·메서드·정규화 경로·상태만 남기고 쿼리 문자열은 남기지 않는다(TKIK001-D025, OPS-07).
-- nginx는 클라이언트가 보낸 `X-Forwarded-For`·`X-Real-IP`·`X-Forwarded-Host`·`X-Forwarded-Port`·`Forwarded`를 버리고 `X-Forwarded-For`·`X-Real-IP`를 접속 IP로 덮어쓴다. Next.js는 `/api/*` 요청을 Spring Boot로 넘긴다. Spring Boot는 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`, OAuth 주소는 `APP_BASE_URL` 고정, SEC-04, T-35).
+- nginx: IP 허용 목록은 `allow`/`deny all`(저장소 밖 `config/nginx/allow.conf`를 `include`, 파일이 없으면 기동하지 않음). 로그인 시작·callback에 `limit_req`(키 `$binary_remote_addr`, `rate=20r/m`, `burst=5 nodelay`, 429). `client_max_body_size 2m`, `server_tokens off`, `proxy_buffering off`(Next.js streaming). 앱 로그와 nginx 접근 로그에는 쿼리 문자열(검색어)을 남기지 않는다. nginx 오류 로그에는 오류가 난 요청의 요청 줄(쿼리 포함)이 남는다(rate limit 초과, 502·504 등).(TKIK001-D025·D031 정정, OPS-07)
+- nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더(`X-Forwarded-Host`, `X-Forwarded-Port`, `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Server`, `X-Forwarded-Ssl`, `X-Original-URL`, `x-middleware-subrequest`)는 비운다. 그 밖의 헤더는 그대로 넘어간다. `Host`는 클라이언트 값 그대로다. Next.js는 `/api/*` 요청을 Spring Boot로 넘긴다. Spring Boot는 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`, OAuth 주소는 `APP_BASE_URL` 고정, SEC-04, T-35).
 - 앱 필터(로그인 rate limit, 본문 크기)는 원문 URI가 아니라 디코딩·정규화된 경로(`servletPath + pathInfo`)로 비교한다(독립 AI 검토 #21 W-1).
 - OAuth callback은 실제 배포 주소(DuckDNS 도메인 + 전용 포트, HTTP)와 일치시킨다. 도메인·포트는 설정값으로 둔다(AUTH-08, SEC-04, TKIK001-D003·D004).
 - 세션 쿠키는 `HttpOnly`, `SameSite`를 적용한다. `Secure`는 설정값으로 두고, HTTP 운영 중에는 끄고 HTTPS를 적용할 때(2027년 목표) 켠다(SEC-03, TKIK001-D004). CSRF는 세션 쿠키 + CSRF 헤더 방식이다(TKIK001-D007).

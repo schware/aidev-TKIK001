@@ -20,7 +20,7 @@
 - 화면 스타일은 공통 CSS 변수와 CSS Modules로 직접 쓴다. UI 라이브러리·CSS 프레임워크는 쓰지 않는다 (TKIK001-D022).
 - Next.js 테스트는 Vitest + Testing Library + jsdom으로 컨테이너 안에서 돌린다 (TKIK001-D023).
 - 비로그인 방문자에게 공개 문서 목록(`/p`)·Tag 모아보기·검색을 연다. 비로그인 API는 GET만, 모든 쿼리에 `scope = 'PUBLIC'`을 DB 조회 단계에 건다. 비공개 문서의 개수·Tag가 드러나지 않게 한다 (TKIK001-D024).
-- 검색은 제목·요약·Tag Full-text(ngram)다. 서버가 검색어를 단어로 나눠 명령 글자를 지우고 단어마다 `+"단어"`로 바꾼다. 2글자 미만 단어는 빼고, 100자·5단어 상한. 검색어는 log에 남기지 않는다 (TKIK001-D025).
+- 검색은 제목·요약·Tag Full-text(ngram)다. 서버가 검색어를 단어로 나눠 명령 글자를 지우고 단어마다 `+"단어"`로 바꾼다. 2글자 미만 단어는 빼고, 100자·5단어 상한. 앱 로그와 nginx 접근 로그에는 쿼리 문자열(검색어)을 남기지 않는다. nginx 오류 로그에는 오류가 난 요청의 요청 줄(쿼리 포함)이 남는다(rate limit 초과, 502·504 등, Sun&Moon 수용) (TKIK001-D025 정정, D031 정정).
 - 저장 실패 상태(`INDEX_DIRTY`, `RECONCILE_REQUIRED`, `GIT_DIRTY`)는 따로 저장하지 않는다. 응답을 `index_dirty`·`reconcile_required`로 구분하고 ERROR log를 남기며, Re-index로 고친다. 관리 상태는 볼 때 계산한다 (TKIK001-D026).
 - 같은 문서의 쓰기는 JVM 안의 문서별 잠금 + DB 버전 검사로 하나만 성공한다. 전체 작업(Re-index)은 유지보수 잠금을 쓴다. backend는 한 인스턴스만 실행한다 (TKIK001-D026, D014).
 - Git은 서버 안의 변경 이력으로만 쓴다(`contents/`). 원격 저장소·push·백업 Timer는 없고 문서를 외부에 올리지 않는다. 디스크 고장 위험은 받아들인다 (TKIK001-D027).
@@ -29,6 +29,6 @@
 - 계정 DB는 백업하지 않는다. 색인은 Re-index, 소유자 계정은 bootstrap, 감사 기록은 Git 이력으로 다시 얻는다 (TKIK001-D029).
 - 로그인 시작·callback 경로는 두 겹으로 제한한다(429): nginx가 IP당 1분 20번(`limit_req`, burst 5), 앱 필터가 전체 기준 1분 30번. 앱 필터는 원문 URI가 아니라 디코딩·정규화된 경로로 비교한다 (TKIK001-D030, D031).
 - 브라우저와 Next.js 사이에 nginx를 둔다. 외부 전용 포트는 nginx만 열고 Next.js·Spring Boot·MySQL은 `127.0.0.1`에만 연다. IP 허용 목록은 nginx `allow`/`deny all`이고, 저장소 밖 `/srv/data/aidev-tkik001/config/nginx/allow.conf`에 둔다. IP가 바뀌면 Runbook대로 손으로 고치고 `nginx -t` → `nginx -s reload` 한다 (TKIK001-D031).
-- nginx는 클라이언트가 보낸 전달 헤더(`X-Forwarded-*`, `X-Real-IP`, `Forwarded`)를 버리고 접속 IP로 덮어쓴다. 앱은 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`). 보안 헤더(CSP 등)는 nginx가 아니라 Next.js가 낸다 (TKIK001-D031).
+- nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더(`X-Forwarded-Host`, `X-Forwarded-Port`, `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Server`, `X-Forwarded-Ssl`, `X-Original-URL`, `x-middleware-subrequest`)는 비운다. 그 밖의 헤더는 그대로 넘어간다. 앱은 전달 헤더를 믿지 않는다(`forward-headers-strategy: none`). 보안 헤더(CSP 등)는 nginx가 아니라 Next.js가 낸다 (TKIK001-D031).
 - Next.js는 모든 화면에 실용 CSP(외부 스크립트·iframe·플러그인·외부 폼 차단, 인라인 스크립트·외부 https 이미지 허용)와 `nosniff`, `Referrer-Policy`를 낸다 (TKIK001-D030).
 - `high` 위험 변경의 독립 AI 검토는 작성 세션이 아닌 새 세션에서 받는다. 검토 안내서는 `docs/reviews/`에 둔다 (TKIK001-D030, 00.common §12.3).

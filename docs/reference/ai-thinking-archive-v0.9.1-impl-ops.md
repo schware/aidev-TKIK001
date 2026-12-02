@@ -132,7 +132,7 @@ description: "소유자 1명 개인 아카이브 MVP의 구현 일정, 검증 �
 | [ ] | Git 원격 저장소가 비공개다. | SEC-06 | OPEN-05(b) |
 | [ ] | Docker Compose(Next.js, Spring Boot, MySQL)가 `restart` 정책으로 재부팅 후 자동 기동되고, 컨테이너 안 앱이 root가 아닌 사용자로 실행된다. `docker` 그룹에는 꼭 필요한 계정만 있다. 백업 Timer는 D009 미해결 질문 4에서 정한 방식으로 설치·실행되었다. | OPS-01 | T-31 |
 | [ ] | 전용 포트는 nginx만 받고 등록 IP만 허용한다(`PUBLIC_BIND=0.0.0.0`, 허용 파일 `config/nginx/allow.conf`). Next.js·Spring Boot·MySQL은 `127.0.0.1`에만 바인딩된다. nginx 접근 로그의 IP가 실제 접속 IP다. | SEC-01 | T-31 |
-| [ ] | nginx가 클라이언트의 전달 헤더를 덮어쓰고, Next.js가 `/api/*`를 Spring Boot로 넘기며, Spring Boot는 전달 헤더를 믿지 않는다. | ARC-08, SEC-04 | T-35 |
+| [ ] | nginx가 앱이 쓰는 전달 헤더(`X-Forwarded-For`·`X-Forwarded-Proto`·`X-Real-IP`)를 접속 정보로 다시 쓰고 위험한 전달 헤더 8개를 비우며(TKIK001-D031 정정), Next.js가 `/api/*`를 Spring Boot로 넘기며, Spring Boot는 전달 헤더를 믿지 않는다. | ARC-08, SEC-04 | T-35 |
 | [ ] | DB 컨테이너 healthy 상태 전 앱이 무한 재시작하거나 성공으로 가장하지 않는다. | OPS-02 | T-33 |
 | [ ] | 파일·DB·Git 실패를 각각 확인하는 테스트를 통과했다. | STO-02 | T-18, T-19 |
 | [ ] | 비공개 문서가 비로그인 요청의 목록·검색·Tag·UUID URL에서 보이지 않는다. | AUTHZ-02, SRCH-01, SRCH-02 | T-09, T-10 |
