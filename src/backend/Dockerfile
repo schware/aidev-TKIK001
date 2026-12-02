@@ -11,6 +11,10 @@ COPY src ./src
 RUN ./gradlew --no-daemon bootJar -x test
 
 FROM eclipse-temurin:25-jre
+# 문서 변경 이력을 git 명령으로 commit한다(TKIK001-D027, D028).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app

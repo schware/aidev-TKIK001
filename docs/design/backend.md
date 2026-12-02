@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
-- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13)
+- 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15)
 
 ## 하는 일
 
@@ -31,6 +31,8 @@
 | `GET /api/documents/{uuid}` | 소유자 문서 하나(공개·비공개, 본문 포함). 다른 소유자 문서·없음은 404 | `ADMIN` |
 | `PUT /api/documents/{uuid}` | 문서 수정. `version`이 다르면 409 | `ADMIN` + CSRF |
 | `POST /api/documents/{uuid}/archive` | 문서 보관. 204 | `ADMIN` + CSRF |
+| `GET /api/admin/history` | Git 상태: 미커밋 변경 수(`GIT_DIRTY`), 마지막 commit, 마지막 실패 (D026, D027) | `ADMIN` |
+| `POST /api/admin/history/commit` | 남은 변경을 지금 commit (복구 절차, T-19) | `ADMIN` + CSRF |
 | `POST /api/tools/sql-tables` | `{"sql":"..."}` → `{"tables":[...],"parsed":true}`. 테이블 이름 후보만, 저장 없음 (D020) | `ADMIN` + CSRF |
 | 그 밖의 `/api/**` | 로그인한 `ACTIVE` `ADMIN`만. 아니면 401 | 필요 |
 | `GET /actuator/health` | 컨테이너 healthcheck용. Next.js가 넘기지 않는 경로라 외부로 나가지 않는다 | 없음 |
@@ -69,6 +71,9 @@
 | `document/TagCounts` | Tag별 개수 (대소문자 무시, 가장 오래된 문서의 표기) |
 | `document/PublicListItem`, `PublicTagsController` | 공개 목록 응답, 공개 Tag API |
 | `document/OwnerDocumentController` | `/api/documents` 생성·상세·수정·보관 |
+| `history/GitRunner` | `git` 명령 실행: 셸 없음, 인자 배열, `-C` 저장소 고정, 환경 변수 비우고 설정 격리, 시간 제한 10초, 출력 64 KiB까지 (D028, OPS-03) |
+| `history/DocumentHistory` | 시작 시 저장소 준비, 저장마다 commit(관리 경로만, 고정 메시지), 상태 계산 (D027) |
+| `history/HistoryController` | `/api/admin/history` 상태·복구 |
 | `document/DocumentLocks` | 문서별 잠금(같은 UUID는 하나씩, 다른 문서는 동시에)과 유지보수 잠금(Re-index용, STO-08). 단일 인스턴스 전제 |
 | `document/IndexDirtyException`, `ReconcileRequiredException` | 저장 실패 구분 (D026) |
 | `document/DocumentService` | File-first 저장 순서, 문서 잠금, 보관과 되돌리기, 본문 읽기 |
@@ -137,7 +142,7 @@
 2. 서버 값 정하기: 새 UUID, 공개 범위 `private`(ARC-05), 시각은 UTC 초 단위.
 3. 문서 잠금(`DocumentLocks`: UUID별 잠금 + 유지보수 읽기 잠금, JVM 안) → 같은 폴더에 임시 파일 `.tmp-*.md` 쓰기·`fsync` → 다시 읽어 Front Matter·본문이 같은지 확인 → `ATOMIC_MOVE`. 원자적 이동이 안 되면 오류(덮어쓰기로 바꾸지 않음).
 4. DB 인덱스 + 감사 이벤트(`DOCUMENT_CREATED`/`UPDATED`)를 한 트랜잭션으로.
-5. Git commit은 D8.
+5. Git commit (`DocumentHistory`, 아래 "변경 이력"). 실패해도 저장은 성공.
 
 - 파일 위치: `private/{githubId}/{yyyyMMdd}-{uuid}.md`. 날짜는 만든 날(UTC)이고 수정해도 바뀌지 않는다(DOC-02).
 - 3은 됐는데 4가 실패하면 ERROR `INDEX_DIRTY ...` log를 남기고 500 `{"error":"index_dirty"}`. 상태를 따로 저장하지 않고 Re-index(D9)로 고친다(D026). 원본(파일)은 새 내용, 인덱스는 옛 내용이다.
@@ -157,6 +162,22 @@
 | 파일 저장 후 DB 실패 | 500 `index_dirty` | ERROR `INDEX_DIRTY ... uuid=` | Re-index (D9) |
 | 보관·범위 변경 실패 + 되돌리기 실패 | 500 `reconcile_required` | ERROR `RECONCILE_REQUIRED ...` (경로 포함) | 파일 위치 확인 또는 Re-index |
 | Git 실패 (D8) | 저장은 성공 | (D8) | Git 미커밋 변경으로 판단 (D8) |
+
+### 변경 이력 (Git, STO-01 6단계, TKIK001-D027, D028)
+
+- 저장소: `contents/` (컨테이너 `/data/contents`). **원격·push 없음.** 백업이 아니라 "생각이 바뀐 과정"의 기록이다. 디스크 고장 대비는 하지 않는다(D027).
+- 앱 시작: `.git`이 없으면 `git init`, `.git/info/exclude`에 `.tmp-*`, 이미 있는 문서를 담아 `init` commit. 있으면 그대로(log `git history ready`).
+- 저장마다(생성·수정·공개·공개 해제·보관): `git add -A -- private public .archive` → `git commit -m "<create|update|publish|unpublish|archive> <UUID>"`. 메시지에 제목·본문이 없다(T-16). UUID 모양이 아니면 거부.
+- commit은 `DocumentHistory` 안에서 한 번에 하나(동시에 다른 문서를 저장해도 git이 충돌하지 않게). 서버와 공유하는 잠금 파일은 없다(STO-09 단순화).
+- commit 실패: ERROR `GIT_DIRTY git commit failed action=... uuid=... reason=...`, 저장 응답은 성공. 남은 변경은 다음 저장 때 함께 commit되거나 `POST /api/admin/history/commit`(메시지 `pending`)으로 지금 commit한다.
+- 저장 중 `.git`이 없어졌으면 빈 `init`만 만들고 변경은 원래 동작 이름으로 commit한다(이력이 init에 섞이지 않게).
+- git이 없거나 초기화가 실패해도 앱은 뜬다(ERROR `GIT_DIRTY git history unavailable`). 문서 저장은 되고 이력만 빠진다.
+- 서버에서 이력 보기 (`contents/` 소유자가 10001이라 safe.directory가 필요):
+
+  ```bash
+  git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik001/contents log --oneline
+  git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik001/contents log -p -- public/
+  ```
 
 ### 보관 (STO-05, STO-06)
 
@@ -241,7 +262,7 @@ updated_at: "2026-12-04T01:02:03Z"
 서버에 Java가 없다. 빌드·테스트는 컨테이너 안에서 한다(Sun&Moon, 2026-12-01).
 
 ```bash
-src/backend/scripts/gradle.sh --with-docker test   # 전체 테스트. DB 테스트는 Testcontainers MySQL (D015)
+src/backend/scripts/gradle.sh --with-docker test   # 전체 테스트. DB 테스트는 Testcontainers MySQL (D015). git 테스트는 이미지의 git
 src/backend/scripts/gradle.sh test                 # Docker 소켓 없이. DB 테스트는 실패한다
 src/backend/scripts/gradle.sh bootJar     # jar 빌드
 
@@ -293,6 +314,7 @@ docker compose stop backend               # 멈춤
 | migration | `DbMigrate` 줄: `Successfully applied N migration` 또는 `No migration necessary` |
 | 요청 | `method=GET path=/api/system/ping status=200 durationMs=12` (5xx는 ERROR). Spring Security보다 먼저 돌아서 로그인·로그아웃·401·403도 남는다 |
 | bootstrap | `bootstrap admin created (users table was empty)` / ACTIVE ADMIN이 없으면 WARN `no ACTIVE ADMIN user exists` |
+| Git 이력 | 시작 `git history initialized repository=...`(처음 한 번) / `git history ready`, 실패 ERROR `GIT_DIRTY git commit failed ...`, `GIT_DIRTY git history unavailable ...` |
 | 로그인 | 성공 `login accepted githubId=... role=ADMIN`, 거부 WARN `login rejected reason=not_owner` 등 |
 | 세션 차단 | WARN `session rejected: account missing or not ACTIVE path=...` |
 | 데이터 폴더 | 시작 시 `contents root ready dir=/data/contents` |
@@ -341,5 +363,5 @@ docker compose stop backend               # 멈춤
 - 데이터 폴더 `/srv/data/aidev-tkik001/contents` (bind mount, 소유자 uid 10001, D018)
 - 라이브러리: SnakeYAML Engine 3.2 (Apache 2.0, D019), JSqlParser 5.4 (Apache 2.0/LGPL 2.1 중 Apache 2.0, D020)
 - GitHub OAuth (`github.com/login/oauth/*`, `api.github.com/user`). 개발용 OAuth App은 callback `http://localhost:3000/api/auth/login/oauth2/code/github`
-- 이미지: `eclipse-temurin:25-jdk`(빌드), `eclipse-temurin:25-jre`(실행)
+- 이미지: `eclipse-temurin:25-jdk`(빌드), `eclipse-temurin:25-jre` + `git`(실행, 이미지 약 716 MB — git으로 120 MB 늘어남, 2026-12-02 측정). 테스트·빌드용 `tkik001/gradle-jdk:25-git`(`scripts/gradle-jdk.Dockerfile`, `gradle.sh`가 처음 한 번 만든다)
 - Maven Central (빌드 시 의존성 다운로드)

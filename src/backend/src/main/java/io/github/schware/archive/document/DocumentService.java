@@ -9,6 +9,7 @@ import io.github.schware.archive.document.file.DocumentFileStore;
 import io.github.schware.archive.document.file.FrontMatter;
 import io.github.schware.archive.document.file.FrontMatterCodec;
 import io.github.schware.archive.document.file.StorageException;
+import io.github.schware.archive.history.DocumentHistory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,9 @@ import java.util.UUID;
  *   <li>서버 값(UUID, 소유자, 공개 범위, 만든 시각) 정하기 (DOC-03)</li>
  *   <li>문서 잠금 → 임시 파일 쓰기 → 다시 읽어 검사 → 원자적 이동</li>
  *   <li>DB 인덱스와 감사 이벤트를 한 트랜잭션으로 저장</li>
+ *   <li>Git에 commit ({@link DocumentHistory}, TKIK001-D027·D028). commit 실패는 저장 실패가 아니다</li>
  * </ol>
- * Git commit(6단계)은 D8에서 한다. 파일은 썼는데 DB가 실패하면 ERROR log {@code INDEX_DIRTY}를 남기고
+ * 파일은 썼는데 DB가 실패하면 ERROR log {@code INDEX_DIRTY}를 남기고
  * {@link IndexDirtyException}(500 {@code index_dirty})을 던진다. 상태를 따로 저장하지 않고 Re-index(D9)로 고친다(TKIK001-D026).
  * 같은 문서의 쓰기는 {@link DocumentLocks}로 한 번에 하나만 한다(STO-07).
  *
@@ -53,6 +55,7 @@ public class DocumentService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final DocumentLocks locks;
+    private final DocumentHistory history;
 
     /**
      * @param documents 문서 인덱스 저장소
@@ -63,11 +66,12 @@ public class DocumentService {
      * @param tx        DB 트랜잭션
      * @param clock     시계 (UTC)
      * @param locks     문서 쓰기 잠금
+     * @param history   변경 이력 (Git commit)
      */
     public DocumentService(DocumentRepository documents, DocumentSearchRepository search,
                            AuditEventRepository audits, DocumentFileStore store,
                            FrontMatterCodec codec, TransactionTemplate tx, Clock clock,
-                           DocumentLocks locks) {
+                           DocumentLocks locks, DocumentHistory history) {
         this.documents = documents;
         this.search = search;
         this.audits = audits;
@@ -76,6 +80,7 @@ public class DocumentService {
         this.tx = tx;
         this.clock = clock;
         this.locks = locks;
+        this.history = history;
     }
 
     /**
@@ -103,6 +108,7 @@ public class DocumentService {
                 return d;
             });
             log.info("document created uuid={} type={}", uuid, in.type.fileValue());
+            history.commit(DocumentHistory.Action.CREATE, uuid);
             return DocumentView.of(saved, in.body);
         });
     }
@@ -142,6 +148,7 @@ public class DocumentService {
                 return flushed;
             });
             log.info("document updated uuid={} version={}", uuid, saved.getVersion());
+            history.commit(DocumentHistory.Action.UPDATE, uuid);
             return DocumentView.of(saved, in.body);
         });
     }
@@ -184,6 +191,7 @@ public class DocumentService {
                 throw dbFailure;
             }
             log.info("document archived uuid={}", uuid);
+            history.commit(DocumentHistory.Action.ARCHIVE, uuid);
             return null;
         });
     }
@@ -248,6 +256,8 @@ public class DocumentService {
                     return flushed;
                 });
                 log.info("document scope changed uuid={} scope={}", uuid, target.fileValue());
+                history.commit(target == DocumentScope.PUBLIC
+                        ? DocumentHistory.Action.PUBLISH : DocumentHistory.Action.UNPUBLISH, uuid);
                 return DocumentView.of(saved, original.body());
             } catch (RuntimeException failure) {
                 if (moved && !restoreAfterScopeFailure(uuid, from, to, originalContent)) {

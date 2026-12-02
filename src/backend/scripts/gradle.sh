@@ -10,8 +10,14 @@
 set -euo pipefail
 
 BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-JDK_IMAGE="${JDK_IMAGE:-eclipse-temurin:25-jdk}"
+# JDK + git 이미지 (scripts/gradle-jdk.Dockerfile, TKIK001-D028). 없으면 처음 한 번 만든다.
+JDK_IMAGE="${JDK_IMAGE:-tkik001/gradle-jdk:25-git}"
 DOCKER_SOCKET=/var/run/docker.sock
+
+if [[ "${JDK_IMAGE}" == tkik001/gradle-jdk:* ]] && ! docker image inspect "${JDK_IMAGE}" > /dev/null 2>&1; then
+  echo "building ${JDK_IMAGE} (JDK + git)" >&2
+  docker build -q -t "${JDK_IMAGE}" -f "${BACKEND_DIR}/scripts/gradle-jdk.Dockerfile" "${BACKEND_DIR}/scripts" >&2
+fi
 
 extra_args=()
 if [[ "${1:-}" == "--with-docker" ]]; then
