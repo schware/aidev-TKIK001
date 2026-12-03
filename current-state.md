@@ -34,3 +34,5 @@
 - Next.js는 모든 화면에 실용 CSP(외부 스크립트·iframe·플러그인·외부 폼 차단, 인라인 스크립트·외부 https 이미지 허용)와 `nosniff`, `Referrer-Policy`를 낸다 (TKIK001-D030).
 - `high` 위험 변경의 독립 AI 검토는 작성 세션이 아닌 새 세션에서 받는다. 검토 안내서는 `docs/reviews/`에 둔다 (TKIK001-D030, 00.common §12.3).
 - 운영(lenovo-debian) 배포: 설치된 root Docker 데몬을 쓰고, MySQL 데이터는 Docker named volume에 둔다(`down -v` 금지). 서버가 GitHub `main`을 읽기 전용 deploy key로 받아 그곳에서 `docker compose build`한다. lenovo에서는 코드를 고치거나 push하지 않는다. 절차는 `docs/deploy/lenovo-debian.md` (TKIK001-D032).
+- log는 4개 서비스(backend, frontend, nginx, MySQL) 모두 `${ARCHIVE_DATA_DIR}/logs/<서비스>/`에 날짜(UTC)별 파일로 남기고 표준 출력에도 낸다. 기본 10일 보관, 서비스마다 1 GB를 넘으면 오래된 파일부터 지운다(`.env`로 바꿈). 소유자 계정 그룹만 읽는다. 백업하지 않는다. MySQL 전체 쿼리 log는 켜지 않는다. nginx가 요청 번호를 만들어 접근 log와 backend log에 같이 남긴다 (TKIK001-D034).
+- 새 기능·API는 설계 문서에 시스템 log(남기는 것·남기지 않는 것)와 감사 기록(남기는지, 아니면 이유)을 정한 뒤 구현한다. issue 초안의 "먼저 정할 것"·"완료 조건"에 log·감사 항목을 넣는다. 배포 등 운영으로 넘어가기 전에 log 위치·보관·보는 방법과 감사 기록 범위를 확인하고, 정해지지 않았으면 멈춘다. 운영에 대해 물으면 지금 상태와 운영에 부족한 점을 함께 답한다 (TKIK001-D035).

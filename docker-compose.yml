@@ -6,7 +6,9 @@
 
 name: tkik001
 
-# log는 표준 출력 → Docker json-file. 컨테이너마다 10MB × 3개까지 보관한다(code-standards §1, Sun&Moon 2026-12-01).
+# log (TKIK001-D034): 각 서비스가 ${ARCHIVE_DATA_DIR}/logs/<서비스>/에 파일로 쓰고(날짜별, 기본 10일), 표준 출력에도 낸다.
+# 표준 출력은 Docker json-file이 컨테이너마다 10MB × 3개까지 들고 있다(`docker compose logs`, code-standards §1).
+# 폴더는 처음 한 번 docker/logs/prepare.sh로 만든다. 설명: docs/design/dev-environment.md "Log"
 x-logging: &default-logging
   driver: json-file
   options:
@@ -28,15 +30,24 @@ services:
       MYSQL_APP_USER: ${MYSQL_APP_USER:-archive_app}
       MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?MYSQL_APP_PASSWORD를 .env에 적어 주세요}
       TZ: UTC
+    # 표준 출력을 파일(logs/mysql/error.log)로도 복사한 뒤 이미지의 원래 시작 스크립트를 실행한다(TKIK001-D034).
+    entrypoint: ["bash", "-c", "exec > >(tee -a /var/log/mysql/error.log) 2>&1; exec docker-entrypoint.sh \"$$@\"", "--"]
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --default-time-zone=+00:00
+      # 전체 쿼리 log는 켜지 않는다. 비공개 문서의 제목·요약·검색어가 SQL 그대로 남는다(D034 결론 7).
+      - --general-log=OFF
+      # 느린 쿼리 log: 기본 꺼짐. 문제를 찾을 때만 .env에서 잠깐 켠다(SQL에 제목·검색어가 남을 수 있다).
+      - --slow-query-log=${MYSQL_SLOW_QUERY_LOG:-OFF}
+      - --long-query-time=${MYSQL_LONG_QUERY_TIME:-2}
+      - --slow-query-log-file=/var/log/mysql/slow.log
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/initdb:/docker-entrypoint-initdb.d:ro
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/logs/mysql:/var/log/mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -68,10 +79,16 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       # 문서 Markdown 원본 (TKIK001-D018)
       ARCHIVE_CONTENTS_DIR: /data/contents
+      # log 파일 (TKIK001-D034): 폴더, 보관 일수, 크기 상한, 앱 코드의 수준
+      LOG_DIR: /logs
+      LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-10}
+      LOG_MAX_SIZE_MB: ${LOG_MAX_SIZE_MB:-1024}
+      BACKEND_LOG_LEVEL: ${BACKEND_LOG_LEVEL:-INFO}
       TZ: UTC
     # 서버의 문서 폴더를 연결한다. 소유자는 컨테이너 사용자 uid 10001 (D018 결론 4).
     volumes:
       - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/contents:/data/contents
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/logs/backend:/logs
     # 개발 중 직접 확인용. 브라우저는 Next.js를 거친다(ARC-08).
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
@@ -96,6 +113,11 @@ services:
         condition: service_healthy
     environment:
       TZ: UTC
+    # Next.js에는 log 파일 기능이 없다. 표준 출력을 파일(logs/frontend/app.log)로도 복사한다(TKIK001-D034).
+    # exec로 node가 1번 프로세스가 되어 종료 신호를 그대로 받는다.
+    command: ["bash", "-c", "exec node server.js > >(tee -a /logs/app.log) 2>&1"]
+    volumes:
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/logs/frontend:/logs
     # 브라우저는 nginx를 거쳐 온다(TKIK001-D031). 이 포트는 서버 안에서 직접 확인할 때만 쓴다.
     ports:
       - "127.0.0.1:${NEXT_PORT:-3001}:3000"
@@ -117,8 +139,13 @@ services:
         condition: service_healthy
     environment:
       TZ: UTC
+      # nginx.conf를 템플릿으로 읽어 이 값만 바꾼다(TKIK001-D034 결론 7). 다른 $변수는 건드리지 않는다.
+      NGINX_ERROR_LOG_LEVEL: ${NGINX_ERROR_LOG_LEVEL:-warn}
+      NGINX_ENVSUBST_FILTER: "^NGINX_ERROR_LOG_LEVEL$$"
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
     volumes:
-      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/logs/nginx:/var/log/nginx/files
       # IP 허용 목록(저장소 밖). 폴더를 연결해, 파일을 고쳐도 reload만 하면 된다.
       - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/config/nginx:/etc/nginx/allow:ro
     ports:
@@ -129,6 +156,19 @@ services:
       timeout: 5s
       retries: 30
       start_period: 5s
+
+  # log 정리 (TKIK001-D034 결론 2·4): 날짜별 나누기, 보관 일수·크기 상한을 넘은 파일 지우기. 포트 없음.
+  logrotate:
+    build: ./docker/logrotate
+    image: tkik001/logrotate:dev
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      TZ: UTC
+      LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-10}
+      LOG_MAX_SIZE_MB: ${LOG_MAX_SIZE_MB:-1024}
+    volumes:
+      - ${ARCHIVE_DATA_DIR:-/srv/data/aidev-tkik001}/logs:/logs
 
 volumes:
   mysql-data:

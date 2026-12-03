@@ -3,7 +3,7 @@
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
 - 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17, #19
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19), 2026-12-02 nginx 앞단·필터 경로 정규화 (TKIK001-D031, 이슈 #23), 2026-12-03 문서 유형 공통코드 (TKIK001-D033, 이슈 #35)
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19), 2026-12-02 nginx 앞단·필터 경로 정규화 (TKIK001-D031, 이슈 #23), 2026-12-03 문서 유형 공통코드 (TKIK001-D033, 이슈 #35), 2026-12-03 log 파일·요청 번호 (TKIK001-D034, 이슈 #37)
 
 ## 하는 일
 
@@ -331,8 +331,11 @@ docker compose stop backend               # 멈춤
 
 ## Log
 
-- 표준 출력으로 남기고 Docker json-file이 모은다. 컨테이너마다 10MB × 3개까지 보관한다(code-standards §1, Sun&Moon 2026-12-01). 운영(lenovo-debian) 보관 기간은 D11 전에 정한다.
-- 보기: `docker compose logs backend`
+- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/backend/app.log`(컨테이너 `/logs`). 날짜(UTC)가 바뀌면 `app-YYYY-MM-DD.log`로 나누고, 보관 10일·전체 1 GB를 넘으면 logback이 지운다(`.env`의 `LOG_RETENTION_DAYS`, `LOG_MAX_SIZE_MB`, TKIK001-D034). 테스트(test profile)는 파일에 쓰지 않는다. 설정: `logback-spring.xml`, `application.yml`의 `logging.*`·`app.log.*`. 전체 구성은 `docs/design/dev-environment.md` "Log".
+- 수준: 앱 코드(`io.github.schware.archive`)는 `.env`의 `BACKEND_LOG_LEVEL`(기본 `INFO`), 나머지는 `INFO`.
+- 요청 번호: `RequestLoggingFilter`가 nginx의 `X-Request-Id`(16진수 32자)를 MDC `requestId`에 넣어 줄마다 `[rid=…]`로 붙인다. 없거나 모양이 다르면 새로 만든다(Next.js 서버가 직접 부른 요청 등). nginx 접근 log의 `rid=`와 같다(D034 결론 8).
+- 감사 기록은 log가 아니라 DB `audit_events`와 문서 Git 이력이다(오래 보관, TKIK001-D035).
+- 보기: `docker compose logs backend`(최근), 파일은 `logs/backend/`(소유자 계정 그룹이 읽음)
 - 기본 Level `INFO`.
 
 | 무엇을 보면 되나 | log |
