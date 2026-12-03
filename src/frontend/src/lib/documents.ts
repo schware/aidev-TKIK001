@@ -126,6 +126,7 @@ export function apiErrorMessage(err: unknown): string {
       return "작업이 실패했고 되돌리기도 실패했습니다. 파일 위치와 목록이 어긋났을 수 있습니다. 서버 log의 RECONCILE_REQUIRED를 확인해 주세요.";
     }
     if (err.error === "storage_error") return "파일을 읽거나 쓰지 못했습니다. 서버 log를 확인해 주세요.";
+    if (err.status === 401) return "로그인이 끝났습니다. 다시 로그인해 주세요.";
     // 문서 유형 (TKIK001-D033)
     if (err.message === "type is not in use") return "사용 중지된 유형입니다. 다른 유형을 고르거나 관리 화면에서 다시 사용으로 바꿔 주세요.";
     if (err.message === "type is not registered") return "없는 유형입니다. 화면을 새로 고친 뒤 다시 골라 주세요.";

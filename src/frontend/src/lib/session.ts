@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { readCsrfToken } from "./api";
+import { onUnauthorized } from "./auth-events";
 
 /** `GET /api/auth/me` 응답 (Spring Boot `AuthController.Me`) */
 export type Me = {
@@ -21,10 +22,25 @@ let current: Session = LOADING;
 let started = false;
 const listeners = new Set<() => void>();
 
+// 로그인했던 세션이 끝났는가 (#38). 머리글 아래 안내(SessionNotice)와 LoginRequired가 쓴다.
+let expired = false;
+
 function set(next: Session) {
   current = next;
+  if (next.kind === "ready" && next.me.authenticated) expired = false;
   listeners.forEach((l) => l());
 }
+
+/*
+ * API가 401을 주면: 로그인했던 상태였을 때만 "로그인이 끝남"으로 바꾼다. 처음부터 로그인하지 않은 방문자는 그대로 둔다.
+ * log는 경로만 남긴다. 쓰던 내용·쿼리 문자열은 남기지 않는다(TKIK001-D035).
+ */
+onUnauthorized((path) => {
+  if (current.kind !== "ready" || !current.me.authenticated) return;
+  console.info(`[session] expired path=${path}`);
+  expired = true;
+  set({ kind: "ready", me: ANONYMOUS });
+});
 
 /**
  * 로그인 상태를 서버에서 다시 읽는다. 머리글·홈 등 여러 화면이 결과 하나를 같이 쓴다.
@@ -85,9 +101,23 @@ export async function logout(): Promise<void> {
   refreshSession();
 }
 
+/**
+ * 로그인했던 세션이 끝났는지 (#38). 서버에서 그릴 때는 항상 false.
+ *
+ * @returns 끝났으면 true. 다시 로그인하면 false로 돌아온다
+ */
+export function useSessionExpired(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => expired,
+    () => false,
+  );
+}
+
 /** 테스트 전용: 상태를 처음으로 되돌린다. */
 export function resetSessionForTest(): void {
   current = LOADING;
   started = false;
+  expired = false;
   listeners.clear();
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import {
   ApiError,
   createDocument,
@@ -25,6 +25,7 @@ import {
   templateOf,
 } from "@/lib/documents";
 import { useDocumentTypes } from "@/lib/document-types";
+import { clearDraft, draftKey, parseDraft, saveDraft } from "@/lib/draft";
 import { IMPORT_ACCEPT, ImportError, importFile, readFileBytes, type Imported } from "@/lib/import";
 import { expectedPublicPath } from "@/lib/slug";
 import { Markdown } from "./Markdown";
@@ -38,6 +39,9 @@ type Status =
   | { kind: "saving" }
   | { kind: "error"; message: string }
   | { kind: "conflict"; currentVersion: number | null };
+
+/** sessionStorage는 다른 탭의 변경만 알리므로 구독하지 않는다(보관·삭제는 이 폼이 직접 하고 상태로 다시 그린다). */
+const noSubscribe = () => () => {};
 
 /** 문서 파일 상한 (DOC-06). 서버도 같은 기준으로 거부한다. */
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -67,6 +71,8 @@ export function formatSize(bytes: number): string {
  * - 미리보기는 공개 화면과 같은 {@link Markdown} 컴포넌트로 그린다(TKIK001-D021).
  * - 공개는 저장하지 않은 변경이 없을 때만, 확인 창을 거친 뒤 한다(STO-03).
  * - 버전 충돌(409)이면 다시 불러오도록 안내한다(STO-07).
+ * - 로그인이 끝나 저장이 401이면 입력을 이 탭(sessionStorage)에 보관한다. 다시 로그인해 같은 화면에 오면
+ *   "저장하지 못한 내용이 있습니다"로 불러오거나 버린다. 저장에 성공하면 지운다(#38, `src/lib/draft.ts`).
  * - [md 파일 불러오기]: .md·.sql·.txt 내용을 브라우저가 읽어 본문에 넣는다(#31, `src/lib/import.ts`). 파일은 서버로 가지 않는다.
  *
  * @param props.initial    수정할 문서. 새 문서면 null
@@ -97,6 +103,15 @@ export function DocumentForm(props: {
   const [importNote, setImportNote] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // 저장하지 못하고 보관한 입력 (#38). 서버에서 그릴 때는 없음. 불러오거나 버리거나 방금 보관했으면 숨긴다.
+  const draftUuid = init?.uuid ?? null;
+  const draftRaw = useSyncExternalStore(
+    noSubscribe,
+    () => sessionStorage.getItem(draftKey(draftUuid)),
+    () => null,
+  );
+  const [draftDone, setDraftDone] = useState(false);
+  const draft = draftDone ? null : parseDraft(draftRaw);
 
   const tagMessage = tagLimitMessage(tags);
   const bytes = new TextEncoder().encode(body).length;
@@ -148,7 +163,18 @@ export function DocumentForm(props: {
   };
 
   const fail = (err: unknown) => {
-    if (err instanceof ApiError && err.status === 409) {
+    if (err instanceof ApiError && err.status === 401) {
+      // 로그인이 끝났다. 쓰던 내용을 이 탭에 보관한다(#38). 내용은 log에 남기지 않는다.
+      const kept = saveDraft(draftUuid, { title, type, summary, tags, body });
+      // 방금 보관한 것을 같은 화면에서 "불러올까요?"로 묻지 않는다. 다시 로그인해 이 화면이 새로 열릴 때 묻는다.
+      setDraftDone(true);
+      setStatus({
+        kind: "error",
+        message: kept
+          ? "로그인이 끝났습니다. 쓰던 내용은 이 탭에 보관했습니다. 다시 로그인하면 이 화면에서 불러올 수 있습니다."
+          : "로그인이 끝났습니다. 쓰던 내용을 보관하지 못했습니다(브라우저 저장 공간 부족). 다시 로그인하기 전에 본문을 복사해 두세요.",
+      });
+    } else if (err instanceof ApiError && err.status === 409) {
       setStatus({ kind: "conflict", currentVersion: err.currentVersion });
     } else {
       setStatus({ kind: "error", message: apiErrorMessage(err) });
@@ -160,6 +186,8 @@ export function DocumentForm(props: {
     setStatus({ kind: "saving" });
     try {
       const saved = init ? await updateDocument(init.uuid, input) : await createDocument(input);
+      clearDraft(draftUuid);
+      setDraftDone(true);
       setStatus({ kind: "idle" });
       props.onSaved(saved);
     } catch (err) {
@@ -203,6 +231,26 @@ export function DocumentForm(props: {
       // 같은 파일을 다시 골라도 change가 일어나게 비운다.
       if (fileInput.current) fileInput.current.value = "";
     }
+  };
+
+  /** 보관한 입력을 폼에 넣는다. 저장은 사람이 [저장하기]를 눌러야 한다. */
+  const restoreDraft = () => {
+    if (!draft) return;
+    setTitle(draft.title);
+    setType(draft.type);
+    setSummary(draft.summary);
+    setTags(draft.tags);
+    setBody(draft.body);
+    setCandidates(null);
+    clearDraft(draftUuid);
+    setDraftDone(true);
+    setStatus({ kind: "idle" });
+    setImportNote("보관한 내용을 불러왔습니다. 저장해야 반영됩니다.");
+  };
+
+  const discardDraft = () => {
+    clearDraft(draftUuid);
+    setDraftDone(true);
   };
 
   const publish = async () => {
@@ -276,6 +324,19 @@ export function DocumentForm(props: {
         </div>
       </div>
 
+      {draft && (
+        <Flash tone="warning">
+          <p>
+            저장하지 못한 내용이 있습니다({new Date(draft.savedAt).toLocaleString("ko-KR")} 보관). 불러올까요?{" "}
+            <button type="button" className={`${btn.primary} ${btn.small}`} onClick={restoreDraft}>
+              불러오기
+            </button>{" "}
+            <button type="button" className={btn.small} onClick={discardDraft}>
+              버리기
+            </button>
+          </p>
+        </Flash>
+      )}
       {importError && <Flash tone="error">{importError}</Flash>}
       {importNote && <Flash tone="info">{importNote}</Flash>}
       {status.kind === "error" && <Flash tone="error">저장하지 못했습니다: {status.message}</Flash>}
