@@ -157,7 +157,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 
 ## Log
 
-- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/frontend/app.log`. Next.js에 파일 기능이 없어 시작 명령(`docker-compose.yml`의 `frontend.command`)이 `tee`로 복사한다. 날짜별 나누기·10일 보관은 logrotate 컨테이너가 한다(TKIK001-D034, `docs/design/dev-environment.md` "Log").
+- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/frontend/app.log`. Next.js에 파일 기능이 없어 시작 명령(`docker-compose.yml`의 `frontend.command`)이 `tee`로 복사한다. 파일에 쓸 수 없으면 기동하지 않는다(backend와 같음). 날짜별 나누기·10일 보관은 logrotate 컨테이너가 한다(TKIK001-D034, `docs/design/dev-environment.md` "Log").
 - 서버 쪽 log(`[proxy]`, `[public]`)에는 검색어·쿼리 문자열을 넣지 않는다. 브라우저 쪽 `[api]` log는 브라우저 콘솔에만 남는다.
 - nginx log: 표준 출력 + `logs/nginx/access.log`(끝에 요청 번호 `rid=`), `logs/nginx/error.log`(수준은 `.env`의 `NGINX_ERROR_LOG_LEVEL`). nginx는 `X-Request-Id`를 만들어 뒤로 넘긴다(클라이언트 값은 덮어씀).
 - 보기: `docker compose logs frontend`

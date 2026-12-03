@@ -176,7 +176,7 @@ git log -1 --oneline
 - 바뀐 이미지의 컨테이너만 다시 뜬다. 다시 뜨는 동안 잠깐 접속이 끊긴다.
 - 세션은 서버 메모리라 backend가 다시 뜨면 다시 로그인한다(D014).
 - nginx 설정(`docker/nginx/nginx.conf`)이 바뀌었으면: `docker compose up -d --force-recreate nginx` (템플릿으로 읽으므로 reload로는 반영되지 않는다, TKIK001-D034). 허용 IP 파일만 바꿨으면 8절의 reload.
-- **#37(log 파일)이 처음 들어가는 버전:** `up` 전에 `sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"`를 한 번 실행한다. 안 하면 Docker가 root 폴더를 만들어 backend·frontend가 log 파일에 쓰지 못한다(표준 출력에는 남는다). 이미 root로 생겼으면 이 명령으로 고쳐진다.
+- **#37(log 파일)이 처음 들어가는 버전:** `up` 전에 `sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"`를 한 번 실행한다. **안 하면 backend·frontend가 기동하지 않는다**(Docker가 root 폴더를 만들어 log 파일을 열 수 없음. log가 조용히 빠지지 않게 일부러 멈춘다). 이미 root로 생겼으면 이 명령을 실행하고 `docker compose up -d --wait`로 다시 띄운다.
 
 ## 6. 되돌리기
 
