@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30, #31
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25)
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, D033, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30, #31, #35
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25), 2026-12-03 문서 유형 공통코드: 관리 화면 유형 관리, 폼·거르기·공개 화면이 API 값 사용 (TKIK001-D033, 이슈 #35)
 
 ## 하는 일
 
@@ -21,7 +21,7 @@
 | `/documents` | 세 칸 작업 화면: 왼쪽 거르기(공개 범위·유형·Tag) / 가운데 검색과 목록 / 오른쪽 고른 문서 미리보기와 동작. 1100px보다 좁으면 미리보기 칸 없이 문서 화면으로 간다 |
 | `/documents/new`, `/documents/{uuid}/edit` | 위 막대(돌아가기, 공개 범위, 본문 크기/1 MiB, md 파일 불러오기, 저장하기, 문서 공개하기), Front Matter 띠, 원문|미리보기 좌우(좁으면 탭) |
 | `/documents/{uuid}` | 문서 화면: 미리보기 칸과 같은 `DocumentPanel` |
-| `/admin` | 관리 상태: 카드 4개(서비스, 문서 색인, Git, 마지막 Re-index), Re-index 버튼(확인 창)과 보고서 (D029) |
+| `/admin` | 관리 상태: 카드 4개(서비스, 문서 색인, Git, 마지막 Re-index), Re-index 버튼(확인 창)과 보고서(새로 등록한 유형 포함) (D029), 문서 유형 관리(목록·추가·고치기·사용 중지·다시 사용, 지우기 없음) (D033) |
 | `/p`, `/p?tag=`, `/p?q=` | 공개 아카이브: 왼쪽 공개 Tag("전체 (n)" 칩 포함, #30), 가운데 검색과 목록 (로그인 없음, D024). 검색창은 일반 GET 폼 |
 | `/p/{slug}-{id}` | 공개 문서: 왼쪽 공개 Tag·공개 문서 목록, 가운데 760px 읽기 화면. 정식 주소가 아니면 301, 없거나 비공개면 404 (D016) |
 | `/api/*` | `next.config.ts`의 rewrites로 `http://backend:8080/api/*`에 넘긴다 |
@@ -66,12 +66,14 @@
 | `src/components/TagCloud.tsx` | Tag 모아보기 (링크 방식 `/p`, 버튼 방식 `/documents`) |
 | `src/app/p/page.tsx` | 공개 목록 (서버에서 공개 목록·Tag API를 부른다) |
 | `src/app/admin/page.tsx` | 관리 상태 화면 |
+| `src/app/admin/DocumentTypesAdmin.tsx` | 문서 유형 관리 (D033) |
+| `src/lib/document-types.ts` | 유형 목록을 한 번 받아 나눠 쓰는 hook(`useDocumentTypes`), 바꾼 뒤 다시 받기 (D033) |
 | `src/lib/search.ts` | 검색 안내 문장, 1글자 검색어 미리 안내 (D025) |
 | `src/components/DocumentForm.tsx` | 유형별 폼, Tag, 테이블 이름 후보, 원문|미리보기, 본문 크기, 저장·공개, 409 안내 |
 | `src/components/DocumentDetail.tsx`, `DocumentEdit.tsx` | 상세·편집 화면 본체 |
 | `src/lib/api.ts` | 브라우저용 API 함수, CSRF 헤더, `ApiError` |
 | `src/lib/backend.ts` | 서버용 공개 API 호출 (쿠키 없이) |
-| `src/lib/documents.ts` | 유형 이름, 본문 틀, Tag 개수 안내, sql 블록 추출 |
+| `src/lib/documents.ts` | 유형 표시 이름·본문 틀·고를 수 있는 유형·기본 유형 찾기(D033), Tag 개수 안내, sql 블록 추출 |
 | `src/lib/public-key.ts` | `/p/` 주소에서 id 꺼내기, 301 판단 |
 | `vitest.config.mts`, `src/**/*.test.ts(x)` | 테스트 |
 
@@ -86,7 +88,10 @@
 
 ### 문서 화면 (D017)
 
-- 새 문서에서 유형을 고르면, 본문이 비어 있거나 이전 유형의 틀 그대로일 때 새 틀을 넣는다. `query` 틀: `# Summary` / `# Query` / ```` ```sql ````.
+- **유형은 DB 공통코드다(D033).** 목록·표시 이름·본문 틀은 `GET /api/document-types`로 받고 화면 코드에 목록을 두지 않는다. 공개 화면은 비로그인이라 이 API 대신 응답의 `typeName`을 쓴다.
+- 고를 수 있는 유형: `useYn = Y` + 고치는 문서의 지금 유형(사용 중지여도 "· 사용 중지"로 남김, R-4). 새 문서의 기본 유형은 `Y` 중 순서가 가장 앞(R-3). 목록을 받기 전에는 저장 버튼이 막힌다.
+- 새 문서에서 유형을 고르면, 본문이 비어 있거나 이전 유형의 틀 그대로일 때 새 틀을 넣는다. 틀은 관리 화면에서 바꾼다(기본 `query` 틀: `# Summary` / `# Query` / ```` ```sql ````).
+- 유형별 색·아이콘은 기본 4개만 있고 다른 유형은 기본 색·문서 아이콘이다. `/documents` 거르기는 사용 중 유형 + 문서가 있는 사용 중지 유형을 보인다(R-7).
 - "쿼리에서 테이블 이름 찾기": 본문의 ```` ```sql ```` 블록만 모아 `POST /api/tools/sql-tables` → 후보 버튼. 눌러야 Tag에 들어간다.
 - Tag가 7개 이상이면 "N개를 지워 주세요" 안내 + 저장 버튼 막힘. 서버도 거부한다.
 - 저장 409 → "다른 곳에서 먼저 바뀌었습니다 … 다시 불러오기".
@@ -95,7 +100,7 @@
 - 편집 화면의 [문서 공개하기]는 저장한 문서이고 저장하지 않은 변경이 없을 때만 누를 수 있다(지금 저장된 버전을 공개한다).
 - 본문이 1 MiB를 넘으면 저장 버튼이 막힌다(DOC-06, 서버도 거부). 크기에는 Front Matter가 빠져 있어 실제 파일은 조금 더 크다.
 - 새 문서는 항상 비공개(서버가 정함).
-- **md 파일 불러오기 (#31):** `.md`·`.sql`·`.txt`(1 MiB까지)를 **브라우저가 읽어** 본문에 넣는다. 파일은 서버로 가지 않고, 저장은 [저장하기]로 지금과 같은 검사를 거친다. UTF-8이 아니면 CP949로 읽는다(`docs/reference/sql.md`가 CP949). 맨 위 Front Matter는 뗀다(서버가 만든다, D017). 제목 칸이 비었고 첫 줄이 `# 제목`이면 제목을 채운다. `.sql`은 쿼리 틀(`# Summary`/`# Query`/```` ```sql ````)에 넣고, 새 문서면 유형을 `query`로 바꾼다. 편집 화면은 유형을 바꾸지 않는다. 본문이 있으면 덮어쓸지 확인 창으로 묻는다.
+- **md 파일 불러오기 (#31):** `.md`·`.sql`·`.txt`(1 MiB까지)를 **브라우저가 읽어** 본문에 넣는다. 파일은 서버로 가지 않고, 저장은 [저장하기]로 지금과 같은 검사를 거친다. UTF-8이 아니면 CP949로 읽는다(`docs/reference/sql.md`가 CP949). 맨 위 Front Matter는 뗀다(서버가 만든다, D017). 제목 칸이 비었고 첫 줄이 `# 제목`이면 제목을 채운다. `.sql`은 `query` 유형의 본문 틀 안 빈 ```` ```sql ```` 블록에 넣는다. 틀에 그 블록이 없으면 틀 끝에 붙인다(쿼리가 사라지지 않게, D033 R-2). 새 문서이고 `query`가 사용 중이면 유형을 `query`로 바꾼다. 편집 화면은 유형을 바꾸지 않는다. 본문이 있으면 덮어쓸지 확인 창으로 묻는다.
 - 편집 화면의 제목 아래에 "공개하면(예상): /p/{slug}-{id앞8}"을 보인다. 실제 주소는 서버가 정하고, 짧은 id가 겹치면 전체 UUID가 된다(D016). 공개 문서는 제목을 바꾸지 않았으면 실제 주소를 보인다.
 - **화면 상태 보존(Next.js cacheComponents):** 최근 화면 3개는 입력값째 보존된다(Next.js 문서 "Preserving UI state"). 그래서 새 문서는 저장에 성공하면 폼의 `key`를 바꿔 비우고, 편집은 폼의 `key`를 `uuid:version`으로 둬 문서가 바뀌었으면 새 값으로 다시 만든다. 저장하지 않고 다른 화면에 다녀오면 쓰던 내용은 남는다. 새 화면에 입력 폼을 만들 때도 같은 점을 본다.
 
@@ -174,7 +179,8 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 | 색·글꼴·간격 | `src/app/globals.css`의 변수 (D022) |
 | 렌더링 허용 범위(링크 주소, HTML) | `src/components/Markdown.tsx` + `Markdown.test.tsx` (T-14. 바꾸면 테스트도) |
 | SQL 색 | `globals.css`의 `--hl-*` / `.hljs-*` |
-| 유형별 본문 틀 | `src/lib/documents.ts`의 `BODY_TEMPLATES` |
+| 유형 추가·이름·본문 틀·순서·사용 중지 | 코드가 아니라 관리 화면(`/admin`)의 "문서 유형" (D033) |
+| 유형별 색·아이콘 (기본 4개) | `ui.module.css` 등 CSS 4곳의 `.thought` 등, `lib/documents.ts`의 `STYLED_TYPES` |
 | 공개 확인 문장 | `src/lib/documents.ts`의 `PUBLISH_CONFIRM` |
 | 저장 실패 안내 문장 | `src/lib/documents.ts`의 `apiErrorMessage()` |
 | 검색 안내 문장 | `src/lib/search.ts` |

@@ -264,7 +264,7 @@ class DocumentApiTest {
         String uuid = "abcdef12-0000-4000-8000-000000000001";
         String path = "public/20261201-" + uuid + ".md";
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, version, created_at, "
-                + "updated_at) VALUES (?, ?, ?, 'PUBLIC', 'Pub', 'THOUGHT', 0, '2026-12-01 00:00:00', "
+                + "updated_at) VALUES (?, ?, ?, 'PUBLIC', 'Pub', 'thought', 0, '2026-12-01 00:00:00', "
                 + "'2026-12-01 00:00:00')", uuid, path, OWNER_ID);
         ContentsTestSupport.writeFile(path, uuid, OWNER_ID, "public", "Pub", "thought", List.of(),
                 Instant.parse("2026-12-01T00:00:00Z"), "hello");

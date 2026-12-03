@@ -49,7 +49,7 @@ async function PublicDocumentBody({ params }: { params: Promise<{ key: string }>
           <title>{`${doc.title} · AI Thinking Archive`}</title>
           <header className={styles.articleHead}>
             <div className={styles.articleBadges}>
-              <TypeBadge type={doc.type} />
+              <TypeBadge type={doc.type} label={doc.typeName} />
               <span className={styles.path}>
                 <Icon name="globe" size={12} /> {doc.path}
               </span>

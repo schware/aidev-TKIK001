@@ -20,6 +20,8 @@ import java.util.Map;
  * <ul>
  *   <li>입력 규칙 위반 → 400 {@code {"error":"invalid_input","message":...}}. 메시지는 어떤 규칙인지 알려 준다</li>
  *   <li>없음·다른 소유자 → 404 {@code {"error":"not_found"}} (구별하지 않는다)</li>
+ *   <li>없는 문서 유형 → 404 {@code {"error":"not_found"}} (TKIK001-D033)</li>
+ *   <li>같은 코드의 유형이 이미 있음 → 409 {@code {"error":"type_exists"}} (TKIK001-D033)</li>
  *   <li>버전 충돌 → 409 {@code {"error":"version_conflict","currentVersion":n}}</li>
  *   <li>파일은 저장됐고 DB만 실패 → 500 {@code {"error":"index_dirty"}} (TKIK001-D026)</li>
  *   <li>되돌리기까지 실패 → 500 {@code {"error":"reconcile_required"}} (TKIK001-D026)</li>
@@ -48,6 +50,18 @@ public class DocumentApiErrors {
         return body(HttpStatus.NOT_FOUND, "not_found", null, null);
     }
 
+    @ExceptionHandler(DocumentTypeNotFoundException.class)
+    ResponseEntity<Map<String, Object>> typeNotFound(DocumentTypeNotFoundException e) {
+        log.info("document type not found");
+        return body(HttpStatus.NOT_FOUND, "not_found", null, null);
+    }
+
+    @ExceptionHandler(DocumentTypeExistsException.class)
+    ResponseEntity<Map<String, Object>> typeExists(DocumentTypeExistsException e) {
+        log.info("document type already exists");
+        return body(HttpStatus.CONFLICT, "type_exists", null, null);
+    }
+
     @ExceptionHandler(VersionConflictException.class)
     ResponseEntity<Map<String, Object>> conflict(VersionConflictException e) {
         log.info("document version conflict currentVersion={}", e.getCurrentVersion());
@@ -64,7 +78,7 @@ public class DocumentApiErrors {
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "reconcile_required", null, null);
     }
 
-        @ExceptionHandler(StorageException.class)
+    @ExceptionHandler(StorageException.class)
     ResponseEntity<Map<String, Object>> storage(StorageException e) {
         log.error("document storage error reason={}", e.getMessage());
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "storage_error", null, null);

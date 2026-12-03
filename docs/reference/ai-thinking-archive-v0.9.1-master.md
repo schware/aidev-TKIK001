@@ -217,11 +217,11 @@ updated_at: "2026-12-01T10:00:00Z"
 ```
 
 - **DOC-03** `uuid`, `scope`, `owner_id`, `created_at`은 서버 소유 필드다. 입력값을 그대로 신뢰하지 않는다. Front Matter의 `keywords`가 화면과 문서에서 말하는 Tag다.
-- **DOC-04** 유형은 `thought`, `design`, `decision`, `query`다. `query`는 쿼리 문서이며 쿼리를 본문의 ` ```sql ` 블록으로 보관한다. 화면은 유형별 입력 폼을 쓰고 Front Matter는 서버가 만든다([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)). 제목은 1~200자, 요약은 최대 1,000자다. 필수 문자열은 빈 값과 제어문자를 거부한다. 제목·요약·유형은 서버 DTO 검증과 Front Matter 재파싱에서 모두 검사한다.
+- **DOC-04** 유형은 DB 공통코드(`document_types`)이고 소유자가 관리 화면에서 추가·수정·사용 중지한다(지우지 않는다). 처음 값은 `thought`, `design`, `decision`, `query`다. 코드는 영문 소문자로 시작, 영문 소문자·숫자·하이픈, 30자까지이며 만든 뒤 바꾸지 않는다([TKIK001-D033](../../records/07.decision/TKIK001-D033.md)). `query`는 쿼리 문서이며 쿼리를 본문의 ` ```sql ` 블록으로 보관한다. 화면은 유형을 골라 그 유형의 본문 틀로 입력하고 Front Matter는 서버가 만든다([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)). 제목은 1~200자, 요약은 최대 1,000자다. 필수 문자열은 빈 값과 제어문자를 거부한다. 제목·요약·유형은 서버 DTO 검증과 Front Matter 재파싱에서 모두 검사한다.
 - **DOC-05** Tag는 최대 6개, 개당 50자이며 한글·영문(대소문자)·숫자·하이픈·밑줄 `_`·점 `.`만 허용한다. 대소문자는 입력 그대로 저장한다. 앞뒤 공백 제거, 내부 공백 하이픈화, 연속 하이픈 축약, 대소문자를 무시한 중복 제거(먼저 나온 표기 유지)를 적용한다. `.`로 시작·끝나거나 `..`가 든 Tag, 쉼표, `%`, `/` 등은 거부한다. 7개 이상이면 저장을 거부하고 화면에서 지우도록 안내한다. 쿼리 문서에서 뽑은 테이블·뷰 이름(`SCHEMA.TABLE` 포함)은 Tag 후보로만 보여 준다([TKIK001-D017](../../records/07.decision/TKIK001-D017.md)).
 - **DOC-06** 파일당 본문 포함 입력 상한은 1 MiB다. YAML Alias 확장을 금지하고 Safe Loader를 사용한다.
 - **DOC-07** 시각은 UTC ISO-8601로 저장한다. DB 세션 및 화면 표시 시간대를 별도 설정한다.
-- **DOC-08** 같은 값을 파일과 DB에서 다르게 표기한다. 파일(Front Matter)은 소문자(`private`, `public`, `thought`, `design`, `decision`, `query`), DB는 대문자(`PRIVATE`, `PUBLIC`, `THOUGHT`, `DESIGN`, `DECISION`, `QUERY`)를 쓰고, 애플리케이션이 변환한다. `team`/`TEAM`은 `public`/`PUBLIC`으로 바뀌었다([TKIK001-D005](../../records/07.decision/TKIK001-D005.md)). 대응 표는 [Tech §2.4](./ai-thinking-archive-v0.9.1-metrics-tech.md#24-파일과-db의-값-표기-대응-doc-08)에 있다.
+- **DOC-08** 같은 값을 파일과 DB에서 다르게 표기한다. 파일(Front Matter)은 소문자(`private`, `public`), DB는 대문자(`PRIVATE`, `PUBLIC`)를 쓰고, 애플리케이션이 변환한다. 유형은 파일과 DB가 같은 소문자 코드다([TKIK001-D033](../../records/07.decision/TKIK001-D033.md)). `team`/`TEAM`은 `public`/`PUBLIC`으로 바뀌었다([TKIK001-D005](../../records/07.decision/TKIK001-D005.md)). 대응 표는 [Tech §2.4](./ai-thinking-archive-v0.9.1-metrics-tech.md#24-파일과-db의-값-표기-대응-doc-08)에 있다.
 
 ### 6.3 최소 저장 모델
 
@@ -468,6 +468,7 @@ T-18~T-22(파일·DB·Git 실패 처리)는 EV-03에 담기며 DONE-04의 “Cri
 | C-37 | Next.js 앞 nginx(§4 그림, ARC-08, SEC-01, SEC-02): IP 허용 목록·IP별 로그인 rate limit·전달 헤더 덮어쓰기 | [TKIK001-D031](../../records/07.decision/TKIK001-D031.md) (Sun&Moon, 2026-12-02) |
 | C-38 | 로그·전달 헤더 문구를 실제 동작에 맞춤: nginx 오류 로그에는 요청 줄(쿼리 포함)이 남음, nginx는 앱이 쓰는 전달 헤더 3개를 다시 쓰고 위험한 전달 헤더 8개를 비움, `Host`는 클라이언트 값 그대로 | [TKIK001-D025](../../records/07.decision/TKIK001-D025.md)·[TKIK001-D031](../../records/07.decision/TKIK001-D031.md) 정정 절 (Sun&Moon, 2026-12-02, 이슈 #26) |
 | C-39 | 운영(lenovo-debian) 배포 방식과 운영 경로(OPS-01) | [TKIK001-D032](../../records/07.decision/TKIK001-D032.md) (Sun&Moon, 2026-12-03) |
+| C-40 | 문서 유형을 DB 공통코드로(DOC-04, DOC-08, Tech §2.2·§2.4): 관리 화면에서 추가·수정·사용 중지, 파일·DB 같은 소문자 코드 + FK, Re-index가 모르는 유형 자동 등록 | [TKIK001-D033](../../records/07.decision/TKIK001-D033.md) (Sun&Moon, 2026-12-03, 이슈 #35) |
 
 ## 16. 관련 문서
 

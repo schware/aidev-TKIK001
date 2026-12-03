@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { typeClass } from "@/lib/documents";
 import { TagCloud } from "@/components/TagCloud";
 import { Time } from "@/components/ui/Time";
 import type { PublicListItem, PublicTagCount } from "@/lib/backend";
-import { TYPE_LABELS } from "@/lib/documents";
 import styles from "./public.module.css";
 
 /**
@@ -54,7 +54,7 @@ export function PublicRail(props: {
                   aria-current={props.currentId === d.id ? "page" : undefined}
                 >
                   <span className={styles.railItemTop}>
-                    <span className={`${styles.type} ${styles[d.type] ?? ""}`}>{TYPE_LABELS[d.type]}</span>
+                    <span className={`${styles.type} ${typeClass(styles, d.type)}`}>{d.typeName}</span>
                     <Time iso={d.updatedAt} mode="relative" />
                   </span>
                   <span className={styles.railItemTitle}>{d.title}</span>

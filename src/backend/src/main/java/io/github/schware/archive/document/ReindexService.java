@@ -37,7 +37,9 @@ import java.util.stream.Stream;
  *   <li>모든 파일을 먼저 검사한다: 경로 모양, Front Matter(D019), 파일 이름과 UUID 일치, UUID 중복,
  *       경로와 {@code scope}·소유자 일치, 소유자가 로그인한 소유자인지(IDX-03, IDX-04). 하나라도 실패하면 아무것도 바꾸지 않는다(IDX-05).</li>
  *   <li>모두 통과하면 한 트랜잭션으로 소유자의 인덱스를 파일에 맞춘다: 없는 행은 추가, 다른 행은 갱신,
- *       파일이 없는 행은 지운다(D029, IDX-06 변경). 사용자 행은 만들거나 바꾸지 않는다.</li>
+ *       파일이 없는 행은 지운다(D029, IDX-06 변경). 사용자 행은 만들거나 바꾸지 않는다.
+ *       유형 표에 없는 유형 코드(모양은 맞는 것)는 같은 트랜잭션에서 먼저 등록한다(TKIK001-D033 결론 6).
+ *       검사 단계에서는 DB에 쓰지 않는다. 그래서 검사가 실패하면 유형도 등록되지 않는다(검토 R-9).</li>
  * </ol>
  * 보고서에는 경로·UUID·사유·개수만 넣는다. 제목·본문은 넣지 않는다(OPS-07). 마지막 보고서는 메모리에만 둔다(D029).
  */
@@ -54,6 +56,7 @@ public class ReindexService {
     private final DocumentLocks locks;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final DocumentTypeService types;
     private final AtomicReference<ReindexReport> last = new AtomicReference<>();
 
     /**
@@ -63,15 +66,17 @@ public class ReindexService {
      * @param locks     유지보수 잠금
      * @param tx        DB 트랜잭션
      * @param clock     시계 (UTC)
+     * @param types     문서 유형 공통코드 (모르는 유형 자동 등록, TKIK001-D033)
      */
     public ReindexService(DocumentRepository documents, DocumentFileStore store, FrontMatterCodec codec,
-                          DocumentLocks locks, TransactionTemplate tx, Clock clock) {
+                          DocumentLocks locks, TransactionTemplate tx, Clock clock, DocumentTypeService types) {
         this.documents = documents;
         this.store = store;
         this.codec = codec;
         this.locks = locks;
         this.tx = tx;
         this.clock = clock;
+        this.types = types;
     }
 
     /**
@@ -83,9 +88,9 @@ public class ReindexService {
     public ReindexReport run(long ownerId) {
         ReindexReport report = locks.withMaintenance(() -> doRun(ownerId));
         last.set(report);
-        log.info("reindex finished status={} scanned={} added={} updated={} removed={} errors={}",
+        log.info("reindex finished status={} scanned={} added={} updated={} removed={} errors={} registeredTypes={}",
                 report.status(), report.scanned(), report.added(), report.updated(), report.removed().size(),
-                report.errors().size());
+                report.errors().size(), report.registeredTypes());
         return report;
     }
 
@@ -116,9 +121,12 @@ public class ReindexService {
         if (!errors.isEmpty()) {
             return ReindexReport.failed(started, clock.instant(), paths.size(), errors);
         }
+        List<String> newTypes = types.missing(byUuid.values().stream().map(p -> p.fm.type()).toList());
         int[] counts = new int[2]; // added, updated
         List<ReindexReport.Removed> removed = new ArrayList<>();
         tx.executeWithoutResult(status -> {
+            // 문서 행보다 먼저 넣어야 FK(documents.type → document_types.code)가 맞는다.
+            types.registerFromReindex(newTypes);
             Set<String> seen = new HashSet<>();
             for (Document d : documents.findByOwnerGithubId(ownerId)) {
                 Parsed p = byUuid.get(d.getUuid());
@@ -149,7 +157,7 @@ public class ReindexService {
         for (ReindexReport.Removed r : removed) {
             log.warn("reindex removed index row without file uuid={} path={}", r.uuid(), r.path());
         }
-        return ReindexReport.ok(started, clock.instant(), paths.size(), counts[0], counts[1], removed);
+        return ReindexReport.ok(started, clock.instant(), paths.size(), counts[0], counts[1], removed, newTypes);
     }
 
     /** private/, public/ 아래 .md 파일의 상대 경로 (IDX-02). */
@@ -209,9 +217,10 @@ public class ReindexService {
             errors.add(new ReindexReport.Problem(rel, fm.uuid(), "path does not match scope or owner"));
             return null;
         }
-        return new Parsed(rel, fm, scope, DocumentType.fromFileValue(fm.type()));
+        // 유형 코드 모양은 codec.read가 검사했다. 표에 있는지는 보지 않는다(없으면 등록, D033 결론 6).
+        return new Parsed(rel, fm, scope, fm.type());
     }
 
-    private record Parsed(String path, FrontMatter fm, DocumentScope scope, DocumentType type) {
+    private record Parsed(String path, FrontMatter fm, DocumentScope scope, String type) {
     }
 }

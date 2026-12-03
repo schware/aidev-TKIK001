@@ -15,6 +15,8 @@ import {
   type AdminStatus,
   type TagCount,
 } from "@/lib/api";
+import { typeName } from "@/lib/documents";
+import { useDocumentTypes } from "@/lib/document-types";
 import { INTRO, OWNER_RECENT, VISITOR_RECENT } from "@/lib/home";
 import { useSession } from "@/lib/session";
 import styles from "./home.module.css";
@@ -78,6 +80,7 @@ function VisitorHome() {
             href: d.path,
             title: d.title,
             type: d.type,
+            typeName: d.typeName,
             summary: d.summary,
             tags: d.tags,
             updatedAt: d.updatedAt,
@@ -136,6 +139,7 @@ function VisitorHome() {
 function OwnerHome() {
   const [docs, setDocs] = useState<Load<DocumentListItem[]>>({ kind: "loading" });
   const [status, setStatus] = useState<AdminStatus | null>(null);
+  const types = useDocumentTypes();
 
   useEffect(() => {
     listDocuments()
@@ -198,7 +202,7 @@ function OwnerHome() {
             </p>
           </EmptyState>
         )}
-        {docs.kind === "ready" && docs.value.length > 0 && <DocumentList items={docs.value} />}
+        {docs.kind === "ready" && docs.value.length > 0 && <DocumentList items={docs.value.map((d) => ({ ...d, typeName: typeName(types, d.type) }))} />}
       </Box>
     </>
   );

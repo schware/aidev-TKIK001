@@ -14,16 +14,19 @@ import java.util.List;
  * @param updated    값을 고친 행 수
  * @param removed    파일이 없어 지운 행 (D029)
  * @param errors     검사 실패 항목. 있으면 인덱스를 바꾸지 않았다
+ * @param registeredTypes 유형 표에 없어 새로 등록한 유형 코드 (TKIK001-D033 결론 6). 오타 유형을 알아채는 데 쓴다
  */
 public record ReindexReport(String status, Instant startedAt, Instant finishedAt, int scanned, int added, int updated,
-                            List<Removed> removed, List<Problem> errors) {
+                            List<Removed> removed, List<Problem> errors, List<String> registeredTypes) {
 
-    static ReindexReport ok(Instant start, Instant end, int scanned, int added, int updated, List<Removed> removed) {
-        return new ReindexReport("OK", start, end, scanned, added, updated, List.copyOf(removed), List.of());
+    static ReindexReport ok(Instant start, Instant end, int scanned, int added, int updated, List<Removed> removed,
+                            List<String> registeredTypes) {
+        return new ReindexReport("OK", start, end, scanned, added, updated, List.copyOf(removed), List.of(),
+                List.copyOf(registeredTypes));
     }
 
     static ReindexReport failed(Instant start, Instant end, int scanned, List<Problem> errors) {
-        return new ReindexReport("FAILED", start, end, scanned, 0, 0, List.of(), List.copyOf(errors));
+        return new ReindexReport("FAILED", start, end, scanned, 0, 0, List.of(), List.copyOf(errors), List.of());
     }
 
     /**

@@ -31,18 +31,19 @@ class FileDbValueConversionTest {
                 .isInstanceOf(InvalidFileValueException.class);
     }
 
-    @Test
-    void typeRoundTripsForEveryValue() {
-        for (DocumentType type : DocumentType.values()) {
-            assertThat(DocumentType.fromFileValue(type.fileValue())).isEqualTo(type);
-            assertThat(type.fileValue()).isEqualTo(type.name().toLowerCase());
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {"thought", "query", "meeting-note", "a", "x1", "abcdefghijklmnopqrstuvwxyz1234"})
+    void d033_typeCodeAcceptsLowercaseLettersDigitsHyphen(String value) {
+        DocumentRules.checkTypeCode(value);
     }
 
+    /** 유형은 파일과 DB가 같은 소문자 코드다. 대문자·공백·한글·숫자 시작·31자는 거부한다 (TKIK001-D033). */
     @ParameterizedTest
-    @ValueSource(strings = {"DECISION", "note", ""})
-    void typeRejectsValuesOutsideTable(String value) {
-        assertThatThrownBy(() -> DocumentType.fromFileValue(value))
+    @NullAndEmptySource
+    @ValueSource(strings = {"DECISION", "Query", " query", "query ", "회의", "1note", "-note", "a_b", "a.b",
+            "abcdefghijklmnopqrstuvwxyz12345"})
+    void d033_typeCodeRejectsOtherShapes(String value) {
+        assertThatThrownBy(() -> DocumentRules.checkTypeCode(value))
                 .isInstanceOf(InvalidFileValueException.class);
     }
 
@@ -134,9 +135,4 @@ class FileDbValueConversionTest {
         assertThat(Keywords.likePattern("a.b")).isEqualTo("%,a.b,%");
     }
 
-    @Test
-    void d017_queryTypeConvertsBothWays() {
-        assertThat(DocumentType.fromFileValue("query")).isEqualTo(DocumentType.QUERY);
-        assertThat(DocumentType.QUERY.fileValue()).isEqualTo("query");
-    }
 }

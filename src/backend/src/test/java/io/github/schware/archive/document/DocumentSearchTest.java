@@ -70,7 +70,7 @@ class DocumentSearchTest {
         String uuid = prefix + "-0000-4000-8000-000000000000";
         String dir = scope.equals("PUBLIC") ? "public" : "private/" + owner;
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, summary, keywords, "
-                        + "version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'QUERY', ?, ?, 0, ?, ?)",
+                        + "version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'query', ?, ?, 0, ?, ?)",
                 uuid, dir + "/20261201-" + uuid + ".md", owner, scope, title, summary, keywords,
                 date + " 00:00:00", date + " 00:00:00");
     }

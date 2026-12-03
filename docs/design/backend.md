@@ -3,7 +3,7 @@
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/backend/`
 - 관련: TKIK001-D005, D007, D008, D012, D013, D014, D015, D016, D017, D018, D019, D020, D024, D025, D026, D027, D028, D029, D030, 이슈 schware/aidev-TKIK001#1, #3, #5, #7, #9, #11, #13, #15, #17, #19
-- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19), 2026-12-02 nginx 앞단·필터 경로 정규화 (TKIK001-D031, 이슈 #23)
+- 갱신: 2026-12-02 D2 로그인·세션·CSRF (이슈 #3), 2026-12-02 D3 서버 인가·공개 문서 읽기 (이슈 #5), 2026-12-02 D4 문서 생성·수정·보관, File-first 저장, Front Matter, query 유형 (이슈 #7), 2026-12-02 D5 공개·공개 해제·목록 (이슈 #9), 2026-12-02 D6 Tag·검색, 비로그인 공개 목록 (이슈 #11), 2026-12-02 D7 저장 실패 구분·문서별 잠금 (이슈 #13), 2026-12-02 D8 Git 변경 이력 (이슈 #15), 2026-12-02 D9 Re-index·관리 상태 (이슈 #17), 2026-12-02 D10 로그인 rate limit·보안 테스트 모음 (이슈 #19), 2026-12-02 nginx 앞단·필터 경로 정규화 (TKIK001-D031, 이슈 #23), 2026-12-03 문서 유형 공통코드 (TKIK001-D033, 이슈 #35)
 
 ## 하는 일
 
@@ -35,6 +35,9 @@
 | `POST /api/admin/reindex` | Re-index 실행, 보고서 반환 (D029) | `ADMIN` + CSRF |
 | `GET /api/admin/history` | Git 상태: 미커밋 변경 수(`GIT_DIRTY`), 마지막 commit, 마지막 실패 (D026, D027) | `ADMIN` |
 | `POST /api/admin/history/commit` | 남은 변경을 지금 commit (복구 절차, T-19) | `ADMIN` + CSRF |
+| `GET /api/document-types` | 문서 유형 목록(사용 중지 포함, `sort_order`·`code` 순). `{code, displayName, bodyTemplate, sortOrder, useYn}` (D033) | `ADMIN` |
+| `POST /api/document-types` | 유형 추가. 201. 같은 코드(사용 중지 포함) 409 `type_exists`, 규칙 위반 400 | `ADMIN` + CSRF |
+| `PUT /api/document-types/{code}` | 표시 이름·본문 틀·순서·`useYn` 수정. 코드는 바꾸지 않는다. 없는 코드 404. **지우는 API는 없다**(D033 결론 2) | `ADMIN` + CSRF |
 | `POST /api/tools/sql-tables` | `{"sql":"..."}` → `{"tables":[...],"parsed":true}`. 테이블 이름 후보만, 저장 없음 (D020) | `ADMIN` + CSRF |
 | 그 밖의 `/api/**` | 로그인한 `ACTIVE` `ADMIN`만. 아니면 401 | 필요 |
 | `GET /actuator/health` | 컨테이너 healthcheck용. Next.js가 넘기지 않는 경로라 외부로 나가지 않는다 | 없음 |
@@ -51,7 +54,8 @@
 |---|---|
 | `db/migration/V1__create_users_documents_audit_events.sql` | 테이블 3개 (Tech §2.1~2.3 DDL 그대로) |
 | `user/` | `User` 엔티티, `Role`, `AccountStatus` (DATA-01) |
-| `document/` | `Document` 엔티티(DATA-02), 값 변환 `DocumentScope`, `DocumentType`, `OwnerIds`, `Keywords` (DOC-08) |
+| `document/` | `Document` 엔티티(DATA-02), 값 변환 `DocumentScope`, `OwnerIds`, `Keywords` (DOC-08) |
+| `document/DocumentType`, `DocumentTypeRepository`, `DocumentTypeService`, `DocumentTypeController` | 문서 유형 공통코드 표 `document_types`, 관리 API, 저장 때 유형 검사(`checkSelectable`), Re-index 자동 등록 (D033) |
 | `audit/` | `AuditEvent` 엔티티, 이벤트 종류 (DATA-03). 추가만 하고 수정·삭제 없음 |
 | `common/value/` | 파일 표기 enum 공통 변환 `FileValueEnum`, `InvalidFileValueException` |
 | `common/web/RequestLoggingFilter` | 요청 log |
@@ -94,6 +98,7 @@
 | `common/web/RequestPaths` | 필터가 비교할 경로: 원문 `getRequestURI()`가 아니라 컨테이너가 디코딩·정규화한 `servletPath + pathInfo`. `/api/%61uth/...` 같은 인코딩 경로로 필터를 피하지 못하게 한다(#21 W-1) |
 | `common/ClockConfig` | UTC 시계 |
 | `db/migration/V2__add_query_document_type.sql` | 유형 `QUERY` (D017) |
+| `db/migration/V3__document_types.sql` | 유형 공통코드 표, 기본 4개, `documents.type` 소문자 + FK (D033) |
 
 ### 로그인 흐름 (D013, D014)
 
@@ -144,7 +149,7 @@
 
 파일이 원본이고 DB는 인덱스다(ARC-01). 순서:
 
-1. 입력 검사·다듬기: 제목 1~200자, 요약 최대 1,000자(줄바꿈만 허용), 제어문자 거부, 유형, Tag 규칙(아래). 서버 소유 값(`uuid`, `scope`, `ownerId`, `createdAt`)은 JSON에 넣어도 무시한다(DOC-03).
+1. 입력 검사·다듬기: 제목 1~200자, 요약 최대 1,000자(줄바꿈만 허용), 제어문자 거부, 유형(표에 있어야 하고, 사용 중지 유형은 지금 문서의 유형 그대로일 때만 — 400 `type is not registered`/`type is not in use`, D033), Tag 규칙(아래). 서버 소유 값(`uuid`, `scope`, `ownerId`, `createdAt`)은 JSON에 넣어도 무시한다(DOC-03).
 2. 서버 값 정하기: 새 UUID, 공개 범위 `private`(ARC-05), 시각은 UTC 초 단위.
 3. 문서 잠금(`DocumentLocks`: UUID별 잠금 + 유지보수 읽기 잠금, JVM 안) → 같은 폴더에 임시 파일 `.tmp-*.md` 쓰기·`fsync` → 다시 읽어 Front Matter·본문이 같은지 확인 → `ATOMIC_MOVE`. 원자적 이동이 안 되면 오류(덮어쓰기로 바꾸지 않음).
 4. DB 인덱스 + 감사 이벤트(`DOCUMENT_CREATED`/`UPDATED`)를 한 트랜잭션으로.
@@ -191,9 +196,9 @@
 
 1. `DocumentLocks.withMaintenance()` — 그동안 문서 저장은 기다린다(IDX-01, STO-08).
 2. `contents/private/`, `contents/public/` 아래 `.md`만 읽는다. `.tmp-*`는 건너뛰고, symlink가 있으면 검사 실패. `.git`, `.archive`는 보지 않는다(IDX-02).
-3. 모든 파일을 먼저 검사한다(IDX-03, IDX-04): 경로 모양, Front Matter(D019), 파일 이름과 `uuid` 일치, UUID 중복, `owner_id` = 로그인한 소유자, 경로와 `scope`·소유자 일치(`public/` ↔ `public`, `private/{id}/` ↔ `private`), 다른 소유자의 행에 같은 UUID가 없음. 하나라도 실패하면 **아무것도 바꾸지 않고** `FAILED` 보고서(IDX-05).
-4. 모두 통과하면 한 트랜잭션으로 소유자의 색인을 파일에 맞춘다: 없는 행 추가, 다른 값 갱신(제목·유형·요약·Tag·범위·경로·시각), **파일이 없는 행은 삭제**하고 보고서 `removed`에 남김(D029, IDX-06 변경). 사용자 행은 만들거나 바꾸지 않는다.
-5. 보고서: 상태, 시각, 읽은 파일 수, 추가·수정 수, 지운 항목(UUID·경로), 실패 항목(경로·UUID·사유). 제목·본문 없음. 마지막 보고서는 메모리에만(재기동하면 사라짐).
+3. 모든 파일을 먼저 검사한다(IDX-03, IDX-04): 경로 모양, Front Matter(D019, 유형은 코드 모양만), 파일 이름과 `uuid` 일치, UUID 중복, `owner_id` = 로그인한 소유자, 경로와 `scope`·소유자 일치(`public/` ↔ `public`, `private/{id}/` ↔ `private`), 다른 소유자의 행에 같은 UUID가 없음. 하나라도 실패하면 **아무것도 바꾸지 않고** `FAILED` 보고서(IDX-05).
+4. 모두 통과하면 한 트랜잭션으로 소유자의 색인을 파일에 맞춘다: 없는 행 추가, 다른 값 갱신(제목·유형·요약·Tag·범위·경로·시각), **파일이 없는 행은 삭제**하고 보고서 `removed`에 남김(D029, IDX-06 변경). 사용자 행은 만들거나 바꾸지 않는다. 유형 표에 없는 유형 코드는 같은 트랜잭션에서 **먼저 등록**한다(표시 이름 = 코드, 빈 틀, 맨 뒤, 사용, WARN `document type registered by reindex code=...`, D033 결론 6). 검사 단계는 DB에 쓰지 않아 검사가 실패하면 등록도 없다.
+5. 보고서: 상태, 시각, 읽은 파일 수, 추가·수정 수, 지운 항목(UUID·경로), 실패 항목(경로·UUID·사유), 새로 등록한 유형(`registeredTypes`). 제목·본문 없음. 마지막 보고서는 메모리에만(재기동하면 사라짐).
 
 - `INDEX_DIRTY`(파일은 새 내용, 색인은 옛 내용)는 Re-index의 "수정"으로 고쳐진다.
 - 지운 항목의 파일을 되살리려면 Git 이력에서 경로를 찾는다: `git -c safe.directory=... -C /srv/data/aidev-tkik001/contents log --all -- <경로>` 후 `git show <commit>^:<경로>`(소유자 10001 권한 필요).
@@ -269,11 +274,12 @@ updated_at: "2026-12-04T01:02:03Z"
 | 항목 | 파일 | DB | 클래스 |
 |---|---|---|---|
 | 공개 범위 | `private`, `public` | `PRIVATE`, `PUBLIC` | `DocumentScope` |
-| 유형 | `thought`, `design`, `decision`, `query` | `THOUGHT`, `DESIGN`, `DECISION`, `QUERY` | `DocumentType` |
+| 유형 | 코드 (예: `thought`, `query`) | 같은 소문자 코드, `document_types.code` FK | `DocumentRules.checkTypeCode` (D033) |
 | 소유자 | `owner_id` 문자열 | `owner_github_id` BIGINT | `OwnerIds` |
 | Tag | `keywords` 목록 | `",a,b,"` | `Keywords` |
 
 - 파일 값은 정확히 같은 표기만 받는다. 대문자, 앞뒤 공백, 옛 `team`은 `InvalidFileValueException`.
+- 유형은 변환이 없다(D033). 파일을 읽을 때는 코드 모양(영문 소문자로 시작, 영문 소문자·숫자·`-`, 30자)만 본다. 표에 있는지·사용 중인지는 저장(`DocumentTypeService.checkSelectable`)과 Re-index가 본다. 코드 칸은 `utf8mb4_bin`(대소문자 구분)이고 DB CHECK(`REGEXP_LIKE`)도 모양을 막는다.
 - `Keywords.toDbValue`/`fromDbValue`는 규칙에 맞는 Tag만 받는다. 입력 다듬기는 `Keywords.normalize`(위 Tag 규칙).
 - DB 쪽 enum은 `@Enumerated(EnumType.STRING)`으로 이름(대문자)을 그대로 저장한다.
 
@@ -362,7 +368,7 @@ docker compose stop backend               # 멈춤
 | 이런 요구 | 볼 곳 |
 |---|---|
 | 테이블·컬럼 변경 | `db/migration/`에 새 `V{n}__*.sql` 추가 (기존 파일은 고치지 않는다) + 해당 엔티티 |
-| 파일↔DB 값 추가 (예: 새 유형) | enum(`DocumentType` 등) + migration의 CHECK 제약 + `FileDbValueConversionTest` |
+| 파일↔DB 값 추가 (공개 범위 등) | enum(`DocumentScope` 등) + migration의 CHECK 제약 + `FileDbValueConversionTest` |
 | Tag 규칙 변경 | `Keywords` |
 | 요청 log 형식 | `RequestLoggingFilter` |
 | DB 연결 재시도 | `application.yml`의 `spring.flyway.connect-retries` |
@@ -374,7 +380,9 @@ docker compose stop backend               # 멈춤
 | 문서 입력 규칙(제목·요약 길이) | `DocumentRules` + `FrontMatterCodecTest`, `DocumentApiTest` |
 | Tag 규칙 | `Keywords` + `FileDbValueConversionTest` (D017을 바꾸는 결정이 먼저 필요) |
 | Front Matter 필드 추가 | `FrontMatter`, `FrontMatterCodec`(REQUIRED/OPTIONAL, write 순서) + Master §6.2 |
-| 문서 유형 추가 | `DocumentType` + 새 migration(CHECK) + 화면 유형별 폼(D5) |
+| 문서 유형 추가·이름·본문 틀·사용 중지 | 코드 변경 없음. 관리 화면(`/admin`)의 "문서 유형" (D033) |
+| 유형 코드 규칙 | `DocumentRules.checkTypeCode` + V3의 `chk_document_types_code` + 화면 `DocumentTypesAdmin`의 `pattern` (셋을 같이) |
+| 유형 하나에만 붙는 동작 (예: `query`의 테이블 이름 후보) | 코드에서 유형 코드로 확인한다(`DocumentType.QUERY`, 화면 `QUERY_TYPE`, D033 결론 4) |
 | 저장 경로 규칙 | `DocumentFileStore.ACTIVE_PATH` + `DocumentFileStoreTest` (T-13) |
 | 테이블 이름 후보 규칙·시간 제한 | `SqlTableExtractor` + `SqlTableExtractorTest` |
 | 요청 크기 상한 | `RequestSizeLimitFilter.MAX_BODY_BYTES` |

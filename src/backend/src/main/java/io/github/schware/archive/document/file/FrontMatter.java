@@ -10,7 +10,7 @@ import java.util.List;
  *
  * @param uuid      문서 UUID (서버 소유)
  * @param title     제목
- * @param type      유형 ({@code thought}, {@code design}, {@code decision}, {@code query})
+ * @param type      유형 코드 (예: {@code thought}, {@code query}. 문서 유형 공통코드, TKIK001-D033)
  * @param scope     공개 범위 ({@code private}, {@code public}) (서버 소유)
  * @param ownerId   소유자 GitHub 숫자 ID 문자열 (서버 소유)
  * @param summary   요약. 없으면 null

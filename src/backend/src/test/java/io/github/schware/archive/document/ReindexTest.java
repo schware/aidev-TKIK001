@@ -81,7 +81,7 @@ class ReindexTest {
 
     private void row(String uuid, String path, String scope, String title) {
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, version, created_at, "
-                + "updated_at) VALUES (?, ?, ?, ?, ?, 'THOUGHT', 0, '2026-11-01 00:00:00', '2026-11-01 00:00:00')",
+                + "updated_at) VALUES (?, ?, ?, ?, ?, 'thought', 0, '2026-11-01 00:00:00', '2026-11-01 00:00:00')",
                 uuid, path, OWNER_ID, scope, title);
     }
 
@@ -107,7 +107,7 @@ class ReindexTest {
         assertThat(r.scanned()).isEqualTo(2);
         assertThat(r.added()).isEqualTo(2);
         assertThat(jdbc.queryForMap("SELECT scope, type, keywords, owner_github_id, file_path FROM documents WHERE uuid = ?", B))
-                .containsEntry("scope", "PUBLIC").containsEntry("type", "QUERY")
+                .containsEntry("scope", "PUBLIC").containsEntry("type", "query")
                 .containsEntry("keywords", ",dbo.Orders,sql-tuning,").containsEntry("owner_github_id", OWNER_ID)
                 .containsEntry("file_path", pub(B));
         assertThat(jdbc.queryForObject("SELECT scope FROM documents WHERE uuid = ?", String.class, A)).isEqualTo("PRIVATE");
@@ -225,7 +225,7 @@ class ReindexTest {
     void uuidOfAnotherOwnerFails() {
         insertUser(OTHER_ID);
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, version, created_at, "
-                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'x', 'THOUGHT', 0, NOW(), NOW())", A,
+                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'x', 'thought', 0, NOW(), NOW())", A,
                 "private/2002/20261201-" + A + ".md", OTHER_ID);
         file(priv(A), A, "private", "mine", List.of());
 

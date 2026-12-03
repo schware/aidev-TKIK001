@@ -98,8 +98,10 @@ class FrontMatterCodecTest {
 
     @Test
     void t17_invalidValuesAreRejectedOnReadToo() {
-        assertThatThrownBy(() -> codec.read(valid("").replace("\"thought\"", "\"memo\"")))
+        // 유형은 공통코드라 표에 없는 코드(memo)도 모양만 맞으면 읽는다. 모양이 틀린 값은 거부한다(TKIK001-D033).
+        assertThatThrownBy(() -> codec.read(valid("").replace("\"thought\"", "\"Memo\"")))
                 .isInstanceOf(InvalidFileValueException.class);
+        assertThat(codec.read(valid("").replace("\"thought\"", "\"memo\"")).frontMatter().type()).isEqualTo("memo");
         assertThatThrownBy(() -> codec.read(valid("").replace("2026-12-04T01:02:03Z\"\nupdated", "2026-12-04 10:02\"\nupdated")))
                 .isInstanceOf(InvalidFileValueException.class);
         assertThatThrownBy(() -> codec.read(valid("").replace(UUID, UUID.toUpperCase())))

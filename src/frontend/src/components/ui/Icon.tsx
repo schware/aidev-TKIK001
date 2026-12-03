@@ -1,4 +1,4 @@
-import type { DocumentType } from "@/lib/api";
+import { STYLED_TYPES } from "@/lib/documents";
 
 /**
  * 작은 선 아이콘 (#25). 아이콘 패키지·외부 이미지를 쓰지 않고 이 파일의 SVG만 쓴다(TKIK001-D022, CSP D030).
@@ -67,11 +67,11 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
 /**
  * 문서 유형 아이콘.
  *
- * @param props.type 문서 유형
+ * @param props.type 유형 코드
  * @param props.size 픽셀 크기
  */
-export function TypeIcon({ type, size = 16 }: { type: DocumentType; size?: number }) {
-  return <Icon name={type} size={size} />;
+export function TypeIcon({ type, size = 16 }: { type: string; size?: number }) {
+  return <Icon name={STYLED_TYPES.includes(type) ? (type as IconName) : "doc"} size={size} />;
 }
 
 /**

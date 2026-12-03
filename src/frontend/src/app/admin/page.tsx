@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { btn, Flash, Loading, LoginRequired } from "@/components/ui/parts";
 import { Time } from "@/components/ui/Time";
 import { apiErrorMessage } from "@/lib/documents";
+import { DocumentTypesAdmin } from "./DocumentTypesAdmin";
 import styles from "./admin.module.css";
 
 /** Re-index 확인 문장 */
@@ -28,6 +29,7 @@ const REINDEX_CONFIRM =
  * - Git 이력: 미커밋 변경(GIT_DIRTY), 마지막 commit, 마지막 실패, "남은 변경 commit" 버튼
  * - Re-index 버튼과 마지막 보고서(실패 항목, 지운 항목). 제목·본문은 없다
  * - INDEX_DIRTY·RECONCILE_REQUIRED는 서버 log에만 있으므로 "Re-index로 확인"을 안내한다
+ * - 문서 유형 관리 ({@link DocumentTypesAdmin}, TKIK001-D033). Re-index가 새 유형을 등록하면 목록을 다시 받는다
  */
 export default function AdminPage() {
   const [status, setStatus] = useState<AdminStatus | null>(null);
@@ -204,6 +206,8 @@ export default function AdminPage() {
             </dl>
             {last ? <ReportView report={last} /> : <p className={styles.small}>보고서가 없습니다.</p>}
           </section>
+
+          <DocumentTypesAdmin refreshKey={report?.finishedAt} />
         </>
       )}
 
@@ -236,6 +240,22 @@ function ReportView({ report }: { report: ReindexReport }) {
             {report.errors.map((e, i) => (
               <li key={i}>
                 <code>{e.path}</code> — {e.reason}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {report.registeredTypes.length > 0 && (
+        <>
+          <h3>새로 등록한 유형</h3>
+          <p className={styles.small}>
+            md 파일에 있는데 유형 목록에 없던 코드입니다(TKIK001-D033). 오타라면 그 파일의 유형을 고치고, 맞다면 아래 문서 유형에서 표시
+            이름을 정해 주세요.
+          </p>
+          <ul>
+            {report.registeredTypes.map((code) => (
+              <li key={code}>
+                <code>{code}</code>
               </li>
             ))}
           </ul>

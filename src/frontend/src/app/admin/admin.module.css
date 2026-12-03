@@ -177,3 +177,74 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
+
+/* 문서 유형 관리 (TKIK001-D033) */
+.typeTable {
+  width: 100%;
+  margin: 0.75rem 0 1.25rem;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.typeTable th,
+.typeTable td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.typeTable th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.off td {
+  color: var(--muted);
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.editRow td {
+  background: var(--surface);
+}
+
+.typeForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.typeForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+}
+
+.typeForm input,
+.typeForm textarea {
+  font: inherit;
+}
+
+.typeForm textarea {
+  font-family: var(--font-mono);
+}
+
+.typeForm h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.typeForm .inline {
+  flex-direction: row;
+  align-items: center;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}

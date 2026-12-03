@@ -27,6 +27,9 @@ describe("새 문서", () => {
   it("저장에 성공하면 폼이 비워진다", async () => {
     mockFetch({
       "/api/auth/me": { body: ANONYMOUS },
+      "/api/document-types": {
+        body: [{ code: "thought", displayName: "생각", bodyTemplate: "", sortOrder: 10, useYn: "Y" }],
+      },
       "/api/documents": {
         body: {
           uuid: "u1",
@@ -44,6 +47,8 @@ describe("새 문서", () => {
       },
     });
     render(<NewDocumentPage />);
+    // 유형 목록을 받아 기본 유형이 정해져야 저장할 수 있다(TKIK001-D033).
+    await waitFor(() => expect((screen.getAllByRole("combobox")[0] as HTMLSelectElement).value).toBe("thought"));
     const title = () => screen.getByLabelText(/제목/) as HTMLInputElement;
     fireEvent.change(title(), { target: { value: "첫 문서" } });
     expect(title().value).toBe("첫 문서");

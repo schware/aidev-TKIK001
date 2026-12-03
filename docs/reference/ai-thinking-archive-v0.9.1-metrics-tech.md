@@ -75,7 +75,8 @@ CREATE TABLE documents (
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     CONSTRAINT chk_documents_scope CHECK (scope IN ('PRIVATE', 'PUBLIC')),
-    CONSTRAINT chk_documents_type CHECK (type IN ('THOUGHT', 'DESIGN', 'DECISION', 'QUERY')),  -- QUERY는 V2 migration (TKIK001-D017)
+    -- type: document_types.code를 가리키는 소문자 코드, utf8mb4_bin (V3 migration, TKIK001-D033). CHECK 대신 FK
+    CONSTRAINT fk_documents_type FOREIGN KEY (type) REFERENCES document_types (code) ON DELETE RESTRICT,
     CONSTRAINT fk_documents_owner FOREIGN KEY (owner_github_id)
         REFERENCES users(github_id) ON DELETE RESTRICT,
     INDEX idx_owner_scope_updated (owner_github_id, scope, updated_at DESC),
@@ -85,6 +86,7 @@ CREATE TABLE documents (
 ```
 
 - 본문은 DB에 저장하지 않는다. 문서 UUID와 상대 파일 경로는 서버가 관리한다(DATA-02, DOC-02).
+- 문서 유형 공통코드 `document_types(code PK, display_name, body_template, sort_order, use_yn)`. 지우지 않고 `use_yn`으로 사용 중지한다. Re-index가 표에 없는 코드를 만나면 자동 등록한다(TKIK001-D033). 유형 정보는 md 파일에 없어 DB를 잃으면 다시 입력한다(받아들임, D033 결론 10).
 - `version`은 낙관적 버전 검사에 쓴다(STO-07).
 - Re-index에서 `owner_id`가 소유자 ID와 다른 파일은 사전 검증 실패다. 사용자 행을 새로 만들지 않는다(IDX-04).
 - 제목 1~200자, 요약 최대 1,000자, 본문 포함 파일 최대 1 MiB를 서버 입력 검증과 Re-index 모두에서 강제한다(DOC-04, DOC-06).
@@ -125,11 +127,11 @@ CREATE TABLE audit_events (
 | 항목 | 파일 (Front Matter) | DB |
 |---|---|---|
 | 공개 범위 | `private`, `public` | `PRIVATE`, `PUBLIC` |
-| 유형 | `thought`, `design`, `decision`, `query` | `THOUGHT`, `DESIGN`, `DECISION`, `QUERY` |
+| 유형 | 코드 (예: `thought`, `query`) | 같은 소문자 코드 (변환 없음, TKIK001-D033) |
 | 소유자 | `owner_id` (문자열) | `owner_github_id` (BIGINT) |
 | Tag | `keywords` (YAML 목록) | `keywords` (쉼표로 감싼 정규화 문자열, §3.2) |
 
-애플리케이션이 저장과 Re-index에서 양방향으로 변환한다. 표에 없는 값(옛 `team` 포함)은 거부한다(IDX-03).
+애플리케이션이 저장과 Re-index에서 양방향으로 변환한다. 표에 없는 값(옛 `team` 포함)은 거부한다(IDX-03). 유형은 예외다: 저장은 유형 표에 있는 코드만 받고, Re-index는 모양이 맞는 모르는 코드를 유형 표에 등록한다(TKIK001-D033 결론 6).
 
 ### 2.5 DB 권한 및 백업
 

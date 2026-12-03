@@ -109,8 +109,8 @@ sudo editor /srv/data/tkik001/config/nginx/allow.conf
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | 2.2의 운영용 App |
 | `BOOTSTRAP_ADMIN_GITHUB_ID` | 소유자의 GitHub 숫자 ID |
 | `ARCHIVE_DATA_DIR` | `/srv/data/tkik001` |
-| `PUBLIC_BIND` | `0.0.0.0` |
-| `PUBLIC_PORT` | `<내부포트>` |
+| `PUBLIC_BIND` | `0.0.0.0` (**꼭 바꾼다.** 예시 값 `127.0.0.1`이면 lenovo 자기 자신에게만 열린다 — 2026-12-03 첫 배포 때 실제로 막힘) |
+| `PUBLIC_PORT` | `<내부포트>` (예시 값 `3000`은 개발용) |
 | `SESSION_COOKIE_SECURE` | `false` (HTTP 운영, D004) |
 | `MYSQL_PORT`, `BACKEND_PORT`, `NEXT_PORT` | 그대로. 모두 `127.0.0.1`에만 열린다 |
 
@@ -145,6 +145,21 @@ git log -1 --oneline                 # 운영 중인 commit
 | 10 | 재부팅 | `sudo reboot` 뒤 1~3 다시 | 자동으로 다시 뜬다 |
 
 결과는 `docs/evidence/`에 남긴다(실제 IP·도메인은 가리고).
+
+### 4.1 집 안에서 접속하기
+
+- **로그인하려면 도메인 주소**(`http://<도메인>:<외부포트>`)로 들어간다. 내부 IP 주소로 들어가면 공개 문서는 보이지만, GitHub 로그인 뒤 돌아오는 주소(`APP_BASE_URL`)가 달라 세션 쿠키가 맞지 않아 로그인이 실패한다.
+- 공유기가 내부에서 공인 주소로 나갔다 들어오기(NAT loopback)를 지원하면 그대로 된다. nginx 로그에 보인 IP를 `allow`에 더한다.
+- 지원하지 않으면 PC의 hosts 파일에 `<lenovo 내부 IP>  <도메인>`을 적고, 집 내부 대역(예: `allow 192.168.0.0/24;`)을 허용한다. 노트북은 밖에서 이 줄을 막는다.
+- 확인은 **`http://`**로 한다(HTTPS 아님, D004). 8080·3001·3306은 `127.0.0.1`에만 열려 다른 PC에서 닿지 않는 것이 정상이다.
+
+### 4.2 처음 배포 때 막혔던 것 (2026-12-03)
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| 다른 PC에서 접속 안 됨, `docker compose ps`에 `127.0.0.1:3000->8080` | `.env`의 `PUBLIC_BIND`·`PUBLIC_PORT`가 예시 값 그대로 | `.env`를 고치고 `docker compose up -d --wait nginx` → `0.0.0.0:<포트>->8080` |
+| `https://`로 연결 안 됨 | HTTP 운영(D004) | `http://` |
+| GitHub 로그인 뒤 `localhost`로 감 | `.env`의 `APP_BASE_URL`이 예시 값 `http://localhost:3000` 그대로 (Sun&Moon 확인) | `APP_BASE_URL=http://<도메인>:<외부포트>`로 고치고 `docker compose up -d --wait backend`. GitHub OAuth App callback도 같은 주소인지 본다 |
 
 ## 5. 새 버전 반영 (PR merge 뒤)
 
@@ -190,7 +205,14 @@ docker compose logs --since 10m nginx        # 접근 로그 (IP, 경로, 상태
 docker compose restart backend
 ```
 
-- IP 허용 목록 갱신: Impl-Ops §7 "IP 허용 목록 갱신·nginx 다시 읽기" (경로는 `/srv/data/tkik001/config/nginx/allow.conf`)
+- IP 허용 목록 갱신 (Impl-Ops §7). 컨테이너 재시작 없이 다시 읽는다:
+
+```bash
+sudo editor /srv/data/tkik001/config/nginx/allow.conf     # allow <IP>; 줄 추가
+docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
+
+- `.env`를 고쳤으면 `restart`가 아니라 `docker compose up -d --wait <서비스>`로 다시 만든다(`restart`는 새 값을 읽지 않는다). `APP_BASE_URL`은 backend.
 - 백업은 없다. Git 이력이 서버 안 변경 이력이고, 디스크 고장 위험은 받아들였다(D027).
 
 ## 9. (선택) dell에서 쓴 문서 옮기기

@@ -75,7 +75,7 @@ class DocumentConcurrencyTest {
         jdbc.update("INSERT INTO users (github_id, login, role, status, created_at, updated_at) "
                 + "VALUES (?, 'u', 'ADMIN', 'ACTIVE', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", OWNER_ID);
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, version, created_at, "
-                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'v0', 'THOUGHT', 0, '2026-12-01 00:00:00', "
+                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'v0', 'thought', 0, '2026-12-01 00:00:00', "
                 + "'2026-12-01 00:00:00')", UUID, PATH, OWNER_ID);
         ContentsTestSupport.writeFile(PATH, UUID, OWNER_ID, "private", "v0", "thought", List.of(),
                 Instant.parse("2026-12-01T00:00:00Z"), "v0 body");

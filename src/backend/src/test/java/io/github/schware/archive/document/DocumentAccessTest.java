@@ -81,7 +81,7 @@ class DocumentAccessTest {
     private void insertDoc(String uuid, long owner, String scope, String title, String keywords, String createdAt) {
         String dir = scope.equals("PUBLIC") ? "public" : "private/" + owner;
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, summary, keywords, "
-                        + "version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'THOUGHT', ?, ?, 0, ?, ?)",
+                        + "version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'thought', ?, ?, 0, ?, ?)",
                 uuid, dir + "/20261201-" + uuid + ".md", owner, scope, title, "summary of " + title, keywords,
                 createdAt, createdAt);
         ContentsTestSupport.writeFile(dir + "/20261201-" + uuid + ".md", uuid, owner, scope.toLowerCase(), title,

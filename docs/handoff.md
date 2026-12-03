@@ -1,8 +1,8 @@
 # 세션 인계 문서 (다음 Claude Code 세션이 먼저 읽을 것)
 
 - 작성: 2026-12-02, AI Agent (claude_code), drafted_by: ai_agent
-- 갱신: 2026-12-03 (#21 검토 반영, nginx, 화면 다듬기, 로그인 화면, md 파일 불러오기, D031·D032)
-- 기준 커밋: `main` `be28580` (PR #33 merge 직후) + 이 문서와 함께 올리는 D032 문서 묶음
+- 갱신: 2026-12-03 (#21 검토 반영, nginx, 화면 다듬기, 로그인 화면, md 파일 불러오기, D031·D032, lenovo 배포, #35 문서 유형 공통코드 D033)
+- 기준 커밋: `main` `663f71b` (PR #34 merge 직후) + 작업 트리(#35 구현, lenovo Runbook 보탬)
 - 목적: 이 문서만 읽어도 지금까지의 맥락, 작업 방식, 남은 일을 알고 이어서 일할 수 있게 한다(00.common §4).
 - 이 문서는 **요약**이다. 규칙의 원본은 `CLAUDE.md`, `.framework/`, `current-state.md`, `records/07.decision/`이다. 서로 다르면 원본을 따르고 이 문서를 고친다.
 
@@ -16,8 +16,8 @@
 | 사용자 | 소유자 1명(Sun&Moon). GitHub OAuth로 로그인. 소유자가 고른 문서만 로그인 없이 공개 (D005) |
 | 명세 | `docs/reference/ai-thinking-archive-v0.9.1-*.md` (master가 우선). 결정이 바뀌면 명세도 함께 고쳐 왔다(변경 내역 C-xx) |
 | 일정 | `docs/reference/ai-thinking-archive-v0.9.1-impl-ops.md` §2·§3. 원래 D1=12/2 ~ D19=12/29 |
-| 지금 위치 | **구현 D1~D10 + D11 전 작업 완료(2026-12-03).** #21 독립 검토 반영(nginx D031, #26), 화면 다듬기(#25·#30), md 파일 불러오기(#31). **lenovo-debian 운영 배포 중**(D032, Sun&Moon 실행, `docs/deploy/lenovo-debian.md`) |
-| 테스트 | Spring Boot 210개, 보안 모음(`securityTest`) 124개(2026-12-02), Next.js 52개(2026-12-03) — 모두 통과 |
+| 지금 위치 | **구현 D1~D10 + D11 전 작업 완료(2026-12-03).** #21 독립 검토 반영(nginx D031, #26), 화면 다듬기(#25·#30), md 파일 불러오기(#31). **lenovo-debian 운영 배포 1차 완료(2026-12-03, 컨테이너 4개 healthy, 집 안 접속 됨).** 남은 확인은 `docs/evidence/2026-12-03-d11-lenovo-deploy.md` 4절 |
+| 테스트 | Spring Boot 241개, 보안 모음(`securityTest`) 142개, Next.js 58개(2026-12-03, #35 뒤) — 모두 통과 |
 
 ## 2. 반드시 지킬 작업 방식 (Sun&Moon과 합의된 것)
 
@@ -63,7 +63,7 @@
 | 항목 | 값 |
 |---|---|
 | 개발 서버 | dell-debian. 코드 `/srv/projects/aidev-tkik001`, 데이터 `/srv/data/aidev-tkik001` (D018) |
-| 운영 서버 | lenovo-debian (D002, D032). 코드 `/srv/projects/tkik001`, 데이터 `/srv/data/tkik001`. root Docker, MySQL named volume, GitHub `main`을 읽기 전용 deploy key로 받아 서버에서 빌드. 절차 `docs/deploy/lenovo-debian.md`. **배포 진행 중(2026-12-03)** |
+| 운영 서버 | lenovo-debian (D002, D032). 코드 `/srv/projects/tkik001`, 데이터 `/srv/data/tkik001`. root Docker, MySQL named volume, GitHub `main`을 읽기 전용 deploy key로 받아 서버에서 빌드. 절차 `docs/deploy/lenovo-debian.md`. **1차 배포 완료(2026-12-03)**, 결과 `docs/evidence/2026-12-03-d11-lenovo-deploy.md` |
 | 데이터 폴더 | `/srv/data/aidev-tkik001/contents/{private,public,.archive}` + `.git`(앱이 만듦), 소유자 uid·gid **10001**(컨테이너 사용자). `run/`은 만들어 두었지만 지금 쓰지 않음 |
 | 브라우저 주소 | `http://localhost:3000` (VS Code 포트 전달) = **nginx**(D031). nginx → Next.js(`127.0.0.1:3001`) → `/api/*`는 Spring Boot |
 | IP 허용 목록 | `${ARCHIVE_DATA_DIR}/config/nginx/allow.conf` (저장소 밖). dell은 Docker gateway `172.21.0.1`을 허용 |
@@ -93,7 +93,7 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 - **nginx** (`docker/nginx/nginx.conf`, D031): 외부 포트는 nginx 하나, IP 허용, 로그인 경로 IP별 limit, 위험한 전달 헤더 비우기.
 - **저장 흐름:** md 파일 먼저(원자적 쓰기·재파싱) → DB 색인·감사 이벤트 → git commit. 파일이 원본, DB는 색인(ARC-01).
 
-## 5. 결정 요약 (TKIK001-D001~D032, 모두 `decided`)
+## 5. 결정 요약 (TKIK001-D001~D033, 모두 `decided`)
 
 | ID | 한 줄 | 위험 |
 |---|---|---|
@@ -126,6 +126,7 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 | D030 | 로그인 rate limit(전체 1분 30번), 실용 CSP, 독립 검토는 새 세션 | high (#21 검토: W-1 → #23에서 수정) |
 | D031 | Next.js 앞 nginx: IP 허용(nginx만), IP별 로그인 limit + 앱 전체 limit, 앱은 전달 헤더를 믿지 않음, 보안 헤더는 Next.js (정정 절 있음) | high (PR #24 검토: W-1·S-2 → #26) |
 | D032 | lenovo 운영: root Docker, MySQL named volume, GitHub에서 받아 서버에서 빌드, 운영 경로 `/srv/projects/tkik001`·`/srv/data/tkik001` | medium (**D018을 바꿔 독립 검토 대상 → 대기**) |
+| D033 | 문서 유형은 DB 공통코드(`document_types`), 관리 화면에서 추가·수정, 지우지 않고 `use_yn`, 파일·DB 같은 소문자 코드 + FK, Re-index가 모르는 유형 자동 등록, DB 유실은 받아들임 | medium (**D017을 바꿔 독립 검토 대상 → 대기**) |
 
 규칙 형태의 요약은 `current-state.md`에 결정 ID와 함께 있다.
 
@@ -133,8 +134,11 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 
 | # | 할 일 | 누가 | 상태·메모 |
 |---|---|---|---|
-| 1 | **lenovo-debian 배포와 확인** | Sun&Moon 실행 | `docs/deploy/lenovo-debian.md` 1~4절. **nginx 로그의 IP가 실제 접속 IP인지**(Docker gateway면 멈춤), T-31(미등록 IP 403), 재부팅. 결과를 받으면 AI가 `docs/evidence/`에 남긴다(실제 IP·도메인은 가림) |
+| 1 | **lenovo-debian 남은 확인** | Sun&Moon 실행 | 배포·집 안 접속은 됨. 남은 것: **nginx 로그의 IP가 실제 접속 IP인지**(Docker gateway면 허용 목록 무의미), 미등록 IP 403, 소유자 로그인, 공개·비공개, 재부팅 자동 기동, 집 밖 접속, 운영 commit. 표는 `docs/evidence/2026-12-03-d11-lenovo-deploy.md` 4절. 결과를 받으면 그 문서에 더한다 |
+| 1-1 | **PR #34 merge** | Sun&Moon | D032·Runbook·이 문서·배포 증거 |
+| 1-2 | **localhost 문제** | Sun&Moon 실행 | 원인 확인(2026-12-03): lenovo `.env`의 `APP_BASE_URL`이 예시 값 `http://localhost:3000`. 도메인 주소로 고치고 backend 재생성 → 로그인 결과 확인 대기. Runbook 4.2, 증거 5절. 근본 개선(운영용 예시 파일, 미결정)은 남음 |
 | 2 | **D032 독립 AI 검토** | Sun&Moon이 새 세션에서 | 안내서 `docs/reviews/2026-12-03-d032-lenovo-deploy-review-brief.md`. 범위가 작다 |
+| 2-1 | **#35 문서 유형 (D033)** | 구현·테스트·dell migration 완료(2026-12-03) | 남은 것: Sun&Moon 브라우저 확인(관리 화면 유형 추가 → 새 문서에서 고르기, 사용 중지·다시 사용), branch·commit·PR, **D033 독립 AI 검토**(안내서 아직 없음), lenovo 반영 때 V3 migration. 증거 `docs/evidence/2026-12-03-d033-document-types.md` |
 | 3 | **#21 남은 Suggestion** | AI가 issue 초안 | S-1(git 실행 설정 `core.hooksPath` 등 고정, index.lock Runbook), S-3(짧은 공개 id 선점, D016 알려진 제한으로 적어도 됨), S-4(`safeUrl`이 `/\host` 통과), S-5(D018 파일 권한 설명이 실제와 다름). Sun&Moon이 배포 뒤 하자고 함 |
 | 4 | 브라우저 확인 | Sun&Moon | 새 화면(#25·#30·#31)은 Sun&Moon이 보고 "생각보다 괜찮다"고 함(2026-12-03). 공개 301의 CSP(S-6 일부)는 공개 문서가 생기면 확인 |
 | 5 | #21 검토 결과를 `docs/evidence/`로 | Sun&Moon | #21 issue 댓글에만 있음 |

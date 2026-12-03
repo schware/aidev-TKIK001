@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addTag, BODY_TEMPLATES, extractSqlBlocks, MAX_TAGS, tagLimitMessage } from "./documents";
+import {
+  addTag,
+  defaultTypeCode,
+  extractSqlBlocks,
+  MAX_TAGS,
+  selectableTypes,
+  tagLimitMessage,
+  templateOf,
+  typeName,
+} from "./documents";
+import type { DocumentTypeDef } from "./api";
 import { idFromKey, needsRedirect } from "./public-key";
 
 describe("공개 주소 key 해석 (TKIK001-D016)", () => {
@@ -49,10 +59,31 @@ describe("쿼리 문서 (TKIK001-D017)", () => {
     expect(extractSqlBlocks("no code")).toBe("");
   });
 
-  it("query 틀은 Summary와 Query, sql 블록을 가진다", () => {
-    expect(BODY_TEMPLATES.query).toContain("# Summary");
-    expect(BODY_TEMPLATES.query).toContain("# Query");
-    expect(BODY_TEMPLATES.query).toContain("```sql");
+});
+
+describe("문서 유형 공통코드 (TKIK001-D033)", () => {
+  const types: DocumentTypeDef[] = [
+    { code: "thought", displayName: "생각", bodyTemplate: "", sortOrder: 10, useYn: "N" },
+    { code: "design", displayName: "설계", bodyTemplate: "# 설계", sortOrder: 20, useYn: "Y" },
+    { code: "retro", displayName: "회고", bodyTemplate: "", sortOrder: 30, useYn: "Y" },
+  ];
+
+  it("표시 이름과 본문 틀은 목록에서 찾고, 없으면 코드·빈 틀", () => {
+    expect(typeName(types, "design")).toBe("설계");
+    expect(typeName(types, "nothing")).toBe("nothing");
+    expect(typeName(null, "design")).toBe("design");
+    expect(templateOf(types, "design")).toBe("# 설계");
+    expect(templateOf(types, "nothing")).toBe("");
+  });
+
+  it("사용 중지 유형은 고를 수 없지만, 고치는 문서의 지금 유형이면 남긴다 (R-4)", () => {
+    expect(selectableTypes(types).map((t) => t.code)).toEqual(["design", "retro"]);
+    expect(selectableTypes(types, "thought").map((t) => t.code)).toEqual(["thought", "design", "retro"]);
+  });
+
+  it("새 문서 기본 유형은 사용 중 유형 중 가장 앞 (R-3)", () => {
+    expect(defaultTypeCode(types)).toBe("design");
+    expect(defaultTypeCode([])).toBe("");
   });
 });
 

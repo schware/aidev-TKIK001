@@ -19,7 +19,7 @@ public record DocumentSummary(String uuid, String scope, String title, String ty
                               long version, Instant updatedAt) {
 
     static DocumentSummary of(Document d) {
-        return new DocumentSummary(d.getUuid(), d.getScope().fileValue(), d.getTitle(), d.getType().fileValue(),
+        return new DocumentSummary(d.getUuid(), d.getScope().fileValue(), d.getTitle(), d.getType(),
                 d.getSummary(), d.getKeywordList(), d.getVersion(), d.getUpdatedAt());
     }
 }
