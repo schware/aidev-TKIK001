@@ -77,6 +77,8 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?GITHUB_CLIENT_SECRET을 .env에 적어 주세요}
       BOOTSTRAP_ADMIN_GITHUB_ID: ${BOOTSTRAP_ADMIN_GITHUB_ID:?BOOTSTRAP_ADMIN_GITHUB_ID를 .env에 적어 주세요}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # 요청이 없을 때 세션이 끝나는 시간(TKIK001-D014). 기본 30m. 끝난 뒤 화면 처리를 시험할 때 1m처럼 줄인다(#38).
+      SESSION_TIMEOUT: ${SESSION_TIMEOUT:-30m}
       # 문서 Markdown 원본 (TKIK001-D018)
       ARCHIVE_CONTENTS_DIR: /data/contents
       # log 파일 (TKIK001-D034): 폴더, 보관 일수, 크기 상한, 앱 코드의 수준

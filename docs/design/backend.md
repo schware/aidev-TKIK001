@@ -320,7 +320,7 @@ docker compose stop backend               # 멈춤
 | `BOOTSTRAP_ADMIN_GITHUB_ID` | 소유자 GitHub 숫자 ID. 로그인 허용 기준이자 bootstrap ID |
 | `ARCHIVE_CONTENTS_DIR` | 문서 원본 루트. 컨테이너 안 `/data/contents`(compose가 정함). 서버 쪽은 `.env`의 `ARCHIVE_DATA_DIR` + `/contents` (D018). 없으면 기동 실패 |
 | `SESSION_COOKIE_SECURE` | 기본 false (D004) |
-| `SESSION_TIMEOUT` | 기본 30m (D014) |
+| `SESSION_TIMEOUT` | 기본 30m (D014). compose가 `.env` 값을 넘긴다(#38 전에는 넘기지 않아 바꿀 수 없었다) |
 
 - `ddl-auto: validate`: 스키마는 Flyway만 바꾸고, Hibernate는 엔티티와 테이블이 맞는지만 본다. 다르면 기동이 실패한다.
 - DB 세션과 Hibernate 시간대는 UTC(DOC-07).

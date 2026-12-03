@@ -131,3 +131,73 @@ describe("작성 화면의 유형", () => {
     expect(type()).toBe("thought");
   });
 });
+
+/** 로그인이 끝나 저장하지 못한 입력 보관·되살리기 (#38) */
+describe("작성 화면의 쓰던 내용 보관", () => {
+  const stubFetch = (status: number, body: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url === "/api/auth/me") return new Response(JSON.stringify({ authenticated: false }), { status: 200 });
+        return new Response(JSON.stringify(body), { status });
+      }),
+    );
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+  });
+
+  it("저장이 401이면 이 탭에 보관하고, 같은 화면에서는 묻지 않는다", async () => {
+    stubFetch(401, null);
+    render(<DocumentForm initial={existing} cancelHref="/documents/x" onSaved={() => {}} />);
+    fireEvent.change(screen.getByLabelText("본문"), { target: { value: "쓰던 본문" } });
+    fireEvent.click(screen.getByText("저장하기"));
+    expect(await screen.findByText(/쓰던 내용은 이 탭에 보관했습니다/)).toBeTruthy();
+    expect(screen.queryByText(/저장하지 못한 내용이 있습니다/)).toBeNull();
+    const kept = JSON.parse(sessionStorage.getItem(`tkik001.draft.${existing.uuid}`) ?? "{}");
+    expect(kept.body).toBe("쓰던 본문");
+    expect(kept.title).toBe("기존 문서");
+  });
+
+  it("다시 열면 불러올지 묻고, 불러오면 폼에 들어가고 보관은 지운다", () => {
+    sessionStorage.setItem(
+      `tkik001.draft.${existing.uuid}`,
+      JSON.stringify({ title: "보관 제목", type: "design", summary: "s", tags: ["T"], body: "보관 본문", savedAt: "2026-12-03T00:00:00Z" }),
+    );
+    render(<DocumentForm initial={existing} cancelHref="/documents/x" onSaved={() => {}} />);
+    expect(screen.getByText(/저장하지 못한 내용이 있습니다/)).toBeTruthy();
+    expect(body()).toBe("원래 본문");
+    fireEvent.click(screen.getByText("불러오기"));
+    expect(body()).toBe("보관 본문");
+    expect((screen.getByLabelText(/제목/) as HTMLInputElement).value).toBe("보관 제목");
+    expect(type()).toBe("design");
+    expect(sessionStorage.getItem(`tkik001.draft.${existing.uuid}`)).toBeNull();
+    expect(screen.queryByText(/저장하지 못한 내용이 있습니다/)).toBeNull();
+  });
+
+  it("버리면 지우고 폼은 그대로", () => {
+    sessionStorage.setItem(
+      "tkik001.draft.new",
+      JSON.stringify({ title: "x", type: "thought", summary: "", tags: [], body: "y", savedAt: "2026-12-03T00:00:00Z" }),
+    );
+    render(<DocumentForm initial={null} cancelHref="/documents" onSaved={() => {}} />);
+    fireEvent.click(screen.getByText("버리기"));
+    expect(sessionStorage.getItem("tkik001.draft.new")).toBeNull();
+    expect(screen.queryByText(/저장하지 못한 내용이 있습니다/)).toBeNull();
+  });
+
+  it("저장에 성공하면 보관을 지운다", async () => {
+    sessionStorage.setItem(
+      `tkik001.draft.${existing.uuid}`,
+      JSON.stringify({ title: "x", type: "thought", summary: "", tags: [], body: "y", savedAt: "2026-12-03T00:00:00Z" }),
+    );
+    stubFetch(200, { ...existing, version: 4 });
+    const onSaved = vi.fn();
+    render(<DocumentForm initial={existing} cancelHref="/documents/x" onSaved={onSaved} />);
+    fireEvent.click(screen.getByText("저장하기"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(sessionStorage.getItem(`tkik001.draft.${existing.uuid}`)).toBeNull();
+  });
+});

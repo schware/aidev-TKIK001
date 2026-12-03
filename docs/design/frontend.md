@@ -2,8 +2,8 @@
 
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
-- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, D033, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30, #31, #35
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25), 2026-12-03 문서 유형 공통코드: 관리 화면 유형 관리, 폼·거르기·공개 화면이 API 값 사용 (TKIK001-D033, 이슈 #35), 2026-12-03 log 파일·요청 번호 (TKIK001-D034, 이슈 #37)
+- 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, D033, D034, D035, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30, #31, #35
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25), 2026-12-03 문서 유형 공통코드: 관리 화면 유형 관리, 폼·거르기·공개 화면이 API 값 사용 (TKIK001-D033, 이슈 #35), 2026-12-03 log 파일·요청 번호 (TKIK001-D034, 이슈 #37), 2026-12-03 로그인이 끝난 뒤 화면 처리: 401 공통 안내, 다시 로그인 뒤 돌아가기, 쓰던 내용 보관 (이슈 #38)
 
 ## 하는 일
 
@@ -50,7 +50,11 @@
 | `src/lib/import.ts` | md 파일 불러오기 (#31): 확장자·크기 검사, UTF-8/CP949 해독, CRLF→LF, Front Matter 떼기, `# 제목` 찾기, sql은 쿼리 틀에 넣기 |
 | `src/lib/slug.ts` | 편집기의 공개 주소 미리보기. 서버 `PublicDocumentKeys.slugOf`와 같은 규칙(테스트도 같은 사례). 서버 규칙을 바꾸면 여기도 바꾼다 |
 | `src/lib/session.ts` | 로그인 상태(`/api/auth/me`)를 한 번 불러 여러 화면이 같이 쓴다(`useSession`), 로그아웃 |
-| `src/lib/login.ts` | 로그인 시작 경로 상수 (서버 화면에서도 쓰려고 hook 없는 파일에 둔다) |
+| `src/lib/login.ts` | 로그인 시작 경로 상수 (서버 화면에서도 쓰려고 hook 없는 파일에 둔다), 로그인 뒤 돌아갈 경로(`safeReturnPath`, `rememberReturnPath`, `takeReturnPath`, `startLogin`, #38) |
+| `src/lib/auth-events.ts` | API 401 알림 통로 (`api.ts` → `session.ts`, #38) |
+| `src/lib/draft.ts` | 저장하지 못한 입력을 이 탭(sessionStorage)에 보관 (#38) |
+| `src/components/SessionNotice.tsx` | 로그인이 끝났을 때 머리글 아래 공통 안내, 다시 로그인 뒤 원래 화면으로 (#38) |
+| `src/components/ui/LoginRequired.tsx` | 로그인 필요·끝남 안내 (`parts.tsx`가 다시 내보냄, 브라우저 부품) |
 | `src/lib/time.ts`, `src/components/ui/Time.tsx` | 시각 표시: 목록은 상대 시각("3시간 전", 마우스를 올리면 정확한 시각), 문서 화면은 정확한 시각(#25). 브라우저 지역 시각으로 그린다 |
 | `src/components/ui/parts.tsx`, `ui.module.css` | 공통 부품: 유형·공개 범위 표시, Tag 칩, 상자, 빈 화면 안내, 안내 띠, 제목 줄, 로그인 필요 안내, 버튼 클래스 |
 | `src/components/ui/Icon.tsx` | 직접 그린 SVG 아이콘과 로고 마크(가지 모양). 아이콘 패키지 없음 |
@@ -122,6 +126,21 @@
 - 로그인: `<a href="/api/auth/oauth2/authorization/github">` 페이지 이동. fetch로 부르지 않는다(GitHub로 가는 302를 브라우저가 따라가야 한다).
 - 로그아웃: `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더에 넣어 `POST /api/auth/logout`. 쿠키는 `/api/auth/me` 응답이 만든다.
 - 로그인 여부 판단과 거부는 모두 Spring Boot가 한다. 화면은 결과만 보여 준다(ARC-08).
+
+### 로그인이 끝났을 때 (#38, D014)
+
+세션은 요청이 없으면 `SESSION_TIMEOUT`(기본 30분) 뒤에, 또는 backend를 다시 시작하면 끝난다(D014).
+
+1. **401 한곳에서:** `lib/api.ts`의 `request()`가 401을 받으면 CSRF 쿠키를 지우고 `auth-events`로 알린다. `session.ts`는 **로그인했던 상태였을 때만** 로그아웃 상태 + "끝남"으로 바꾼다(처음부터 비로그인인 방문자에게는 "끝났습니다"를 보이지 않는다). 머리글은 로그아웃 상태로, 홈은 방문자 화면으로 바뀐다.
+2. **공통 안내:** 머리글 아래 `SessionNotice` "로그인이 끝났습니다 … [다시 로그인]". 목록·문서 보기·편집·관리 화면의 `LoginRequired`도 "로그인이 끝났습니다 / 다시 로그인"으로 바뀐다. "HTTP 401"은 보이지 않는다(`apiErrorMessage`도 401을 안내 문장으로).
+3. **다시 로그인 뒤 원래 화면으로:** [다시 로그인]·[로그인]은 지금 경로를 이 탭 sessionStorage(`tkik001.returnTo`, 10분)에 적고 OAuth 경로로 간다. 서버는 고정 주소 `/`로 돌려보낸다(D013 그대로). `SessionNotice`가 로그인을 확인하면 적어 둔 경로로 `router.replace`. **같은 사이트의 화면 경로만** 받는다: `/`로 시작, `//`·`/\` 아님, 제어문자 없음, URL로 풀어 같은 origin, `/api/`·`/login` 아님(`safeReturnPath`, SEC-04).
+4. **쓰던 내용 보관:** 편집·새 문서 저장이 401이면 제목·유형·요약·Tag·본문을 sessionStorage(`tkik001.draft.<uuid|new>`)에 넣는다(Sun&Moon 2026-12-03: 탭을 닫으면 사라지는 쪽). 다시 로그인해 그 화면이 새로 열리면 "저장하지 못한 내용이 있습니다(시각 보관). [불러오기] [버리기]". 불러오기는 폼에만 넣고 저장은 사람이 누른다. 저장 성공·버리기·불러오기에서 지운다.
+5. **CSRF:** 다시 로그인하면 서버가 토큰을 바꾼다. 401 때 쿠키를 지우고, GET이 아닌 요청이 403이면 `/api/auth/me`로 토큰을 새로 받아 **한 번만** 다시 보낸다.
+6. **하지 않는 것:** 끝나기 전 알림, 세션을 늘리는 주기 요청(Sun&Moon 2026-12-03, D014의 시간 제한을 지킨다).
+
+**log와 감사 기록 (TKIK001-D035):**
+- 시스템 log: 브라우저 콘솔 `[session] expired path=<API 경로>`(쿼리 문자열 없음). backend는 지금처럼 401 요청마다 경로·상태를 남긴다. 보관한 입력(제목·본문)은 log에 넣지 않고 서버로 보내지 않는다.
+- 감사 기록: 남기지 않는다. 데이터를 바꾸지 않고, 보관한 입력은 다시 저장할 때 지금처럼 `DOCUMENT_UPDATED`/`CREATED`로 남는다. 로그인·세션 종료 기록은 "감사 기록 보강" 후보(다음 issue).
 | `Dockerfile` | 빌드·실행 이미지 (실행은 `node` 사용자) |
 
 ## 실행 방법
@@ -162,7 +181,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 - nginx log: 표준 출력 + `logs/nginx/access.log`(끝에 요청 번호 `rid=`), `logs/nginx/error.log`(수준은 `.env`의 `NGINX_ERROR_LOG_LEVEL`). nginx는 `X-Request-Id`를 만들어 뒤로 넘긴다(클라이언트 값은 덮어씀).
 - 보기: `docker compose logs frontend`
 - 시작: `▲ Next.js 16.4.6`, `✓ Ready`.
-- 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[session] me failed`, `[session] logout failed`, `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
+- 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[session] me failed`, `[session] logout failed`, `[session] expired path=...`(#38), `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
 - 공개 페이지: `[proxy] public page status=301 id=...`, `[proxy] public page status=404`, `[proxy] public page backend error`. 제목·본문은 남기지 않는다.
 - **부족한 점:** Next.js production 서버는 화면 요청마다 log를 남기지 않는다. `/api/*`는 backend 요청 log에, 공개 페이지 301·404는 위 proxy log에 남지만, 그 밖의 화면 요청(`/documents` 등) 결과는 남지 않는다(code-standards §1). 이 화면들은 브라우저에서 API를 부르므로 결과는 backend log로 확인한다.
 
