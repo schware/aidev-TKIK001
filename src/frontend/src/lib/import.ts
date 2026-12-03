@@ -5,7 +5,11 @@
  * 앱이 외부 AI에 내용을 보내지 않는 원칙(TKIK001-D017 결론 7)은 그대로다. 사람이 가져온 결과를 넣는 기능이다.
  */
 
-import { BODY_TEMPLATES } from "./documents";
+/** 쿼리 틀 안에서 쿼리를 넣을 자리 */
+const EMPTY_SQL_BLOCK = "```sql\n\n```";
+
+/** `query` 유형이 없을 때 쓰는 쿼리 틀 (V3 migration의 기본값과 같다, TKIK001-D017) */
+export const DEFAULT_QUERY_TEMPLATE = "# Summary\n\n\n\n# Query\n\n```sql\n\n```\n";
 
 /** 불러올 수 있는 확장자 (Sun&Moon 2026-12-03: md, sql, txt) */
 export const IMPORT_EXTENSIONS = [".md", ".sql", ".txt"] as const;
@@ -84,9 +88,14 @@ export function titleFromBody(body: string): string | null {
  * @param sql 쿼리
  * @returns 본문
  */
-export function wrapSql(sql: string): string {
+export function wrapSql(sql: string, template: string = DEFAULT_QUERY_TEMPLATE): string {
   const query = sql.replace(/\s+$/, "");
-  return BODY_TEMPLATES.query.replace("```sql\n\n```", `\`\`\`sql\n${query}\n\`\`\``);
+  const block = `\`\`\`sql\n${query}\n\`\`\``;
+  // 관리 화면에서 틀의 빈 sql 블록을 지웠으면 쿼리가 사라지지 않게 끝에 붙인다(TKIK001-D033 검토 R-2).
+  // 바꿀 글자에 $가 있어도 그대로 들어가게 함수로 넘긴다.
+  if (template.includes(EMPTY_SQL_BLOCK)) return template.replace(EMPTY_SQL_BLOCK, () => block);
+  const base = template.replace(/\s+$/, "");
+  return `${base ? `${base}\n\n` : ""}${block}\n`;
 }
 
 /**
@@ -94,10 +103,11 @@ export function wrapSql(sql: string): string {
  *
  * @param name  파일 이름 (확장자로 종류를 본다)
  * @param bytes 파일 내용
+ * @param queryTemplate .sql 파일을 넣을 쿼리 틀 (`query` 유형의 본문 틀, TKIK001-D033). 없으면 기본 틀
  * @returns 불러온 결과
  * @throws ImportError 확장자가 맞지 않거나 1 MiB를 넘을 때
  */
-export function importFile(name: string, bytes: Uint8Array): Imported {
+export function importFile(name: string, bytes: Uint8Array, queryTemplate?: string): Imported {
   const ext = name.toLowerCase().slice(name.lastIndexOf("."));
   if (!(IMPORT_EXTENSIONS as readonly string[]).includes(ext)) {
     throw new ImportError(`${IMPORT_EXTENSIONS.join(", ")} 파일만 불러올 수 있습니다.`);
@@ -107,7 +117,7 @@ export function importFile(name: string, bytes: Uint8Array): Imported {
   }
   const { text, cp949 } = decodeText(bytes);
   if (ext === ".sql") {
-    return { kind: "sql", body: wrapSql(text), title: null, frontMatterRemoved: false, cp949 };
+    return { kind: "sql", body: wrapSql(text, queryTemplate), title: null, frontMatterRemoved: false, cp949 };
   }
   const { body, removed } = stripFrontMatter(text);
   return { kind: "text", body, title: titleFromBody(body), frontMatterRemoved: removed, cp949 };

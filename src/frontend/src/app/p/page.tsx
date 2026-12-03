@@ -78,6 +78,7 @@ async function PublicList({ searchParams }: { searchParams: Promise<{ tag?: stri
                   href: d.path,
                   title: d.title,
                   type: d.type,
+                  typeName: d.typeName,
                   summary: d.summary,
                   tags: d.tags,
                   updatedAt: d.updatedAt,

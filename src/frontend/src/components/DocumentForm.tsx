@@ -15,13 +15,16 @@ import {
 import {
   addTag,
   apiErrorMessage,
-  BODY_TEMPLATES,
+  defaultTypeCode,
   extractSqlBlocks,
   MAX_TAGS,
   PUBLISH_CONFIRM,
+  QUERY_TYPE,
+  selectableTypes,
   tagLimitMessage,
-  TYPE_LABELS,
+  templateOf,
 } from "@/lib/documents";
+import { useDocumentTypes } from "@/lib/document-types";
 import { IMPORT_ACCEPT, ImportError, importFile, readFileBytes, type Imported } from "@/lib/import";
 import { expectedPublicPath } from "@/lib/slug";
 import { Markdown } from "./Markdown";
@@ -56,6 +59,8 @@ export function formatSize(bytes: number): string {
  * - 위 막대: 돌아가기, 공개 범위, 본문 크기(1 MiB 상한), [저장하기], 저장된 문서면 [문서 공개하기]
  * - Front Matter 띠: 유형, 제목, Tag(최대 6개), 요약
  * - 본문: 넓은 화면은 Markdown 원문과 미리보기를 좌우로, 좁은 화면은 쓰기·미리보기 탭
+ * - 유형 목록·본문 틀은 DB 공통코드에서 받는다(TKIK001-D033). 사용 중지 유형은 고를 수 없지만, 고치는 문서의
+ *   지금 유형이면 남긴다(R-4). 새 문서의 기본 유형은 사용 중 유형 중 가장 앞이다(R-3).
  * - 유형을 고르면 본문이 비어 있거나 이전 유형의 틀 그대로일 때 새 유형의 틀을 넣는다.
  * - 쿼리 문서는 본문의 ```` ```sql ```` 블록에서 테이블 이름 후보를 찾아 보여 준다. 사용자가 골라 Tag에 넣는다(D017 답 1).
  * - Tag가 6개를 넘으면 저장 버튼을 막고 지우도록 안내한다(서버도 거부한다).
@@ -74,7 +79,9 @@ export function DocumentForm(props: {
   cancelHref: string;
 }) {
   const init = props.initial;
-  const [type, setType] = useState<DocumentType>(init?.type ?? "thought");
+  const types = useDocumentTypes();
+  // 새 문서는 유형 목록을 받은 뒤 기본 유형을 정한다(아래 effect). 그 전에는 빈 값이고 저장할 수 없다.
+  const [type, setType] = useState<DocumentType>(init?.type ?? "");
   const [title, setTitle] = useState(init?.title ?? "");
   const [summary, setSummary] = useState(init?.summary ?? "");
   const [tags, setTags] = useState<string[]>(init?.tags ?? []);
@@ -101,11 +108,24 @@ export function DocumentForm(props: {
     (init.summary ?? "") !== summary ||
     init.body !== body ||
     init.tags.join("\n") !== tags.join("\n");
-  const canSave = status.kind !== "saving" && tagMessage === null && title.trim() !== "" && !tooBig;
+  const canSave =
+    status.kind !== "saving" && tagMessage === null && title.trim() !== "" && !tooBig && type !== "";
+  const options = types ? selectableTypes(types, init?.type) : [];
+  const queryUsable = types?.some((t) => t.code === QUERY_TYPE && t.useYn === "Y") ?? false;
+  const isTemplate = (text: string) => text.trim() === "" || text === templateOf(types, type);
+
+  // 새 문서: 유형 목록이 오면 한 번만 기본 유형과 그 본문 틀을 넣는다(렌더 중 상태 맞추기, effect 없이).
+  const [seeded, setSeeded] = useState(init !== null);
+  if (!seeded && types) {
+    const first = defaultTypeCode(types);
+    setSeeded(true);
+    setType(first);
+    if (body.trim() === "") setBody(templateOf(types, first));
+  }
 
   const changeType = (next: DocumentType) => {
-    if (body.trim() === "" || body === BODY_TEMPLATES[type]) {
-      setBody(BODY_TEMPLATES[next]);
+    if (isTemplate(body)) {
+      setBody(templateOf(types, next));
     }
     setType(next);
     setCandidates(null);
@@ -155,7 +175,8 @@ export function DocumentForm(props: {
   const applyImport = (imported: Imported) => {
     setPendingImport(null);
     setBody(imported.body);
-    if (!init && imported.kind === "sql") setType("query");
+    // query 유형이 사용 중일 때만 바꾼다(TKIK001-D033 결론 4).
+    if (!init && imported.kind === "sql" && queryUsable) setType(QUERY_TYPE);
     if (!title.trim() && imported.title) setTitle(imported.title);
     setCandidates(null);
     const notes = [
@@ -171,9 +192,10 @@ export function DocumentForm(props: {
     setImportNote(null);
     if (!file) return;
     try {
-      const imported = importFile(file.name, await readFileBytes(file));
+      const queryTemplate = types?.find((t) => t.code === QUERY_TYPE)?.bodyTemplate;
+      const imported = importFile(file.name, await readFileBytes(file), queryTemplate);
       // 본문이 비어 있거나 유형 틀 그대로면 바로 넣고, 아니면 덮어쓸지 묻는다.
-      if (body.trim() === "" || body === BODY_TEMPLATES[type]) applyImport(imported);
+      if (isTemplate(body)) applyImport(imported);
       else setPendingImport(imported);
     } catch (err) {
       setImportError(err instanceof ImportError ? err.message : `파일을 읽지 못했습니다: ${String(err)}`);
@@ -273,10 +295,11 @@ export function DocumentForm(props: {
       <section className={styles.meta} aria-label="문서 정보">
         <label className={`${styles.field} ${styles.typeField}`}>
           <span className={styles.label}>유형</span>
-          <select value={type} onChange={(e) => changeType(e.target.value as DocumentType)}>
-            {(Object.keys(TYPE_LABELS) as DocumentType[]).map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABELS[t]} ({t})
+          <select value={type} disabled={!types} onChange={(e) => changeType(e.target.value)}>
+            {!types && <option value={type}>{type || "유형 불러오는 중…"}</option>}
+            {options.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.displayName} ({t.code}){t.useYn === "N" ? " · 사용 중지" : ""}
               </option>
             ))}
           </select>
@@ -339,7 +362,7 @@ export function DocumentForm(props: {
             <Flash tone="warning">{tagMessage}</Flash>
           </div>
         )}
-        {type === "query" && (
+        {type === QUERY_TYPE && (
           <div className={`${styles.queryHelper} ${styles.full}`}>
             <button type="button" onClick={() => void findTables()}>
               <Icon name="query" />

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import type { DocumentType } from "@/lib/api";
-import { TYPE_LABELS } from "@/lib/documents";
+import { typeClass } from "@/lib/documents";
 import { Icon, TypeIcon, type IconName } from "./Icon";
 import styles from "./ui.module.css";
 
@@ -10,15 +9,16 @@ import styles from "./ui.module.css";
  */
 
 /**
- * 문서 유형 표시. 유형마다 색이 다르다.
+ * 문서 유형 표시. 기본 4개는 유형마다 색이 다르고, 다른 유형은 기본 색이다(TKIK001-D033 결론 8).
  *
- * @param props.type 문서 유형
+ * @param props.type  유형 코드
+ * @param props.label 표시 이름 (공개 응답의 `typeName` 또는 유형 목록). 없으면 코드
  */
-export function TypeBadge({ type }: { type: DocumentType }) {
+export function TypeBadge({ type, label }: { type: string; label?: string }) {
   return (
-    <span className={`${styles.badge} ${styles[type] ?? ""}`}>
+    <span className={`${styles.badge} ${typeClass(styles, type)}`}>
       <TypeIcon type={type} size={12} />
-      {TYPE_LABELS[type] ?? type}
+      {label ?? type}
     </span>
   );
 }

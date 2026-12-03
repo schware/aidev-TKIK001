@@ -15,7 +15,10 @@ export type PublicDocument = {
   slug: string;
   path: string;
   title: string;
-  type: "thought" | "design" | "decision" | "query";
+  /** 유형 코드 (TKIK001-D033) */
+  type: string;
+  /** 유형 표시 이름 (TKIK001-D033 결론 8) */
+  typeName: string;
   summary: string | null;
   tags: string[];
   body: string;

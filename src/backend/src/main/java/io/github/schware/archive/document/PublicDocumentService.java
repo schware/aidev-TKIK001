@@ -19,17 +19,20 @@ public class PublicDocumentService {
     private final DocumentRepository documents;
     private final DocumentService documentService;
     private final DocumentSearchRepository search;
+    private final DocumentTypeService types;
 
     /**
      * @param documents       문서 저장소
      * @param documentService 본문 읽기
      * @param search          Tag·검색 쿼리
+     * @param types           유형 표시 이름 (TKIK001-D033 결론 8)
      */
     public PublicDocumentService(DocumentRepository documents, DocumentService documentService,
-                                 DocumentSearchRepository search) {
+                                 DocumentSearchRepository search, DocumentTypeService types) {
         this.documents = documents;
         this.documentService = documentService;
         this.search = search;
+        this.types = types;
     }
 
     /**
@@ -44,6 +47,7 @@ public class PublicDocumentService {
         String t = DocumentService.cleanTag(tag);
         String query = SearchQuery.toBooleanQuery(q);
         List<Document> docs = documentService.loadInOrder(search.findPublicIds(t, query));
+        java.util.Map<String, String> names = types.displayNames();
         java.util.Map<String, Long> firstByPrefix = new java.util.HashMap<>();
         for (Document d : documents.findByScopeOrderByCreatedAtAscIdAsc(DocumentScope.PUBLIC)) {
             firstByPrefix.putIfAbsent(PublicDocumentKeys.shortIdOf(d.getUuid()), d.getId());
@@ -52,8 +56,8 @@ public class PublicDocumentService {
             String shortId = PublicDocumentKeys.shortIdOf(d.getUuid());
             String id = d.getId().equals(firstByPrefix.get(shortId)) ? shortId : d.getUuid();
             String slug = PublicDocumentKeys.slugOf(d.getTitle());
-            return new PublicListItem(id, PublicDocumentKeys.pagePath(slug, id), d.getTitle(), d.getType().fileValue(),
-                    d.getSummary(), d.getKeywordList(), d.getCreatedAt(), d.getUpdatedAt());
+            return new PublicListItem(id, PublicDocumentKeys.pagePath(slug, id), d.getTitle(), d.getType(),
+                    names.getOrDefault(d.getType(), d.getType()), d.getSummary(), d.getKeywordList(), d.getCreatedAt(), d.getUpdatedAt());
         }).toList();
     }
 
@@ -114,7 +118,8 @@ public class PublicDocumentService {
         String id = canonicalId(doc);
         String slug = PublicDocumentKeys.slugOf(doc.getTitle());
         return new PublicDocument(id, slug, PublicDocumentKeys.pagePath(slug, id),
-                doc.getTitle(), doc.getType().fileValue(), doc.getSummary(), doc.getKeywordList(), documentService.readBody(doc),
+                doc.getTitle(), doc.getType(), types.displayNames().getOrDefault(doc.getType(), doc.getType()),
+                doc.getSummary(), doc.getKeywordList(), documentService.readBody(doc),
                 doc.getCreatedAt(), doc.getUpdatedAt());
     }
 }

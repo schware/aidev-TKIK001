@@ -1,7 +1,6 @@
 package io.github.schware.archive.document.file;
 
 import io.github.schware.archive.document.DocumentScope;
-import io.github.schware.archive.document.DocumentType;
 import io.github.schware.archive.document.Keywords;
 import io.github.schware.archive.document.OwnerIds;
 import io.github.schware.archive.document.DocumentRules;
@@ -221,7 +220,8 @@ public class FrontMatterCodec {
         }
         DocumentRules.checkTitle(fm.title());
         DocumentRules.checkSummary(fm.summary());
-        DocumentType.fromFileValue(fm.type());
+        // 파일 검사는 코드 모양만 본다. DB를 볼 수 없는 자리다(TKIK001-D033, 검토 R-1).
+        DocumentRules.checkTypeCode(fm.type());
         DocumentScope.fromFileValue(fm.scope());
         OwnerIds.fromFileValue(fm.ownerId());
         if (!Keywords.normalize(fm.keywords()).equals(fm.keywords())) {

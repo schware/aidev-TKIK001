@@ -29,6 +29,11 @@ describe("파일 불러오기", () => {
 
   it("sql은 쿼리 틀에 넣는다", () => {
     expect(wrapSql("SELECT 1 FROM DUAL;\n\n")).toBe("# Summary\n\n\n\n# Query\n\n```sql\nSELECT 1 FROM DUAL;\n```\n");
+    // 관리 화면에서 틀을 바꿔도 쿼리는 사라지지 않는다 (TKIK001-D033 검토 R-2)
+    expect(wrapSql("SELECT 1", "# 메모\n\n```sql\n\n```\n")).toBe("# 메모\n\n```sql\nSELECT 1\n```\n");
+    expect(wrapSql("SELECT 1", "# 메모만\n")).toBe("# 메모만\n\n```sql\nSELECT 1\n```\n");
+    expect(wrapSql("SELECT 1", "")).toBe("```sql\nSELECT 1\n```\n");
+    expect(wrapSql("SELECT '$&'", "```sql\n\n```")).toBe("```sql\nSELECT '$&'\n```");
     const r = importFile("tune.SQL", utf8("SELECT * FROM ORDER_ITEM"));
     expect(r.kind).toBe("sql");
     expect(r.body).toContain("```sql\nSELECT * FROM ORDER_ITEM\n```");

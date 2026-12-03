@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { DocumentType } from "@/lib/api";
+import { typeClass } from "@/lib/documents";
 import { TypeIcon } from "./ui/Icon";
 import { ScopeBadge, TagChips, TypeBadge } from "./ui/parts";
 import { Time } from "./ui/Time";
@@ -10,7 +10,10 @@ export type DocumentListItem = {
   key: string;
   href: string;
   title: string;
-  type: DocumentType;
+  /** 유형 코드 */
+  type: string;
+  /** 유형 표시 이름 (TKIK001-D033). 없으면 코드 */
+  typeName?: string;
   summary: string | null;
   tags: readonly string[];
   updatedAt: string;
@@ -32,7 +35,7 @@ export function DocumentList(props: { items: readonly DocumentListItem[]; tagHre
     <ul className={styles.list}>
       {props.items.map((d) => (
         <li key={d.key} className={styles.row}>
-          <span className={`${styles.icon} ${styles[d.type] ?? ""}`}>
+          <span className={`${styles.icon} ${typeClass(styles, d.type)}`}>
             <TypeIcon type={d.type} />
           </span>
           <div className={styles.main}>
@@ -40,7 +43,7 @@ export function DocumentList(props: { items: readonly DocumentListItem[]; tagHre
               <Link href={d.href} className={styles.title}>
                 {d.title}
               </Link>
-              <TypeBadge type={d.type} />
+              <TypeBadge type={d.type} label={d.typeName} />
               {d.scope && <ScopeBadge scope={d.scope} />}
             </div>
             {d.summary && <p className={styles.summary}>{d.summary}</p>}

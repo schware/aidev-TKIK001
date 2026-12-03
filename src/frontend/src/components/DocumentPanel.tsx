@@ -9,7 +9,8 @@ import {
   unpublishDocument,
   type DocumentView,
 } from "@/lib/api";
-import { apiErrorMessage, PUBLISH_CONFIRM } from "@/lib/documents";
+import { apiErrorMessage, PUBLISH_CONFIRM, typeName } from "@/lib/documents";
+import { useDocumentTypes } from "@/lib/document-types";
 import { Markdown } from "./Markdown";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { Icon } from "./ui/Icon";
@@ -56,6 +57,7 @@ export function DocumentPanel(props: {
   compact?: boolean;
 }) {
   const doc = props.doc;
+  const types = useDocumentTypes();
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export function DocumentPanel(props: {
       <header className={styles.head}>
         <div className={styles.headMain}>
           <div className={styles.badges}>
-            <TypeBadge type={doc.type} />
+            <TypeBadge type={doc.type} label={typeName(types, doc.type)} />
             <ScopeBadge scope={doc.scope} />
             <span className={styles.updated}>
               <Time iso={doc.updatedAt} mode="exact" /> 수정

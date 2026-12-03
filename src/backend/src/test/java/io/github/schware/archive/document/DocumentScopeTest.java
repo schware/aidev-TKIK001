@@ -78,7 +78,7 @@ class DocumentScopeTest {
         ContentsTestSupport.clean();
         insertUser(OWNER_ID);
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, keywords, version, "
-                + "created_at, updated_at) VALUES (?, ?, ?, 'PRIVATE', 'Query Notes', 'QUERY', ',ORDER_ITEM,', 0, "
+                + "created_at, updated_at) VALUES (?, ?, ?, 'PRIVATE', 'Query Notes', 'query', ',ORDER_ITEM,', 0, "
                 + "'2026-12-01 00:00:00', '2026-12-01 00:00:00')", UUID, PRIVATE_PATH, OWNER_ID);
         ContentsTestSupport.writeFile(PRIVATE_PATH, UUID, OWNER_ID, "private", "Query Notes", "query",
                 List.of("ORDER_ITEM"), Instant.parse("2026-12-01T00:00:00Z"), "```sql\nSELECT 1\n```\n");
@@ -229,7 +229,7 @@ class DocumentScopeTest {
         insertUser(OTHER_ID);
         String otherUuid = "bcde0000-0000-4000-8000-000000000099";
         jdbc.update("INSERT INTO documents (uuid, file_path, owner_github_id, scope, title, type, version, created_at, "
-                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'Other', 'THOUGHT', 0, '2026-12-01 00:00:00', "
+                + "updated_at) VALUES (?, ?, ?, 'PRIVATE', 'Other', 'thought', 0, '2026-12-01 00:00:00', "
                 + "'2026-12-01 00:00:00')", otherUuid, "private/2002/20261201-" + otherUuid + ".md", OTHER_ID);
 
         mvc.perform(get("/api/documents").with(session(OWNER_ID)))

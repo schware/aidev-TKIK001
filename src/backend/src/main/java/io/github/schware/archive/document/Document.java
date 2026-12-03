@@ -18,7 +18,8 @@ import java.util.List;
  *
  * <p>문서의 원본은 Markdown 파일이고, 이 행은 파일에서 다시 만들 수 있는 인덱스다(ARC-01, DATA-05).
  * 본문은 저장하지 않는다. 값 표기는 DB 기준(대문자 enum, 쉼표로 감싼 Tag)이며, 파일 표기와의 변환은
- * {@link DocumentScope}, {@link DocumentType}, {@link OwnerIds}, {@link Keywords}가 한다(DOC-08).
+ * {@link DocumentScope}, {@link OwnerIds}, {@link Keywords}가 한다(DOC-08). 유형은 파일과 같은 소문자 코드이고
+ * {@code document_types.code}를 가리킨다(FK, TKIK001-D033).
  */
 @Entity
 @Table(name = "documents")
@@ -45,9 +46,9 @@ public class Document {
     @Column(name = "title", nullable = false, length = 255)
     private String title;
 
-    @Enumerated(EnumType.STRING)
+    /** 유형 코드 (파일 표기와 같다, TKIK001-D033) */
     @Column(name = "type", nullable = false, length = 30)
-    private DocumentType type;
+    private String type;
 
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;
@@ -78,13 +79,13 @@ public class Document {
      * @param ownerGithubId 소유자 GitHub 숫자 ID
      * @param scope         공개 범위
      * @param title         제목
-     * @param type          유형
+     * @param type          유형 코드
      * @param summary       요약. 없으면 null
      * @param keywords      Tag (DB 표기 {@code ",a,b,"}). 없으면 null
      * @param createdAt     만든 시각 (UTC)
      */
     public Document(String uuid, String filePath, long ownerGithubId, DocumentScope scope, String title,
-                    DocumentType type, String summary, String keywords, Instant createdAt) {
+                    String type, String summary, String keywords, Instant createdAt) {
         this.uuid = uuid;
         this.filePath = filePath;
         this.ownerGithubId = ownerGithubId;
@@ -97,15 +98,6 @@ public class Document {
         this.updatedAt = createdAt;
     }
 
-    /**
-     * 사용자가 바꿀 수 있는 값을 바꾼다. 서버 소유 값(UUID, 소유자, 공개 범위, 경로, 만든 시각)은 그대로다(DOC-03).
-     *
-     * @param title     제목
-     * @param type      유형
-     * @param summary   요약. 없으면 null
-     * @param keywords  Tag (DB 표기). 없으면 null
-     * @param updatedAt 고친 시각 (UTC)
-     */
     /**
      * 공개 범위와 파일 경로를 바꾼다 (STO-03, STO-04). 파일 이동은 호출한 쪽이 먼저 한다.
      *
@@ -125,17 +117,17 @@ public class Document {
      * @param filePath  파일 상대 경로
      * @param scope     공개 범위
      * @param title     제목
-     * @param type      유형
+     * @param type      유형 코드
      * @param summary   요약. 없으면 null
      * @param keywords  Tag (DB 표기). 없으면 null
      * @param createdAt 만든 시각 (UTC)
      * @param updatedAt 고친 시각 (UTC)
      * @return 바뀐 값이 있으면 true
      */
-    public boolean restoreFrom(String filePath, DocumentScope scope, String title, DocumentType type, String summary,
+    public boolean restoreFrom(String filePath, DocumentScope scope, String title, String type, String summary,
                                String keywords, Instant createdAt, Instant updatedAt) {
         boolean changed = !java.util.Objects.equals(this.filePath, filePath) || this.scope != scope
-                || !java.util.Objects.equals(this.title, title) || this.type != type
+                || !java.util.Objects.equals(this.title, title) || !java.util.Objects.equals(this.type, type)
                 || !java.util.Objects.equals(this.summary, summary)
                 || !java.util.Objects.equals(this.keywords, keywords)
                 || !java.util.Objects.equals(this.createdAt, createdAt)
@@ -153,7 +145,16 @@ public class Document {
         return changed;
     }
 
-    public void edit(String title, DocumentType type, String summary, String keywords, Instant updatedAt) {
+    /**
+     * 사용자가 바꿀 수 있는 값을 바꾼다. 서버 소유 값(UUID, 소유자, 공개 범위, 경로, 만든 시각)은 그대로다(DOC-03).
+     *
+     * @param title     제목
+     * @param type      유형 코드
+     * @param summary   요약. 없으면 null
+     * @param keywords  Tag (DB 표기). 없으면 null
+     * @param updatedAt 고친 시각 (UTC)
+     */
+    public void edit(String title, String type, String summary, String keywords, Instant updatedAt) {
         this.title = title;
         this.type = type;
         this.summary = summary;
@@ -185,7 +186,10 @@ public class Document {
         return title;
     }
 
-    public DocumentType getType() {
+    /**
+     * @return 유형 코드 (파일 표기와 같다)
+     */
+    public String getType() {
         return type;
     }
 

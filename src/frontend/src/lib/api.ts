@@ -26,8 +26,30 @@ export type DocumentView = DocumentSummary & {
   publicPath: string | null;
 };
 
-/** 문서 유형 (DOC-04, TKIK001-D017) */
-export type DocumentType = "thought" | "design" | "decision" | "query";
+/**
+ * 문서 유형 코드 (TKIK001-D033). 유형은 DB 공통코드라 화면 코드에 목록을 두지 않는다.
+ * 목록·표시 이름·본문 틀은 {@link listDocumentTypes}로 받는다(`src/lib/document-types.ts`).
+ */
+export type DocumentType = string;
+
+/** 문서 유형 한 줄 (Spring Boot `DocumentTypeView`, TKIK001-D033) */
+export type DocumentTypeDef = {
+  code: string;
+  displayName: string;
+  bodyTemplate: string;
+  sortOrder: number;
+  /** `Y`: 새 문서에서 고를 수 있음, `N`: 사용 중지(지우지 않는다, 결론 2) */
+  useYn: "Y" | "N";
+};
+
+/** 유형 추가·수정 입력. 수정할 때 `code`는 무시된다(코드는 바꾸지 않는다). */
+export type DocumentTypeInput = {
+  code?: string;
+  displayName: string;
+  bodyTemplate: string;
+  sortOrder?: number;
+  useYn: "Y" | "N";
+};
 
 /** 생성·수정 입력 (Spring Boot `DocumentInput`). 서버 소유 값은 보내지 않는다(DOC-03). */
 export type DocumentInput = {
@@ -138,6 +160,15 @@ export const archiveDocument = (uuid: string) =>
 export const sqlTables = (sql: string) =>
   request<{ tables: string[]; parsed: boolean }>("POST", "/api/tools/sql-tables", { sql });
 
+/** 문서 유형 목록 (사용 중지 포함, 순서대로, TKIK001-D033) */
+export const listDocumentTypes = () => request<DocumentTypeDef[]>("GET", "/api/document-types");
+/** 유형 추가. 같은 코드가 있으면 409(`type_exists`) */
+export const createDocumentType = (input: DocumentTypeInput) =>
+  request<DocumentTypeDef>("POST", "/api/document-types", input);
+/** 유형 수정 (표시 이름·본문 틀·순서·사용 여부). 지우는 API는 없다. */
+export const updateDocumentType = (code: string, input: DocumentTypeInput) =>
+  request<DocumentTypeDef>("PUT", `/api/document-types/${encodeURIComponent(code)}`, input);
+
 /** Re-index 보고서 (Spring Boot `ReindexReport`, TKIK001-D029). 제목·본문은 없다. */
 export type ReindexReport = {
   status: "OK" | "FAILED";
@@ -148,6 +179,8 @@ export type ReindexReport = {
   updated: number;
   removed: { uuid: string; path: string }[];
   errors: { path: string; uuid: string | null; reason: string }[];
+  /** 유형 표에 없어 새로 등록한 유형 코드 (TKIK001-D033 결론 6) */
+  registeredTypes: string[];
 };
 
 /** Git 이력 상태 (Spring Boot `DocumentHistory.Status`, TKIK001-D026·D027) */

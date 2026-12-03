@@ -25,11 +25,11 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * 소유자 문서의 생성·수정·보관·읽기 (STO-01, STO-05, STO-06, DOC-01~07, AUTHZ-02, TKIK001-D017, D018, D019).
+ * 소유자 문서의 생성·수정·보관·읽기 (STO-01, STO-05, STO-06, DOC-01~07, AUTHZ-02, TKIK001-D017, D018, D019, D033).
  *
  * <p>순서 (File-first, STO-01):
  * <ol>
- *   <li>입력 검사·다듬기 (DOC-04, DOC-05)</li>
+ *   <li>입력 검사·다듬기 (DOC-04, DOC-05). 유형은 표에 있고 쓸 수 있는지 본다(D033)</li>
  *   <li>서버 값(UUID, 소유자, 공개 범위, 만든 시각) 정하기 (DOC-03)</li>
  *   <li>문서 잠금 → 임시 파일 쓰기 → 다시 읽어 검사 → 원자적 이동</li>
  *   <li>DB 인덱스와 감사 이벤트를 한 트랜잭션으로 저장</li>
@@ -56,6 +56,7 @@ public class DocumentService {
     private final Clock clock;
     private final DocumentLocks locks;
     private final DocumentHistory history;
+    private final DocumentTypeService types;
 
     /**
      * @param documents 문서 인덱스 저장소
@@ -67,11 +68,12 @@ public class DocumentService {
      * @param clock     시계 (UTC)
      * @param locks     문서 쓰기 잠금
      * @param history   변경 이력 (Git commit)
+     * @param types     문서 유형 공통코드 (TKIK001-D033)
      */
     public DocumentService(DocumentRepository documents, DocumentSearchRepository search,
                            AuditEventRepository audits, DocumentFileStore store,
                            FrontMatterCodec codec, TransactionTemplate tx, Clock clock,
-                           DocumentLocks locks, DocumentHistory history) {
+                           DocumentLocks locks, DocumentHistory history, DocumentTypeService types) {
         this.documents = documents;
         this.search = search;
         this.audits = audits;
@@ -81,6 +83,7 @@ public class DocumentService {
         this.clock = clock;
         this.locks = locks;
         this.history = history;
+        this.types = types;
     }
 
     /**
@@ -94,10 +97,11 @@ public class DocumentService {
      */
     public DocumentView create(long ownerId, DocumentInput input) {
         Clean in = clean(input);
+        types.checkSelectable(in.type, null);
         String uuid = UUID.randomUUID().toString();
         Instant now = now();
         String path = "private/" + OwnerIds.toFileValue(ownerId) + "/" + FILE_DATE.format(now) + "-" + uuid + ".md";
-        FrontMatter fm = new FrontMatter(uuid, in.title, in.type.fileValue(), DocumentScope.PRIVATE.fileValue(),
+        FrontMatter fm = new FrontMatter(uuid, in.title, in.type, DocumentScope.PRIVATE.fileValue(),
                 OwnerIds.toFileValue(ownerId), in.summary, in.tags, now, now);
         return withLock(uuid, () -> {
             writeFile(path, fm, in.body);
@@ -107,7 +111,7 @@ public class DocumentService {
                 audits.save(new AuditEvent(AuditEventType.DOCUMENT_CREATED, ownerId, AuditTargetType.DOCUMENT, uuid, now));
                 return d;
             });
-            log.info("document created uuid={} type={}", uuid, in.type.fileValue());
+            log.info("document created uuid={} type={}", uuid, in.type);
             history.commit(DocumentHistory.Action.CREATE, uuid);
             return DocumentView.of(saved, in.body);
         });
@@ -135,8 +139,10 @@ public class DocumentService {
             if (!current.getVersion().equals(input.version())) {
                 throw new VersionConflictException(current.getVersion());
             }
+            // 사용 중지 유형은 지금 유형 그대로일 때만 허용한다(D033 결론 2, 검토 R-4).
+            types.checkSelectable(in.type, current.getType());
             Instant now = now();
-            FrontMatter fm = new FrontMatter(uuid, in.title, in.type.fileValue(), current.getScope().fileValue(),
+            FrontMatter fm = new FrontMatter(uuid, in.title, in.type, current.getScope().fileValue(),
                     OwnerIds.toFileValue(ownerId), in.summary, in.tags, current.getCreatedAt(), now);
             writeFile(current.getFilePath(), fm, in.body);
             Document saved = indexAfterFileWrite(uuid, () -> {
@@ -436,16 +442,15 @@ public class DocumentService {
             summary = null;
         }
         DocumentRules.checkSummary(summary);
-        if (input.type() == null) {
-            throw new InvalidFileValueException("type is required");
-        }
-        DocumentType type = DocumentType.fromFileValue(input.type());
+        // 모양만 여기서 본다. 표에 있는지·쓸 수 있는지는 DocumentTypeService.checkSelectable이 본다(D033).
+        String type = input.type();
+        DocumentRules.checkTypeCode(type);
         List<String> tags = Keywords.normalize(input.tags());
         String body = input.body() == null ? "" : input.body().replace("\r\n", "\n");
         return new Clean(title, type, summary, tags, body);
     }
 
-    private record Clean(String title, DocumentType type, String summary, List<String> tags, String body) {
+    private record Clean(String title, String type, String summary, List<String> tags, String body) {
         Clean {
             Objects.requireNonNull(body);
         }

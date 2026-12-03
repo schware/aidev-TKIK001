@@ -14,10 +14,12 @@ import {
   listOwnerTags,
   type DocumentSummary,
   type DocumentType,
+  type DocumentTypeDef,
   type DocumentView,
   type TagCount,
 } from "@/lib/api";
-import { TYPE_LABELS } from "@/lib/documents";
+import { typeClass, typeName } from "@/lib/documents";
+import { useDocumentTypes } from "@/lib/document-types";
 import { SEARCH_HINT, SEARCH_REJECTED, searchWarning } from "@/lib/search";
 import styles from "./workspace.module.css";
 
@@ -41,6 +43,26 @@ const WIDE_QUERY = "(min-width: 1100px)";
  * 검색어·Tag는 서버가 거른다(SRCH-01~03, TKIK001-D025). 공개 범위·유형은 받아 온 목록 안에서 화면이 거른다(새 API 없음).
  * 로그인하지 않았으면 로그인 안내만 보인다. 무엇을 보여 줄지는 Spring Boot가 정한다.
  */
+/**
+ * 거르기에 보일 유형: 사용 중 유형과, 사용 중지라도 문서가 있는 유형 (TKIK001-D033 검토 R-7).
+ * 목록에 없는 코드의 문서가 있으면 코드 그대로 더한다.
+ *
+ * @param types 유형 목록 (받기 전이면 null)
+ * @param docs  받아 온 내 문서
+ * @returns 거르기 버튼으로 보일 유형
+ */
+function filterTypes(
+  types: readonly DocumentTypeDef[] | null,
+  docs: readonly { type: string }[],
+): { code: string; displayName: string }[] {
+  const used = new Set(docs.map((d) => d.type));
+  const out: { code: string; displayName: string }[] = (types ?? []).filter((t) => t.useYn === "Y" || used.has(t.code));
+  for (const code of used) {
+    if (!out.some((t) => t.code === code)) out.push({ code, displayName: code });
+  }
+  return out;
+}
+
 export default function DocumentsPage() {
   const router = useRouter();
   const [state, setState] = useState<ListState>({ kind: "loading" });
@@ -54,6 +76,8 @@ export default function DocumentsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<DocumentView | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
+  // 로그인해서 목록을 받은 뒤에만 유형 목록을 받는다(비로그인이면 401이므로).
+  const types = useDocumentTypes(state.kind === "ready");
 
   const load = useCallback((filter: { tag: string | null; q: string }) => {
     listDocuments({ tag: filter.tag ?? undefined, q: filter.q || undefined })
@@ -168,15 +192,15 @@ export default function DocumentsPage() {
             <button type="button" className={styles.chip} aria-pressed={type === null} onClick={() => setType(null)}>
               전체
             </button>
-            {(Object.keys(TYPE_LABELS) as DocumentType[]).map((t) => (
+            {filterTypes(types, state.kind === "ready" ? state.docs : []).map((t) => (
               <button
-                key={t}
+                key={t.code}
                 type="button"
                 className={styles.chip}
-                aria-pressed={type === t}
-                onClick={() => setType(type === t ? null : t)}
+                aria-pressed={type === t.code}
+                onClick={() => setType(type === t.code ? null : t.code)}
               >
-                {TYPE_LABELS[t]}
+                {t.displayName}
               </button>
             ))}
           </div>
@@ -241,7 +265,7 @@ export default function DocumentsPage() {
                 onClick={() => pick(d.uuid)}
               >
                 <span className={styles.itemTop}>
-                  <span className={`${styles.itemType} ${styles[d.type] ?? ""}`}>{TYPE_LABELS[d.type]}</span>
+                  <span className={`${styles.itemType} ${typeClass(styles, d.type)}`}>{typeName(types, d.type)}</span>
                   <ScopeBadge scope={d.scope} />
                 </span>
                 <span className={styles.itemTitle}>{d.title}</span>

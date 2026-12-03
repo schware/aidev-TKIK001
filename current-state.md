@@ -9,8 +9,9 @@
 ## 현재 규칙
 
 - 공개 문서 주소는 `/p/{slug}-{id}`다. `id`는 UUID 앞 8자리(공개 문서끼리 겹치면 나중 문서는 전체 UUID), `slug`는 제목에서 영문 소문자·숫자만 남긴 ASCII다. API는 `GET /api/public/documents/{id}`이고 비공개·없음은 같은 404다 (TKIK001-D016).
-- 문서 유형은 `thought`, `design`, `decision`, `query`다. 쿼리는 md 본문의 ` ```sql ` 블록으로 보관하고 `.sql` 파일을 따로 받지 않는다 (TKIK001-D017).
-- 문서는 화면에서 유형을 골라 유형별 폼으로 입력한다. Front Matter(YAML)는 서버가 만든다 (TKIK001-D017).
+- 문서 유형은 DB 공통코드(`document_types`: 코드, 표시 이름, 본문 틀, 순서, `use_yn`)이고 소유자가 관리 화면에서 추가·수정한다. 지우지 않고 `use_yn = 'N'`으로 사용 중지·`'Y'`로 되살린다. 코드는 영문 소문자로 시작, 영문 소문자·숫자·하이픈, 30자까지이며 만든 뒤 바꾸지 않는다. 파일과 DB는 같은 소문자 코드이고 `documents.type`은 FK다. 사용 중지 유형은 새 문서·다른 유형에서 바꾸기에 쓸 수 없고, 그 유형의 문서는 그대로 보이고 고칠 수 있다. Re-index는 표에 없는 유형 코드를 자동 등록하고 보고서에 알린다. 기본 4개(`thought`, `design`, `decision`, `query`)도 특별 취급하지 않는다 (TKIK001-D033).
+- 쿼리는 md 본문의 ` ```sql ` 블록으로 보관하고 `.sql` 파일을 따로 받지 않는다. 쿼리 전용 동작(테이블 이름 후보, `.sql` 불러오기)은 유형 코드가 `query`일 때만 한다 (TKIK001-D017, D033).
+- 문서는 화면에서 유형을 골라 입력하고, 유형의 본문 틀이 본문에 들어간다. Front Matter(YAML)는 서버가 만든다 (TKIK001-D017, D033).
 - Tag는 `_`와 `.`를 허용하고 대소문자를 입력한 그대로 저장한다. `.`로 시작·끝나거나 `..`가 든 Tag는 거부한다. 중복은 대소문자를 무시하고 비교한다. 최대 6개이며 넘으면 저장을 거부하고 화면에서 지우도록 안내한다. Tag를 LIKE로 찾을 때는 `_`·`%`를 반드시 이스케이프한다 (TKIK001-D017).
 - 쿼리 문서에서 뽑은 테이블·뷰 이름(`SCHEMA.TABLE` 포함)은 Tag 후보로만 보여 주고, 사용자가 골라 넣는다. 외부 AI로 요약하지 않는다. 쿼리 문서 공개는 다른 문서와 같다 (TKIK001-D017).
 - 코드는 `/srv/projects/aidev-tkik001`, 데이터는 `/srv/data/aidev-tkik001`(`contents/`, `run/`, `config/`)에 둔다(개발, dell-debian). 운영(lenovo-debian)은 코드 `/srv/projects/tkik001`, 데이터 `/srv/data/tkik001`이고 다른 것은 `.env`의 `ARCHIVE_DATA_DIR`뿐이다 (TKIK001-D032). 데이터는 코드 저장소 밖에 두고 컨테이너에 bind mount한다. `contents/` 소유자는 uid·gid 10001이다. 백업·복구 스크립트는 코드 저장소에 둔다 (TKIK001-D018).

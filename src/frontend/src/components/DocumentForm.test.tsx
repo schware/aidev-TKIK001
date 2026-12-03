@@ -1,7 +1,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DocumentView } from "@/lib/api";
+import type { DocumentTypeDef, DocumentView } from "@/lib/api";
 import { DocumentForm } from "./DocumentForm";
+
+/** 유형 목록 (TKIK001-D033). 테스트마다 바꿀 수 있게 변수로 둔다. */
+const BASE_TYPES: DocumentTypeDef[] = [
+  { code: "thought", displayName: "생각", bodyTemplate: "", sortOrder: 10, useYn: "Y" },
+  { code: "design", displayName: "설계", bodyTemplate: "", sortOrder: 20, useYn: "Y" },
+  { code: "decision", displayName: "결정", bodyTemplate: "", sortOrder: 30, useYn: "Y" },
+  { code: "query", displayName: "쿼리", bodyTemplate: "# Summary\n\n\n\n# Query\n\n```sql\n\n```\n", sortOrder: 40, useYn: "Y" },
+];
+let types: DocumentTypeDef[] = BASE_TYPES;
+vi.mock("@/lib/document-types", () => ({ useDocumentTypes: () => types }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -11,7 +21,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  types = BASE_TYPES;
+});
 
 const file = (name: string, text: string) => new File([text], name);
 const choose = (f: File) => fireEvent.change(screen.getByTestId("import-file"), { target: { files: [f] } });
@@ -79,5 +92,42 @@ describe("작성 화면의 md 파일 불러오기", () => {
     choose(file("a.html", "<b>x</b>"));
     expect(await screen.findByText(/파일만 불러올 수 있습니다/)).toBeTruthy();
     expect(body()).toBe("");
+  });
+});
+
+/** 유형 공통코드 (TKIK001-D033 검토 R-2·R-3·R-4) */
+describe("작성 화면의 유형", () => {
+  const off = (code: string) => types.map((t) => (t.code === code ? { ...t, useYn: "N" as const } : t));
+  const optionValues = () =>
+    Array.from((screen.getAllByRole("combobox")[0] as HTMLSelectElement).options).map((o) => o.value);
+
+  it("새 문서: 사용 중지 유형은 목록에 없고, 기본값은 사용 중 유형 중 가장 앞", async () => {
+    types = off("thought");
+    render(<DocumentForm initial={null} cancelHref="/documents" onSaved={() => {}} />);
+    await waitFor(() => expect(type()).toBe("design"));
+    expect(optionValues()).toEqual(["design", "decision", "query"]);
+  });
+
+  it("편집: 지금 유형이 사용 중지여도 그대로 남는다", () => {
+    types = off("thought");
+    render(<DocumentForm initial={existing} cancelHref="/documents/x" onSaved={() => {}} />);
+    expect(type()).toBe("thought");
+    expect(optionValues()).toEqual(["thought", "design", "decision", "query"]);
+    expect(screen.getByText(/사용 중지/)).toBeTruthy();
+  });
+
+  it("새 문서: 유형을 고르면 관리 화면의 본문 틀이 들어간다", () => {
+    types = types.map((t) => (t.code === "design" ? { ...t, bodyTemplate: "# 설계 틀\n" } : t));
+    render(<DocumentForm initial={null} cancelHref="/documents" onSaved={() => {}} />);
+    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "design" } });
+    expect(body()).toBe("# 설계 틀\n");
+  });
+
+  it("새 문서: query가 사용 중지면 sql을 불러와도 유형은 그대로, 쿼리는 사라지지 않는다", async () => {
+    types = off("query").map((t) => (t.code === "query" ? { ...t, bodyTemplate: "# 메모만\n" } : t));
+    render(<DocumentForm initial={null} cancelHref="/documents" onSaved={() => {}} />);
+    choose(file("q.sql", "SELECT 3"));
+    await waitFor(() => expect(body()).toBe("# 메모만\n\n```sql\nSELECT 3\n```\n"));
+    expect(type()).toBe("thought");
   });
 });

@@ -23,7 +23,7 @@ public record DocumentView(String uuid, String scope, String title, String type,
                            String publicPath) {
 
     static DocumentView of(Document d, String body) {
-        return new DocumentView(d.getUuid(), d.getScope().fileValue(), d.getTitle(), d.getType().fileValue(),
+        return new DocumentView(d.getUuid(), d.getScope().fileValue(), d.getTitle(), d.getType(),
                 d.getSummary(), d.getKeywordList(), body, d.getVersion(), d.getCreatedAt(), d.getUpdatedAt(), null);
     }
 
