@@ -165,21 +165,8 @@ export function PageHeader(props: {
   );
 }
 
-/** 로그인이 필요한 화면에서 로그인하지 않았을 때 보인다. */
-export function LoginRequired() {
-  return (
-    <Box>
-      <EmptyState icon="lock" title="로그인이 필요합니다">
-        <p>
-          이 화면은 소유자만 볼 수 있습니다.{" "}
-          <a href="/login" className={`${styles.btn} ${styles.primary} ${styles.small}`}>
-            로그인
-          </a>
-        </p>
-      </EmptyState>
-    </Box>
-  );
-}
+/** 로그인이 필요한 화면 안내. 다시 로그인한 뒤 이 화면으로 돌아온다(#38). 브라우저 쪽 부품이라 따로 둔다. */
+export { LoginRequired } from "./LoginRequired";
 
 /** 불러오는 중 표시 */
 export function Loading() {

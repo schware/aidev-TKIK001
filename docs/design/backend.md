@@ -320,7 +320,7 @@ docker compose stop backend               # 멈춤
 | `BOOTSTRAP_ADMIN_GITHUB_ID` | 소유자 GitHub 숫자 ID. 로그인 허용 기준이자 bootstrap ID |
 | `ARCHIVE_CONTENTS_DIR` | 문서 원본 루트. 컨테이너 안 `/data/contents`(compose가 정함). 서버 쪽은 `.env`의 `ARCHIVE_DATA_DIR` + `/contents` (D018). 없으면 기동 실패 |
 | `SESSION_COOKIE_SECURE` | 기본 false (D004) |
-| `SESSION_TIMEOUT` | 기본 30m (D014) |
+| `SESSION_TIMEOUT` | 기본 30m (D014). compose가 `.env` 값을 넘긴다(#38 전에는 넘기지 않아 바꿀 수 없었다) |
 
 - `ddl-auto: validate`: 스키마는 Flyway만 바꾸고, Hibernate는 엔티티와 테이블이 맞는지만 본다. 다르면 기동이 실패한다.
 - DB 세션과 Hibernate 시간대는 UTC(DOC-07).
@@ -331,7 +331,7 @@ docker compose stop backend               # 멈춤
 
 ## Log
 
-- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/backend/app.log`(컨테이너 `/logs`). 날짜(UTC)가 바뀌면 `app-YYYY-MM-DD.log`로 나누고, 보관 10일·전체 1 GB를 넘으면 logback이 지운다(`.env`의 `LOG_RETENTION_DAYS`, `LOG_MAX_SIZE_MB`, TKIK001-D034). 테스트(test profile)는 파일에 쓰지 않는다. 설정: `logback-spring.xml`, `application.yml`의 `logging.*`·`app.log.*`. 전체 구성은 `docs/design/dev-environment.md` "Log".
+- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/backend/app.log`(컨테이너 `/logs`). 날짜(UTC)가 바뀌면 `app-YYYY-MM-DD.log`로 나누고, 보관 10일·전체 1 GB를 넘으면 logback이 지운다(`.env`의 `LOG_RETENTION_DAYS`, `LOG_MAX_SIZE_MB`, TKIK001-D034). 테스트(test profile)는 파일에 쓰지 않는다. **파일을 열 수 없으면 기동하지 않는다**(Spring Boot가 log 설정 오류로 멈춤. log가 조용히 빠지지 않게 그대로 둔다, Sun&Moon 2026-12-03). 설정: `logback-spring.xml`, `application.yml`의 `logging.*`·`app.log.*`. 전체 구성은 `docs/design/dev-environment.md` "Log".
 - 수준: 앱 코드(`io.github.schware.archive`)는 `.env`의 `BACKEND_LOG_LEVEL`(기본 `INFO`), 나머지는 `INFO`.
 - 요청 번호: `RequestLoggingFilter`가 nginx의 `X-Request-Id`(16진수 32자)를 MDC `requestId`에 넣어 줄마다 `[rid=…]`로 붙인다. 없거나 모양이 다르면 새로 만든다(Next.js 서버가 직접 부른 요청 등). nginx 접근 log의 `rid=`와 같다(D034 결론 8).
 - 감사 기록은 log가 아니라 DB `audit_events`와 문서 Git 이력이다(오래 보관, TKIK001-D035).

@@ -110,7 +110,7 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 | (정리) | `logs/.logrotate.status` | - | 한 시간마다: 날짜가 바뀌면 나누기(copytruncate, 어제 날짜 이름), 보관 일수 지난 날짜 파일 지우기, 서비스 폴더가 상한을 넘으면 오래된 날짜 파일부터 지우기 | `docker/logrotate/run.sh`, `docker-compose.yml`의 `logrotate` |
 
 - **`.env` 값:** `LOG_RETENTION_DAYS`(기본 10), `LOG_MAX_SIZE_MB`(서비스마다, 기본 1024), `BACKEND_LOG_LEVEL`(기본 `INFO`), `NGINX_ERROR_LOG_LEVEL`(기본 `warn`), `MYSQL_SLOW_QUERY_LOG`(기본 `OFF`), `MYSQL_LONG_QUERY_TIME`(초, 기본 2). 바꾼 뒤 `docker compose up -d --wait`(바뀐 서비스가 다시 만들어진다).
-- **폴더 준비(처음 한 번):** `sudo docker/logs/prepare.sh <데이터 폴더> "$(id -g)"`. 폴더 750·서비스 폴더 2750, 그룹은 소유자 계정이라 `sudo` 없이 읽고 다른 사용자는 못 읽는다. 준비하지 않고 띄우면 Docker가 root 폴더를 만들어 backend·frontend가 파일에 쓰지 못한다(표준 출력에는 남는다).
+- **폴더 준비(처음 한 번):** `sudo docker/logs/prepare.sh <데이터 폴더> "$(id -g)"`. 폴더 750·서비스 폴더 2750, 그룹은 소유자 계정이라 `sudo` 없이 읽고 다른 사용자는 못 읽는다. **준비하지 않고 띄우면 Docker가 root 폴더를 만들어 backend·frontend가 기동하지 않는다**(unhealthy, log에 `/logs/app.log`를 열 수 없다는 줄). log가 조용히 빠지지 않게 일부러 멈춘다(Sun&Moon 2026-12-03). `prepare.sh`를 실행하면 고쳐진다.
 - **요청 번호:** nginx 접근 log 끝의 `rid=…`와 backend log의 `[rid=…]`가 같다. 한 요청을 번호로 찾는다: `grep <번호> logs/nginx/access*.log logs/backend/app*.log`.
 - **남기지 않는 것:** 쿼리 문자열(검색어)은 nginx 접근 log·앱 log에 없다. nginx 오류 log에는 오류가 난 요청의 요청 줄이 남는다(TKIK001-D031 정정 절). MySQL 전체 쿼리 log는 켜지 않는다. 느린 쿼리 log는 SQL에 제목·검색어가 남을 수 있어 잠깐만 켠다.
 - **백업하지 않는다.** `logs/`는 `contents/` 밖이라 문서 Git 이력에도 없다.

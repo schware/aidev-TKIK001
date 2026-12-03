@@ -244,3 +244,10 @@
     display: flex;
   }
 }
+
+/* 로그인이 끝났을 때의 공통 안내 (#38) */
+.notice {
+  max-width: 1200px;
+  margin: 0.75rem auto 0;
+  padding: 0 1rem;
+}

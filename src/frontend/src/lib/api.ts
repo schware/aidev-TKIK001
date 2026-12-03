@@ -3,8 +3,10 @@
  *
  * 권한 판단은 Spring Boot가 한다(AUTHZ-02, ARC-08). 여기서는 API가 준 결과만 다룬다.
  * GET이 아닌 요청에는 `X-XSRF-TOKEN` 헤더를 붙인다(SEC-03).
+ * 401(로그인이 끝남)은 여기 한곳에서 알린다(`auth-events.ts` → `session.ts`가 머리글·안내를 바꾼다, #38).
  */
 
+import { notifyUnauthorized } from "./auth-events";
 import type { PublicListItem } from "./backend";
 
 /** 소유자 문서 목록의 한 줄 (Spring Boot `DocumentSummary`) */
@@ -84,13 +86,18 @@ export function readCsrfToken(): string | null {
   return match ? decodeURIComponent(match.substring("XSRF-TOKEN=".length)) : null;
 }
 
+/** CSRF 쿠키를 지운다. 다음 요청 전에 `/api/auth/me`로 새로 받는다. */
+function clearCsrfCookie(): void {
+  document.cookie = "XSRF-TOKEN=; Max-Age=0; path=/";
+}
+
 async function ensureCsrfCookie(): Promise<void> {
   if (!readCsrfToken()) {
     await fetch("/api/auth/me", { cache: "no-store" });
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (method !== "GET") {
     await ensureCsrfCookie();
@@ -104,6 +111,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     cache: "no-store",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  // 다시 로그인한 뒤 남은 옛 CSRF 토큰이면 403이다. 토큰을 새로 받아 한 번만 다시 보낸다(#38).
+  if (res.status === 403 && method !== "GET" && !retried) {
+    clearCsrfCookie();
+    return request<T>(method, path, body, true);
+  }
+  if (res.status === 401) {
+    clearCsrfCookie();
+    notifyUnauthorized(path.split("?")[0]);
+  }
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {

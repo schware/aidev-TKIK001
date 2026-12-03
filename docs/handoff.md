@@ -143,6 +143,7 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 | 2 | **D032 독립 AI 검토** | Sun&Moon이 새 세션에서 | 안내서 `docs/reviews/2026-12-03-d032-lenovo-deploy-review-brief.md`. 범위가 작다 |
 | 2-1 | **#35 문서 유형 (D033)** | 구현·테스트·dell migration 완료(2026-12-03) | 남은 것: Sun&Moon 브라우저 확인(관리 화면 유형 추가 → 새 문서에서 고르기, 사용 중지·다시 사용), branch·commit·PR, **D033 독립 AI 검토**(안내서 아직 없음), lenovo 반영 때 V3 migration. 증거 `docs/evidence/2026-12-03-d033-document-types.md` |
 | 2-2 | **#37 log 파일 (D034·D035)** | 구현·dell 확인 완료(2026-12-03) | 남은 것: branch·commit·PR, lenovo 반영 때 `up` 전에 `sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"`, 다음 날 backend 날짜 파일 확인. 공통 규칙 제안(code-standards §1에 "기능마다 감사 기록 여부", "운영 반영 전 log 보관 확인")은 Sun&Moon이 Rules 저장소에 요청. 증거 `docs/evidence/2026-12-03-d034-file-logs.md` |
+| 2-3 | **#38 로그인이 끝난 뒤 화면 처리** | 구현·테스트 완료(2026-12-03, branch `feat/38-session-expiry`, PR #39 위) | 남은 것: Sun&Moon 브라우저 확인(`docs/evidence/2026-12-03-d38-session-expiry.md` 5절), PR merge(#39 다음). `SESSION_TIMEOUT`이 compose에서 backend로 넘어가지 않던 문제도 고침 |
 | 3 | **#21 남은 Suggestion** | AI가 issue 초안 | S-1(git 실행 설정 `core.hooksPath` 등 고정, index.lock Runbook), S-3(짧은 공개 id 선점, D016 알려진 제한으로 적어도 됨), S-4(`safeUrl`이 `/\host` 통과), S-5(D018 파일 권한 설명이 실제와 다름). Sun&Moon이 배포 뒤 하자고 함 |
 | 4 | 브라우저 확인 | Sun&Moon | 새 화면(#25·#30·#31)은 Sun&Moon이 보고 "생각보다 괜찮다"고 함(2026-12-03). 공개 301의 CSP(S-6 일부)는 공개 문서가 생기면 확인 |
 | 5 | #21 검토 결과를 `docs/evidence/`로 | Sun&Moon | #21 issue 댓글에만 있음 |
