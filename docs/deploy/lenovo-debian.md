@@ -98,6 +98,8 @@ editor .env
 # 허용 IP 파일 (D031): 예시를 복사해 allow <허용IP>; 줄만 남긴다
 sudo cp docker/nginx/allow.conf.example /srv/data/tkik001/config/nginx/allow.conf
 sudo editor /srv/data/tkik001/config/nginx/allow.conf
+# log 폴더 (TKIK001-D034): 소유자 계정 그룹이 sudo 없이 읽고, 다른 사용자는 못 읽는다
+sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"
 ```
 
 `.env`에서 바꿀 값:
@@ -173,7 +175,8 @@ git log -1 --oneline
 
 - 바뀐 이미지의 컨테이너만 다시 뜬다. 다시 뜨는 동안 잠깐 접속이 끊긴다.
 - 세션은 서버 메모리라 backend가 다시 뜨면 다시 로그인한다(D014).
-- nginx 설정(`docker/nginx/nginx.conf`)만 바뀌었으면: `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`
+- nginx 설정(`docker/nginx/nginx.conf`)이 바뀌었으면: `docker compose up -d --force-recreate nginx` (템플릿으로 읽으므로 reload로는 반영되지 않는다, TKIK001-D034). 허용 IP 파일만 바꿨으면 8절의 reload.
+- **#37(log 파일)이 처음 들어가는 버전:** `up` 전에 `sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"`를 한 번 실행한다. 안 하면 Docker가 root 폴더를 만들어 backend·frontend가 log 파일에 쓰지 못한다(표준 출력에는 남는다). 이미 root로 생겼으면 이 명령으로 고쳐진다.
 
 ## 6. 되돌리기
 
@@ -210,6 +213,15 @@ docker compose restart backend
 ```bash
 sudo editor /srv/data/tkik001/config/nginx/allow.conf     # allow <IP>; 줄 추가
 docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
+
+- **log 파일 보기 (TKIK001-D034):** `/srv/data/tkik001/logs/<서비스>/`, 날짜(UTC)별, 10일 보관. 소유자 계정은 `sudo` 없이 읽는다.
+
+```bash
+cd /srv/data/tkik001/logs
+grep ERROR backend/app*.log                     # 오류
+grep ' 403 ' nginx/access*.log                  # 막힌 접속
+grep <rid> nginx/access*.log backend/app*.log   # 요청 번호로 한 요청 잇기
 ```
 
 - `.env`를 고쳤으면 `restart`가 아니라 `docker compose up -d --wait <서비스>`로 다시 만든다(`restart`는 새 값을 읽지 않는다). `APP_BASE_URL`은 backend.

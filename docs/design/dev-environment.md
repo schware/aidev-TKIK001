@@ -4,10 +4,11 @@
 - 관련: TKIK001-D002, D009, D010, D011, D012, D018, 이슈 schware/aidev-TKIK001#1, #7
 - 갱신: 2026-12-02 문서 데이터 폴더 (D018, 이슈 #7)
 - 갱신: 2026-12-02 nginx 리버스 프록시 (TKIK001-D031, 이슈 #23)
+- 갱신: 2026-12-03 log 파일 (TKIK001-D034, 이슈 #37)
 
 ## 하는 일
 
-dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js, nginx)를 Docker Compose 파일 하나로 띄운다.
+dell-debian에서 개발용 컨테이너(MySQL 8.4, Spring Boot, Next.js, nginx, log 정리)를 Docker Compose 파일 하나로 띄운다.
 
 ## 구성
 
@@ -96,10 +97,26 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 - **로그:** 접근 로그는 `IP [시각] "메서드 경로" 상태 크기 시간`. 앱 로그와 nginx 접근 로그에는 쿼리 문자열(검색어)을 남기지 않는다. nginx 오류 로그에는 오류가 난 요청의 요청 줄(쿼리 포함)이 남는다(rate limit 초과, 502·504 등).
 - **전달 헤더:** nginx는 앱이 쓰는 전달 헤더(`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`)를 접속 정보로 다시 쓰고, 위험한 전달 헤더(`X-Forwarded-Host`, `X-Forwarded-Port`, `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Server`, `X-Forwarded-Ssl`, `X-Original-URL`, `x-middleware-subrequest`)는 비운다. 그 밖의 헤더는 그대로 넘어간다. `Host`는 클라이언트 값 그대로다(TKIK001-D031 정정 절).
 
-## Log
+## Log (TKIK001-D034)
 
-- `docker compose logs <서비스>`로 본다. MySQL 앱 계정 생성은 `[initdb]`로 시작하는 줄로 확인한다.
-- 모든 서비스: Docker json-file, 컨테이너마다 10MB × 3개까지 보관(`docker-compose.yml`의 `x-logging`, code-standards §1, Sun&Moon 2026-12-01).
+4개 서비스가 `${ARCHIVE_DATA_DIR}/logs/<서비스>/`에 파일로 쓰고 표준 출력에도 낸다. 컨테이너를 새로 만들어도 파일은 남는다. 개발 `/srv/data/aidev-tkik001/logs/`, 운영 `/srv/data/tkik001/logs/`.
+
+| 서비스 | 파일 | 누가 쓰나 | 나누기·지우기 | 설정 위치 |
+|---|---|---|---|---|
+| backend | `backend/app.log`, `app-YYYY-MM-DD.log` | logback | logback (`maxHistory`, `totalSizeCap`) | `src/backend/src/main/resources/logback-spring.xml`, `application.yml`의 `logging.*`·`app.log.*` |
+| frontend | `frontend/app.log` | 시작 명령의 `tee` (Next.js에 파일 기능이 없음) | logrotate 컨테이너 | `docker-compose.yml`의 `frontend.command` |
+| nginx | `nginx/access.log`, `nginx/error.log` | nginx | logrotate 컨테이너 | `docker/nginx/nginx.conf`의 `access_log`·`error_log` |
+| MySQL | `mysql/error.log`(표준 출력 전체), `mysql/slow.log`(켰을 때) | 시작 명령의 `tee`, mysqld | logrotate 컨테이너 | `docker-compose.yml`의 `mysql.entrypoint`·`command` |
+| (정리) | `logs/.logrotate.status` | - | 한 시간마다: 날짜가 바뀌면 나누기(copytruncate, 어제 날짜 이름), 보관 일수 지난 날짜 파일 지우기, 서비스 폴더가 상한을 넘으면 오래된 날짜 파일부터 지우기 | `docker/logrotate/run.sh`, `docker-compose.yml`의 `logrotate` |
+
+- **`.env` 값:** `LOG_RETENTION_DAYS`(기본 10), `LOG_MAX_SIZE_MB`(서비스마다, 기본 1024), `BACKEND_LOG_LEVEL`(기본 `INFO`), `NGINX_ERROR_LOG_LEVEL`(기본 `warn`), `MYSQL_SLOW_QUERY_LOG`(기본 `OFF`), `MYSQL_LONG_QUERY_TIME`(초, 기본 2). 바꾼 뒤 `docker compose up -d --wait`(바뀐 서비스가 다시 만들어진다).
+- **폴더 준비(처음 한 번):** `sudo docker/logs/prepare.sh <데이터 폴더> "$(id -g)"`. 폴더 750·서비스 폴더 2750, 그룹은 소유자 계정이라 `sudo` 없이 읽고 다른 사용자는 못 읽는다. 준비하지 않고 띄우면 Docker가 root 폴더를 만들어 backend·frontend가 파일에 쓰지 못한다(표준 출력에는 남는다).
+- **요청 번호:** nginx 접근 log 끝의 `rid=…`와 backend log의 `[rid=…]`가 같다. 한 요청을 번호로 찾는다: `grep <번호> logs/nginx/access*.log logs/backend/app*.log`.
+- **남기지 않는 것:** 쿼리 문자열(검색어)은 nginx 접근 log·앱 log에 없다. nginx 오류 log에는 오류가 난 요청의 요청 줄이 남는다(TKIK001-D031 정정 절). MySQL 전체 쿼리 log는 켜지 않는다. 느린 쿼리 log는 SQL에 제목·검색어가 남을 수 있어 잠깐만 켠다.
+- **백업하지 않는다.** `logs/`는 `contents/` 밖이라 문서 Git 이력에도 없다.
+- **nginx 설정을 고쳤으면:** `nginx.conf`는 이미지의 템플릿 기능으로 읽으므로 reload가 아니라 `docker compose up -d --force-recreate nginx`. 허용 IP(`allow.conf`)는 지금처럼 reload.
+- 최근 log는 지금처럼 `docker compose logs <서비스>`(Docker json-file, 컨테이너마다 10MB × 3개).
+- MySQL 앱 계정 생성은 `[initdb]`로 시작하는 줄로 확인한다.
 
 ## 자주 고칠 곳
 
@@ -109,6 +126,7 @@ docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" archive'
 | 허용 IP를 바꾸고 싶다 | `config/nginx/allow.conf` → `nginx -t` → `nginx -s reload` |
 | 로그인 제한 횟수를 바꾸고 싶다 | `docker/nginx/nginx.conf`의 `limit_req_zone`·`burst`, 앱은 `app.auth.login-rate-limit-per-minute` |
 | MySQL 설정을 더하고 싶다 | `docker-compose.yml`의 `mysql.command` |
+| log 보관 일수·크기·수준을 바꾸고 싶다 | `.env`의 `LOG_*`, `BACKEND_LOG_LEVEL`, `NGINX_ERROR_LOG_LEVEL`, `MYSQL_SLOW_QUERY_LOG` (위 "Log") |
 | 계정 권한을 바꾸고 싶다 | `docker/mysql/initdb/01-app-user.sh`. 바꾼 뒤 DB를 초기화해야 적용된다 |
 
 ## 의존하는 것

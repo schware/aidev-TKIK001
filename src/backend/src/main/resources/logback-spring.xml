@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  backend log 설정 (TKIK001-D034, code-standards §1)
+  - 표준 출력(Spring Boot 기본 모양) + 파일. 파일은 /logs/app.log이고, 서버의 ${ARCHIVE_DATA_DIR}/logs/backend가 연결된다.
+  - 날짜(UTC)가 바뀌면 app-YYYY-MM-DD.log로 나눈다. 보관 일수와 전체 크기 상한은 .env(LOG_RETENTION_DAYS, LOG_MAX_SIZE_MB)로 정한다.
+  - 줄마다 요청 번호를 붙인다(application.yml의 logging.pattern.level, RequestLoggingFilter).
+  - 테스트(test profile)는 파일에 쓰지 않는다.
+  - 설명: docs/design/backend.md "Log"
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProperty scope="context" name="LOG_DIR" source="app.log.dir" defaultValue="/logs"/>
+    <springProperty scope="context" name="LOG_RETENTION_DAYS" source="app.log.retention-days" defaultValue="10"/>
+    <springProperty scope="context" name="LOG_MAX_SIZE_MB" source="app.log.max-size-mb" defaultValue="1024"/>
+
+    <springProfile name="!test">
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${LOG_DIR}/app.log</file>
+            <encoder>
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${LOG_DIR}/app-%d{yyyy-MM-dd, UTC}.log</fileNamePattern>
+                <maxHistory>${LOG_RETENTION_DAYS}</maxHistory>
+                <totalSizeCap>${LOG_MAX_SIZE_MB}MB</totalSizeCap>
+                <cleanHistoryOnStart>true</cleanHistoryOnStart>
+            </rollingPolicy>
+        </appender>
+    </springProfile>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <springProfile name="!test">
+            <appender-ref ref="FILE"/>
+        </springProfile>
+    </root>
+</configuration>

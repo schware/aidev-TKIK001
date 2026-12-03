@@ -17,7 +17,7 @@
 | 명세 | `docs/reference/ai-thinking-archive-v0.9.1-*.md` (master가 우선). 결정이 바뀌면 명세도 함께 고쳐 왔다(변경 내역 C-xx) |
 | 일정 | `docs/reference/ai-thinking-archive-v0.9.1-impl-ops.md` §2·§3. 원래 D1=12/2 ~ D19=12/29 |
 | 지금 위치 | **구현 D1~D10 + D11 전 작업 완료(2026-12-03).** #21 독립 검토 반영(nginx D031, #26), 화면 다듬기(#25·#30), md 파일 불러오기(#31). **lenovo-debian 운영 배포 1차 완료(2026-12-03, 컨테이너 4개 healthy, 집 안 접속 됨).** 남은 확인은 `docs/evidence/2026-12-03-d11-lenovo-deploy.md` 4절 |
-| 테스트 | Spring Boot 241개, 보안 모음(`securityTest`) 142개, Next.js 58개(2026-12-03, #35 뒤) — 모두 통과 |
+| 테스트 | Spring Boot 244개, 보안 모음(`securityTest`) 145개, Next.js 58개(2026-12-03, #37 뒤) — 모두 통과 |
 
 ## 2. 반드시 지킬 작업 방식 (Sun&Moon과 합의된 것)
 
@@ -41,6 +41,7 @@
 - 결정 후 Sun&Moon의 답(미해결 질문의 답 등)은 결정 본문을 바꾸지 않고 **"답 (Sun&Moon, 날짜)" 또는 "구현 조정" 절**로 덧붙였다(D017, D020, D030, D003, D009~D011).
 - 사실과 다른 표현은 결론 옆에 "정정: 본문 끝 정정 절 참조"만 붙이고 끝에 **정정 절**(07.decision §7.3, D025·D031).
 - 확정된 결론을 바꾸면 새 결정으로 쓰고 기존 기록 끝에 조정 절을 덧붙인다. 이것은 **독립 AI 검토 대상**(00.common §12.3, 예: D032가 D018의 운영 경로를 바꿈).
+- **log·감사 기록 (TKIK001-D035, Sun&Moon 2026-12-03 "코딩은 규칙을 만들어서"):** 기능마다 설계 문서에 시스템 log와 감사 기록(남기는지·이유)을 정한 뒤 구현한다. issue 초안에 늘 넣는다. 배포 전에 log 보관·감사 범위를 확인하고, 없으면 멈춘다. 운영을 물으면 부족한 점까지 답한다. Sun&Moon은 BO·POS 운영 경험으로 "했다/안 했다" 분쟁을 감사 log로 찾아 왔고 log를 중요하게 여긴다. 시스템 log(짧게, 처리 결과)와 감사 기록(오래, 누가 무엇을)을 구분해 말한다.
 - **화면 선택(개수, 문구, 버튼 위치 등)은 결정 기록 없이** 증거 문서의 "정한 것" 표에 남긴다(#25·#30·#31). 기술·구조·규칙이 바뀔 때만 결정 기록.
 - issue가 아닌 작은 요청도 Sun&Moon이 "issue로 등록할까요?"를 원하면 초안을 쓴다(#30, #31).
 - PR이 merge된 뒤 같은 branch에 push하면 `main`에 안 들어간다(#24 → #27로 다시 올림). push 전에 PR 상태를 본다.
@@ -93,7 +94,7 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 - **nginx** (`docker/nginx/nginx.conf`, D031): 외부 포트는 nginx 하나, IP 허용, 로그인 경로 IP별 limit, 위험한 전달 헤더 비우기.
 - **저장 흐름:** md 파일 먼저(원자적 쓰기·재파싱) → DB 색인·감사 이벤트 → git commit. 파일이 원본, DB는 색인(ARC-01).
 
-## 5. 결정 요약 (TKIK001-D001~D033, 모두 `decided`)
+## 5. 결정 요약 (TKIK001-D001~D035, 모두 `decided`)
 
 | ID | 한 줄 | 위험 |
 |---|---|---|
@@ -127,6 +128,8 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 | D031 | Next.js 앞 nginx: IP 허용(nginx만), IP별 로그인 limit + 앱 전체 limit, 앱은 전달 헤더를 믿지 않음, 보안 헤더는 Next.js (정정 절 있음) | high (PR #24 검토: W-1·S-2 → #26) |
 | D032 | lenovo 운영: root Docker, MySQL named volume, GitHub에서 받아 서버에서 빌드, 운영 경로 `/srv/projects/tkik001`·`/srv/data/tkik001` | medium (**D018을 바꿔 독립 검토 대상 → 대기**) |
 | D033 | 문서 유형은 DB 공통코드(`document_types`), 관리 화면에서 추가·수정, 지우지 않고 `use_yn`, 파일·DB 같은 소문자 코드 + FK, Re-index가 모르는 유형 자동 등록, DB 유실은 받아들임 | medium (**D017을 바꿔 독립 검토 대상 → 대기**) |
+| D034 | log 4개 서비스를 `${ARCHIVE_DATA_DIR}/logs/<서비스>/` 날짜 파일로(10일, 서비스마다 1 GB), 표준 출력도, logrotate 컨테이너, 요청 번호, 백업 없음 | low |
+| D035 | 기능마다 시스템 log·감사 기록을 정한 뒤 구현, 배포 전 log 보관 확인 (작업 규칙) | low |
 
 규칙 형태의 요약은 `current-state.md`에 결정 ID와 함께 있다.
 
@@ -139,6 +142,7 @@ git -c safe.directory=/srv/data/aidev-tkik001/contents -C /srv/data/aidev-tkik00
 | 1-2 | **localhost 문제** | Sun&Moon 실행 | 원인 확인(2026-12-03): lenovo `.env`의 `APP_BASE_URL`이 예시 값 `http://localhost:3000`. 도메인 주소로 고치고 backend 재생성 → 로그인 결과 확인 대기. Runbook 4.2, 증거 5절. 근본 개선(운영용 예시 파일, 미결정)은 남음 |
 | 2 | **D032 독립 AI 검토** | Sun&Moon이 새 세션에서 | 안내서 `docs/reviews/2026-12-03-d032-lenovo-deploy-review-brief.md`. 범위가 작다 |
 | 2-1 | **#35 문서 유형 (D033)** | 구현·테스트·dell migration 완료(2026-12-03) | 남은 것: Sun&Moon 브라우저 확인(관리 화면 유형 추가 → 새 문서에서 고르기, 사용 중지·다시 사용), branch·commit·PR, **D033 독립 AI 검토**(안내서 아직 없음), lenovo 반영 때 V3 migration. 증거 `docs/evidence/2026-12-03-d033-document-types.md` |
+| 2-2 | **#37 log 파일 (D034·D035)** | 구현·dell 확인 완료(2026-12-03) | 남은 것: branch·commit·PR, lenovo 반영 때 `up` 전에 `sudo docker/logs/prepare.sh /srv/data/tkik001 "$(id -g)"`, 다음 날 backend 날짜 파일 확인. 공통 규칙 제안(code-standards §1에 "기능마다 감사 기록 여부", "운영 반영 전 log 보관 확인")은 Sun&Moon이 Rules 저장소에 요청. 증거 `docs/evidence/2026-12-03-d034-file-logs.md` |
 | 3 | **#21 남은 Suggestion** | AI가 issue 초안 | S-1(git 실행 설정 `core.hooksPath` 등 고정, index.lock Runbook), S-3(짧은 공개 id 선점, D016 알려진 제한으로 적어도 됨), S-4(`safeUrl`이 `/\host` 통과), S-5(D018 파일 권한 설명이 실제와 다름). Sun&Moon이 배포 뒤 하자고 함 |
 | 4 | 브라우저 확인 | Sun&Moon | 새 화면(#25·#30·#31)은 Sun&Moon이 보고 "생각보다 괜찮다"고 함(2026-12-03). 공개 301의 CSP(S-6 일부)는 공개 문서가 생기면 확인 |
 | 5 | #21 검토 결과를 `docs/evidence/`로 | Sun&Moon | #21 issue 댓글에만 있음 |

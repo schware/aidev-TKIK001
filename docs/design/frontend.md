@@ -3,7 +3,7 @@
 - 작성: 2026-12-01, AI Agent (claude_code), drafted_by: ai_agent
 - 위치: `src/frontend/`
 - 관련: TKIK001-D001, D007, D013, D016, D017, D021, D022, D023, D024, D025, D026, D029, D030, D031, D033, 이슈 schware/aidev-TKIK001#1, #3, #9, #11, #13, #17, #19, #25, #30, #31, #35
-- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25), 2026-12-03 문서 유형 공통코드: 관리 화면 유형 관리, 폼·거르기·공개 화면이 API 값 사용 (TKIK001-D033, 이슈 #35)
+- 갱신: 2026-12-02 로그인·로그아웃 화면 (이슈 #3), 2026-12-02 문서 화면·공개 페이지·Markdown 렌더링 (이슈 #9), 2026-12-02 검색·Tag 모아보기·공개 목록 (이슈 #11), 2026-12-03 화면 전체 다듬기: Cobalt Archive 시안, 공통 머리글·부품, 세 칸 작업 화면 (이슈 #25), 2026-12-03 문서 유형 공통코드: 관리 화면 유형 관리, 폼·거르기·공개 화면이 API 값 사용 (TKIK001-D033, 이슈 #35), 2026-12-03 log 파일·요청 번호 (TKIK001-D034, 이슈 #37)
 
 ## 하는 일
 
@@ -157,7 +157,9 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/src/frontend:/work"
 
 ## Log
 
-- 표준 출력 → Docker json-file, 10MB × 3개(`docker-compose.yml`의 `x-logging`).
+- 표준 출력 + 파일 `${ARCHIVE_DATA_DIR}/logs/frontend/app.log`. Next.js에 파일 기능이 없어 시작 명령(`docker-compose.yml`의 `frontend.command`)이 `tee`로 복사한다. 날짜별 나누기·10일 보관은 logrotate 컨테이너가 한다(TKIK001-D034, `docs/design/dev-environment.md` "Log").
+- 서버 쪽 log(`[proxy]`, `[public]`)에는 검색어·쿼리 문자열을 넣지 않는다. 브라우저 쪽 `[api]` log는 브라우저 콘솔에만 남는다.
+- nginx log: 표준 출력 + `logs/nginx/access.log`(끝에 요청 번호 `rid=`), `logs/nginx/error.log`(수준은 `.env`의 `NGINX_ERROR_LOG_LEVEL`). nginx는 `X-Request-Id`를 만들어 뒤로 넘긴다(클라이언트 값은 덮어씀).
 - 보기: `docker compose logs frontend`
 - 시작: `▲ Next.js 16.4.6`, `✓ Ready`.
 - 브라우저 쪽 실패는 화면과 브라우저 콘솔(`[session] me failed`, `[session] logout failed`, `[api] POST /api/... -> HTTP 409 version_conflict`)에 남는다.
